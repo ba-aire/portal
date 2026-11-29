@@ -36,6 +36,8 @@ export function Leyenda({
 }) {
   return (
     <section
+      // Flota sobre el mapa: el popup de una estación la esquiva (map.tsx).
+      data-sobre-mapa
       aria-label="Escala del índice"
       className={cn(
         "rounded-lg border border-primary/15 bg-white/95 p-3 text-gray-900 shadow-md shadow-black/15",

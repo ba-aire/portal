@@ -20,6 +20,7 @@ import {
 } from "@/lib/ica/presentacion";
 import { cn } from "@/lib/utils";
 import { Etiqueta } from "./etiqueta";
+import { InfoIndice } from "./info-indice";
 import { Leyenda } from "./leyenda";
 import IcaMap from "./map";
 import { SelectorHora } from "./selector-hora";
@@ -44,6 +45,7 @@ function TarjetaCiudad({
   const franja = franjaHoraria(ciudad?.ts_hour ?? null);
   return (
     <div
+      data-sobre-mapa
       className={cn(
         "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-primary/30 bg-white px-4 py-3 shadow-sm transition-opacity",
         className,
@@ -151,7 +153,7 @@ export default function IcaPanel() {
         title="Índice de calidad del aire"
         description={INDICES[indice].descripcion}
         acciones={
-          <>
+          <div className="flex flex-wrap items-stretch gap-2">
             {/* Los dos índices no se mezclan: se elige uno y toda la pantalla
                 (colores, categorías, leyenda) es de ese. */}
             <fieldset className="flex shrink-0 items-center gap-1 rounded-lg border border-primary/30 bg-white p-1 shadow-sm">
@@ -169,7 +171,8 @@ export default function IcaPanel() {
                 </Button>
               ))}
             </fieldset>
-          </>
+            <InfoIndice indice={indice} />
+          </div>
         }
       />
 
@@ -201,7 +204,10 @@ export default function IcaPanel() {
               )}
             />
           ) : (
-            <div className="pointer-events-auto flex min-w-64 flex-1 items-center rounded-lg border border-primary/30 bg-white px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-initial sm:border-primary/15 sm:shadow-md sm:shadow-black/15">
+            <div
+              data-sobre-mapa
+              className="pointer-events-auto flex min-w-64 flex-1 items-center rounded-lg border border-primary/30 bg-white px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-initial sm:border-primary/15 sm:shadow-md sm:shadow-black/15"
+            >
               {error ? "Sin datos" : "Cargando…"}
             </div>
           )}
@@ -221,6 +227,7 @@ export default function IcaPanel() {
 
         <div className="relative h-[360px] overflow-hidden rounded-lg border border-primary/30 sm:absolute sm:inset-0 sm:h-auto sm:rounded-none sm:border-0">
           <IcaMap
+            indice={datos?.indice ?? indice}
             estaciones={datos?.estaciones ?? []}
             categorias={datos?.categorias ?? []}
             enHora={enHora}

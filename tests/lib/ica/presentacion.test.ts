@@ -2,13 +2,18 @@
 import { describe, expect, it } from "vitest";
 import {
   colorDeTexto,
+  desplazamientoPopup,
   etiquetaDeHora,
+  etiquetaVentana,
+  formatoConcentracion,
   franjaHoraria,
   HORAS_ATRAS,
   haceCuanto,
   horaEnCurso,
   horasDelSelector,
   horasDistintas,
+  textoTramo,
+  tituloColumna,
 } from "@/lib/ica/presentacion";
 
 describe("colorDeTexto", () => {
@@ -143,5 +148,151 @@ describe("horasDistintas", () => {
 
   it("sin estaciones con índice, vacío", () => {
     expect(horasDistintas([{ ts_hour: null }])).toEqual([]);
+  });
+});
+
+describe("formatoConcentracion", () => {
+  it("coma decimal, un decimal y la unidad", () => {
+    expect(formatoConcentracion(23.44, "ppb")).toBe("23,4 ppb");
+    expect(formatoConcentracion(18, "µg/m³")).toBe("18,0 µg/m³");
+  });
+
+  it("dos decimales en ppm, donde anda el CO", () => {
+    expect(formatoConcentracion(0.416, "ppm")).toBe("0,42 ppm");
+  });
+
+  it("sin unidad, solo el número", () => {
+    expect(formatoConcentracion(44.81, null)).toBe("44,8");
+  });
+
+  it("miles con punto", () => {
+    expect(formatoConcentracion(1234.5, "µg/m³")).toBe("1.234,5 µg/m³");
+  });
+
+  it("sin valor, null", () => {
+    expect(formatoConcentracion(null, "ppb")).toBeNull();
+    expect(formatoConcentracion(Number.NaN, "ppb")).toBeNull();
+  });
+});
+
+describe("etiquetaVentana", () => {
+  it("nombra las ventanas de gold.v_ica_horario_contaminante", () => {
+    expect(etiquetaVentana("nowcast")).toBe("NowCast 12 h");
+    expect(etiquetaVentana("8h")).toBe("media móvil 8 h");
+    expect(etiquetaVentana("1h")).toBe("1 h");
+    expect(etiquetaVentana("24h")).toBe("media 24 h");
+  });
+
+  it("una desconocida sale como viene; sin ventana, null", () => {
+    expect(etiquetaVentana("3h")).toBe("3h");
+    expect(etiquetaVentana(null)).toBeNull();
+  });
+});
+
+describe("textoTramo", () => {
+  it("un tramo cerrado, como lo imprime la tabla", () => {
+    expect(textoTramo({ desde: "9.1", hasta: "35.4", abierto: false })).toBe(
+      "9,1–35,4",
+    );
+    // Con el cero final que imprime la tabla del TAD.
+    expect(textoTramo({ desde: "0.055", hasta: "0.070", abierto: false })).toBe(
+      "0,055–0,070",
+    );
+  });
+
+  // La EPA guarda en el último tramo la concentración del AQI 500, pero la
+  // tabla lo imprime abierto.
+  it("el último de la EPA, abierto con +", () => {
+    expect(textoTramo({ desde: "225.5", hasta: "325.4", abierto: true })).toBe(
+      "225,5+",
+    );
+  });
+
+  it("el último del europeo, sin tope, con >", () => {
+    expect(textoTramo({ desde: "140", hasta: null, abierto: true })).toBe(
+      "> 140",
+    );
+  });
+});
+
+describe("tituloColumna", () => {
+  it("el contaminante y su ventana", () => {
+    expect(tituloColumna("O₃", "8h")).toBe("O₃ 8 h");
+    expect(tituloColumna("SO₂", "24h")).toBe("SO₂ 24 h");
+  });
+});
+
+describe("desplazamientoPopup", () => {
+  const MAPA = { top: 100, bottom: 800, left: 0, right: 1000 };
+  const caja = (top: number, bottom: number, left = 400, right = 700) => ({
+    top,
+    bottom,
+    left,
+    right,
+  });
+
+  it("un popup que ya se ve entero no mueve el mapa", () => {
+    expect(desplazamientoPopup(caja(300, 600), MAPA, [])).toEqual([0, 0]);
+  });
+
+  it("cortado abajo, sube el contenido lo justo", () => {
+    expect(desplazamientoPopup(caja(500, 850), MAPA, [])).toEqual([0, 58]);
+  });
+
+  it("cortado arriba, lo baja (negativo)", () => {
+    expect(desplazamientoPopup(caja(50, 300), MAPA, [])).toEqual([0, -58]);
+  });
+
+  // En un teléfono el popup es casi tan ancho como el mapa y, abierto sobre
+  // una estación de un costado, quedaba cortado.
+  it("cortado a un costado, lo corre hacia adentro", () => {
+    expect(desplazamientoPopup(caja(300, 600, -40, 260), MAPA, [])).toEqual([
+      -48, 0,
+    ]);
+    expect(desplazamientoPopup(caja(300, 600, 800, 1030), MAPA, [])).toEqual([
+      38, 0,
+    ]);
+  });
+
+  // La tarjeta de la Ciudad flota arriba a la izquierda: el popup que abre
+  // hacia arriba quedaba debajo de ella.
+  it("esquiva una tarjeta de arriba que se le cruza", () => {
+    const tarjeta = caja(112, 200, 12, 800);
+    expect(desplazamientoPopup(caja(150, 450), MAPA, [tarjeta])).toEqual([
+      0, -58,
+    ]);
+  });
+
+  it("y una de abajo (la leyenda) lo empuja hacia arriba", () => {
+    const leyenda = caja(600, 790, 12, 450);
+    expect(desplazamientoPopup(caja(300, 650), MAPA, [leyenda])).toEqual([
+      0, 58,
+    ]);
+  });
+
+  it("ignora la tarjeta que no se cruza con el popup en horizontal", () => {
+    const selector = caja(112, 250, 880, 990);
+    expect(desplazamientoPopup(caja(150, 450), MAPA, [selector])).toEqual([
+      0, 0,
+    ]);
+  });
+
+  // El cruce se mira con el popup ya corrido: corrido hacia adentro, puede
+  // quedar debajo de una tarjeta que antes no tocaba.
+  it("mira los obstáculos con el popup ya corrido de costado", () => {
+    const selector = caja(112, 250, 880, 990);
+    expect(
+      desplazamientoPopup(caja(150, 450, 900, 1100), MAPA, [selector]),
+    ).toEqual([108, -108]);
+  });
+
+  // En un teléfono las tarjetas van arriba y abajo del mapa, no encima.
+  it("ignora lo que no está sobre el mapa", () => {
+    const fuera = caja(0, 90, 0, 1000);
+    expect(desplazamientoPopup(caja(110, 400), MAPA, [fuera])).toEqual([0, 0]);
+  });
+
+  it("si no entra entero, deja a la vista el borde de arriba", () => {
+    expect(desplazamientoPopup(caja(400, 1200), MAPA, [])).toEqual([0, 292]);
   });
 });

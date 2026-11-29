@@ -1,15 +1,22 @@
 import type {
   IcaCiudad,
+  IcaColumnaBandas,
   IcaContaminante,
   IcaEstacion,
+  IcaMetodo,
   IcaRespuesta,
   Indice,
 } from "./models";
 import {
   type FilaEstacion,
+  type FilaTramoEea,
+  type FilaTramoEpa,
+  fetchConversion,
   fetchIcaCategorias,
   fetchIcaEstaciones,
   fetchNombresDeParametros,
+  fetchTramosEea,
+  fetchTramosEpa,
 } from "./repository";
 
 // La vista devuelve tres arreglos paralelos (códigos, categorías, subíndices),
@@ -19,12 +26,24 @@ function contaminantesDe(
   fila: FilaEstacion,
   nombres: Record<string, string>,
 ): IcaContaminante[] {
-  return (fila.contaminantes ?? []).map((codigo, i) => ({
-    parameter_code: codigo,
-    nombre: nombres[codigo] ?? codigo,
-    categoria: fila.categorias?.[i] ?? 0,
-    subindice: fila.subindices?.[i] ?? null,
-  }));
+  // El detalle de concentraciones viene aparte y sin orden: se busca por código.
+  const detalle = new Map(
+    (fila.concentraciones ?? []).map((d) => [d.parameter_code, d]),
+  );
+  return (fila.contaminantes ?? []).map((codigo, i) => {
+    const d = detalle.get(codigo);
+    return {
+      parameter_code: codigo,
+      nombre: nombres[codigo] ?? codigo,
+      categoria: fila.categorias?.[i] ?? 0,
+      subindice: fila.subindices?.[i] ?? null,
+      ventana: d?.ventana ?? null,
+      concentracion: d?.concentracion ?? null,
+      unidad: d?.unidad ?? null,
+      medido: d?.medido ?? null,
+      unidad_medida: d?.unidad_medida ?? null,
+    };
+  });
 }
 
 function aEstacion(
@@ -106,4 +125,104 @@ export async function getIca(
     estaciones,
     categorias,
   };
+}
+
+// --- Cómo se calcula ----------------------------------------------------------
+
+// El orden de las columnas es el de la tabla de cada documento, no el
+// alfabético de la base: la Tabla 6 del TAD va O₃, PM₂.₅, PM₁₀, CO, SO₂, NO₂,
+// y la 5.2 del informe de la EEA, PM₂.₅, PM₁₀, O₃, NO₂, SO₂.
+const ORDEN_EPA = ["o3", "pm25", "pm10", "co", "so2", "no2"];
+const ORDEN_EEA = ["pm25", "pm10", "o3", "no2", "so2"];
+// Dentro de un contaminante: la ventana principal primero (la de 8 h del ozono
+// antes que la de 1 h, la horaria del SO₂ antes que la de 24 h).
+const ORDEN_VENTANA = ["8h", "1h", "24h"];
+
+function posicion(orden: string[], valor: string): number {
+  const i = orden.indexOf(valor);
+  return i === -1 ? orden.length : i;
+}
+
+export function columnasEpa(filas: FilaTramoEpa[]): IcaColumnaBandas[] {
+  const columnas = new Map<string, IcaColumnaBandas>();
+  for (const f of filas) {
+    const clave = `${f.parameter_code}|${f.window_code}`;
+    let col = columnas.get(clave);
+    if (!col) {
+      col = {
+        parameter_code: f.parameter_code,
+        nombre: f.nombre,
+        ventana: f.window_code,
+        unidad: f.unidad,
+        tramos: [],
+      };
+      columnas.set(clave, col);
+    }
+    col.tramos.push({
+      categoria: f.categoria,
+      desde: f.c_lo,
+      hasta: f.c_hi,
+      abierto: f.abierto,
+    });
+  }
+  return [...columnas.values()].sort(
+    (a, b) =>
+      posicion(ORDEN_EPA, a.parameter_code) -
+        posicion(ORDEN_EPA, b.parameter_code) ||
+      posicion(ORDEN_VENTANA, a.ventana) - posicion(ORDEN_VENTANA, b.ventana),
+  );
+}
+
+export function columnasEea(filas: FilaTramoEea[]): IcaColumnaBandas[] {
+  const columnas = new Map<string, IcaColumnaBandas>();
+  for (const f of filas) {
+    let col = columnas.get(f.parameter_code);
+    if (!col) {
+      col = {
+        parameter_code: f.parameter_code,
+        nombre: f.nombre,
+        ventana: "1h",
+        unidad: f.unidad,
+        tramos: [],
+      };
+      columnas.set(f.parameter_code, col);
+    }
+    col.tramos.push({
+      categoria: f.categoria,
+      desde: f.c_lo,
+      hasta: f.c_hi,
+      abierto: f.c_hi === null,
+    });
+  }
+  return [...columnas.values()].sort(
+    (a, b) =>
+      posicion(ORDEN_EEA, a.parameter_code) -
+      posicion(ORDEN_EEA, b.parameter_code),
+  );
+}
+
+/**
+ * Lo que muestra el modal "Cómo se calcula": las categorías, la tabla de
+ * cortes del índice tal como la aplica data y, en el europeo, la conversión de
+ * ppb a µg/m³. Los textos y las fuentes son fijos (lib/ica/metodo.ts).
+ */
+export async function getMetodo(indice: Indice): Promise<IcaMetodo> {
+  if (indice === "EPA") {
+    const [categorias, tramos] = await Promise.all([
+      fetchIcaCategorias("EPA"),
+      fetchTramosEpa(),
+    ]);
+    return {
+      indice,
+      categorias,
+      columnas: columnasEpa(tramos),
+      conversion: [],
+    };
+  }
+  const [categorias, tramos, conversion] = await Promise.all([
+    fetchIcaCategorias("EEA"),
+    fetchTramosEea(),
+    fetchConversion(),
+  ]);
+  return { indice, categorias, columnas: columnasEea(tramos), conversion };
 }

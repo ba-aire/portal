@@ -57,6 +57,8 @@ export function SelectorHora({
 
   return (
     <section
+      // Flota sobre el mapa: el popup de una estación la esquiva (map.tsx).
+      data-sobre-mapa
       aria-label="Hora del índice"
       className={cn(
         "flex flex-col gap-2 rounded-lg border border-primary/15 bg-white/95 p-3 text-gray-900 shadow-md shadow-black/15",

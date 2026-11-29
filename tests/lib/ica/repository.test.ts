@@ -18,9 +18,12 @@ const { queryAiredb, state } = vi.hoisted(() => {
 vi.mock("@/db/airedb", () => ({ queryAiredb }));
 
 import {
+  fetchConversion,
   fetchIcaCategorias,
   fetchIcaEstaciones,
   fetchNombresDeParametros,
+  fetchTramosEea,
+  fetchTramosEpa,
   VENTANA,
 } from "@/lib/ica/repository";
 
@@ -105,6 +108,40 @@ describe("repositorio del índice", () => {
       });
     });
 
+    // El detalle de concentraciones es otra lectura de la vista que trae los
+    // dos índices: si no filtrara por el mismo $1, una estación de la EPA
+    // mostraría también las concentraciones en µg/m³ del europeo.
+    describe("el detalle de concentraciones", () => {
+      it.each([
+        ["la última hora", undefined],
+        ["una hora exacta", new Date("2026-11-21T16:00:00.000Z")],
+      ])(
+        "en %s, lee la vista por contaminante con el mismo índice y la misma hora",
+        async (_, hora) => {
+          await fetchIcaEstaciones("EEA", hora);
+
+          const sql = sqlEmitido();
+          expect(sql).toContain("FROM gold.v_ica_horario_contaminante c");
+          expect(sql).toContain("c.indice = $1");
+          expect(sql).toContain("c.station_id = s.station_id");
+          expect(sql).toContain("c.ts_hour = i.ts_hour");
+          expect(sql).toContain("d.concentraciones");
+          expect(sql).not.toContain("EEA");
+        },
+      );
+
+      // Lo medido es el promedio horario válido de esa misma hora: lo que en el
+      // europeo se pasó a µg/m³.
+      it("trae el promedio horario medido de la misma hora, solo si es válido", async () => {
+        await fetchIcaEstaciones("EPA");
+
+        const sql = sqlEmitido();
+        expect(sql).toContain("LEFT JOIN gold.v_hourly h");
+        expect(sql).toContain("h.ts_hour = c.ts_hour");
+        expect(sql).toContain("h.is_valid");
+      });
+    });
+
     it("devuelve las filas tal como vienen", async () => {
       state.filas = [{ station_code: "cifa", categoria: 2 }];
 
@@ -134,6 +171,40 @@ describe("repositorio del índice", () => {
         pm25: "PM₂.₅",
       });
       expect(sqlEmitido()).toContain("FROM dim.parameters");
+    });
+  });
+
+  describe('lo del modal "Cómo se calcula"', () => {
+    // La tabla guarda también los cortes de PM2.5 de 2012: el modal muestra
+    // los que se aplican hoy, no los dos juntos.
+    it("fetchTramosEpa: los cortes vigentes hoy, con la categoría de su rango", async () => {
+      await fetchTramosEpa();
+
+      const sql = sqlEmitido();
+      expect(sql).toContain("FROM indice.epa_aqi a");
+      expect(sql).toContain(
+        "a.vigente_hasta IS NULL OR a.vigente_hasta > current_date",
+      );
+      expect(sql).toContain(
+        "a.vigente_desde IS NULL OR a.vigente_desde <= current_date",
+      );
+      expect(sql).toContain("JOIN indice.epa_aqi_categoria k");
+    });
+
+    it("fetchTramosEea: la Tabla 5.2", async () => {
+      await fetchTramosEea();
+
+      expect(sqlEmitido()).toContain("FROM indice.eea_eaqi e");
+    });
+
+    // El factor lo calcula la misma función que usa la vista: si el portal
+    // repitiera la cuenta, podría mostrar un factor distinto del aplicado.
+    it("fetchConversion: el factor sale de indice.a_ugm3(), no de una cuenta del portal", async () => {
+      await fetchConversion();
+
+      const sql = sqlEmitido();
+      expect(sql).toContain("FROM indice.conversion_masa c");
+      expect(sql).toContain("indice.a_ugm3(c.parameter_code, 1)");
     });
   });
 });
