@@ -13,14 +13,26 @@ vi.mock("@/lib/ica/repository", () => ({
   fetchIcaEstaciones: vi.fn(),
   fetchIcaCategorias: vi.fn(),
   fetchNombresDeParametros: vi.fn(),
+  fetchTramosEpa: vi.fn(),
+  fetchTramosEea: vi.fn(),
+  fetchConversion: vi.fn(),
 }));
 
 import {
+  fetchConversion,
   fetchIcaCategorias,
   fetchIcaEstaciones,
   fetchNombresDeParametros,
+  fetchTramosEea,
+  fetchTramosEpa,
 } from "@/lib/ica/repository";
-import { ciudadDe, getIca } from "@/lib/ica/service";
+import {
+  ciudadDe,
+  columnasEea,
+  columnasEpa,
+  getIca,
+  getMetodo,
+} from "@/lib/ica/service";
 
 const HORA = new Date("2026-11-10T16:00:00.000Z");
 
@@ -43,6 +55,7 @@ function fila(parcial: Partial<FilaEstacion>): FilaEstacion {
     categorias: [3, 2, 1],
     subindices: [105, 71, 11],
     indice_completo: true,
+    concentraciones: null,
     ...parcial,
   };
 }
@@ -58,6 +71,7 @@ const SIN_INDICE: Partial<FilaEstacion> = {
   categorias: null,
   subindices: null,
   indice_completo: null,
+  concentraciones: null,
 };
 
 function estacion(parcial: Partial<IcaEstacion>): IcaEstacion {
@@ -116,12 +130,60 @@ describe("getIca", () => {
   it("cose los tres arreglos en una lista, en el orden que vienen", async () => {
     const res = await getIca("EPA");
 
-    expect(res.estaciones[0].contaminantes).toEqual([
+    expect(res.estaciones[0].contaminantes).toMatchObject([
       { parameter_code: "no2", nombre: "NO₂", categoria: 3, subindice: 105 },
       { parameter_code: "pm25", nombre: "PM₂.₅", categoria: 2, subindice: 71 },
       // dim.parameters no trajo el nombre de "co": se muestra el código, no se cae.
       { parameter_code: "co", nombre: "co", categoria: 1, subindice: 11 },
     ]);
+  });
+
+  // El detalle llega en un json_agg sin orden: se busca por código. Si se
+  // cosiera por posición, el NO₂ mostraría la concentración del PM₂.₅.
+  it("le pone a cada contaminante SU concentración, aunque el detalle venga en otro orden", async () => {
+    vi.mocked(fetchIcaEstaciones).mockResolvedValue([
+      fila({
+        concentraciones: [
+          {
+            parameter_code: "pm25",
+            ventana: "nowcast",
+            concentracion: 22.4,
+            unidad: "µg/m³",
+            medido: 25,
+            unidad_medida: "µg/m³",
+          },
+          {
+            parameter_code: "no2",
+            ventana: "1h",
+            concentracion: 120,
+            unidad: "ppb",
+            medido: 120,
+            unidad_medida: "ppb",
+          },
+        ],
+      }),
+    ]);
+
+    const [no2, pm25, co] = (await getIca("EPA")).estaciones[0].contaminantes;
+
+    expect(no2).toMatchObject({
+      ventana: "1h",
+      concentracion: 120,
+      unidad: "ppb",
+    });
+    expect(pm25).toMatchObject({
+      ventana: "nowcast",
+      concentracion: 22.4,
+      medido: 25,
+    });
+    // Sin detalle para "co": nulls, no la concentración de otro.
+    expect(co).toMatchObject({
+      ventana: null,
+      concentracion: null,
+      unidad: null,
+      medido: null,
+      unidad_medida: null,
+    });
   });
 
   it("en el índice europeo los subíndices vienen en null y así salen", async () => {
@@ -235,5 +297,123 @@ describe("ciudadDe", () => {
   it("sin ninguna estación con índice no hay Ciudad", () => {
     expect(ciudadDe([estacion({}), estacion({})])).toBeNull();
     expect(ciudadDe([])).toBeNull();
+  });
+});
+
+describe("tabla de cortes", () => {
+  const tramoEpa = (
+    parameter_code: string,
+    window_code: string,
+    categoria: number,
+    c_lo: string,
+    c_hi: string,
+    abierto = false,
+  ) => ({
+    parameter_code,
+    nombre: parameter_code.toUpperCase(),
+    window_code,
+    unidad: "ppm",
+    c_lo,
+    c_hi,
+    abierto,
+    categoria,
+  });
+
+  it("EPA: una columna por contaminante y ventana, en el orden de la Tabla 6", () => {
+    const columnas = columnasEpa([
+      tramoEpa("no2", "1h", 1, "0", "53"),
+      tramoEpa("o3", "1h", 3, "0.125", "0.164"),
+      tramoEpa("o3", "8h", 1, "0.000", "0.054"),
+      tramoEpa("o3", "8h", 2, "0.055", "0.070"),
+      tramoEpa("pm25", "24h", 6, "225.5", "325.4", true),
+    ]);
+
+    expect(columnas.map((c) => `${c.parameter_code} ${c.ventana}`)).toEqual([
+      "o3 8h",
+      "o3 1h",
+      "pm25 24h",
+      "no2 1h",
+    ]);
+    expect(columnas[0].tramos).toEqual([
+      { categoria: 1, desde: "0.000", hasta: "0.054", abierto: false },
+      { categoria: 2, desde: "0.055", hasta: "0.070", abierto: false },
+    ]);
+    expect(columnas[2].tramos[0]).toMatchObject({ abierto: true });
+  });
+
+  it("EEA: una columna por contaminante, en el orden de la Tabla 5.2; la última banda, abierta", () => {
+    const columnas = columnasEea([
+      {
+        parameter_code: "no2",
+        nombre: "NO₂",
+        unidad: "µg/m³",
+        categoria: 1,
+        c_lo: "0",
+        c_hi: "10",
+      },
+      {
+        parameter_code: "pm25",
+        nombre: "PM₂.₅",
+        unidad: "µg/m³",
+        categoria: 1,
+        c_lo: "0",
+        c_hi: "5",
+      },
+      {
+        parameter_code: "pm25",
+        nombre: "PM₂.₅",
+        unidad: "µg/m³",
+        categoria: 6,
+        c_lo: "140",
+        c_hi: null,
+      },
+    ]);
+
+    expect(columnas.map((c) => c.parameter_code)).toEqual(["pm25", "no2"]);
+    expect(columnas[0].ventana).toBe("1h");
+    expect(columnas[0].tramos[1]).toEqual({
+      categoria: 6,
+      desde: "140",
+      hasta: null,
+      abierto: true,
+    });
+  });
+
+  describe("getMetodo", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.mocked(fetchIcaCategorias).mockResolvedValue([]);
+      vi.mocked(fetchTramosEpa).mockResolvedValue([]);
+      vi.mocked(fetchTramosEea).mockResolvedValue([]);
+      vi.mocked(fetchConversion).mockResolvedValue([
+        {
+          parameter_code: "no2",
+          nombre: "NO₂",
+          masa_molar: 46.005,
+          temperatura_k: 293,
+          presion_kpa: 101.3,
+          factor: 1.913,
+        },
+      ]);
+    });
+
+    it("EPA: sus cortes y sus categorías, sin conversión", async () => {
+      const metodo = await getMetodo("EPA");
+
+      expect(fetchIcaCategorias).toHaveBeenCalledWith("EPA");
+      expect(fetchTramosEpa).toHaveBeenCalled();
+      expect(fetchTramosEea).not.toHaveBeenCalled();
+      expect(fetchConversion).not.toHaveBeenCalled();
+      expect(metodo.conversion).toEqual([]);
+    });
+
+    it("EEA: sus bandas, sus categorías y la conversión de los gases", async () => {
+      const metodo = await getMetodo("EEA");
+
+      expect(fetchIcaCategorias).toHaveBeenCalledWith("EEA");
+      expect(fetchTramosEea).toHaveBeenCalled();
+      expect(fetchTramosEpa).not.toHaveBeenCalled();
+      expect(metodo.conversion[0].factor).toBe(1.913);
+    });
   });
 });

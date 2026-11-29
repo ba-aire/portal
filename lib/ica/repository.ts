@@ -38,6 +38,15 @@ export type FilaEstacion = {
   categorias: number[] | null;
   subindices: Array<number | null> | null;
   indice_completo: boolean | null;
+  /** json_agg de DETALLE: null si la estación no tiene índice. */
+  concentraciones: Array<{
+    parameter_code: string;
+    ventana: string | null;
+    concentracion: number | null;
+    unidad: string | null;
+    medido: number | null;
+    unidad_medida: string | null;
+  }> | null;
 };
 
 // Una fila por estación de dim.stations, tenga índice o no: el LEFT JOIN deja a
@@ -53,8 +62,35 @@ const COLUMNAS = `
          s.station_type, s.station_zone, s.station_description,
          i.ts_hour, i.categoria, i.categoria_nombre, i.color_hex, i.valor,
          i.contaminante_principal, i.contaminantes, i.categorias, i.subindices,
-         i.indice_completo
+         i.indice_completo, d.concentraciones
   FROM dim.stations s`;
+
+// El detalle de cada contaminante de la hora que se eligió para la estación:
+// la concentración que entró al índice, con su ventana y su unidad, y el
+// promedio horario medido (gold.v_hourly), que en el índice europeo es lo que
+// se pasó a µg/m³. Sale de la misma vista de la que sale gold.v_ica_horario,
+// filtrada por el mismo índice ($1) y por la hora de la fila de arriba: la
+// igualdad sobre ts_hour llega al índice de gold. No se convierte nada acá.
+const DETALLE = `
+  LEFT JOIN LATERAL (
+    SELECT json_agg(json_build_object(
+             'parameter_code', c.parameter_code,
+             'ventana',        c.ventana,
+             'concentracion',  c.concentracion,
+             'unidad',         c.unidad,
+             'medido',         h.value,
+             'unidad_medida',  p.display_unit)) AS concentraciones
+    FROM gold.v_ica_horario_contaminante c
+    JOIN dim.parameters p ON p.parameter_code = c.parameter_code
+    LEFT JOIN gold.v_hourly h
+      ON h.station_id = c.station_id
+     AND h.parameter_code = c.parameter_code
+     AND h.ts_hour = c.ts_hour
+     AND h.is_valid
+    WHERE c.indice = $1
+      AND c.station_id = s.station_id
+      AND c.ts_hour = i.ts_hour
+  ) d ON true`;
 
 const SQL_ESTACIONES = `${COLUMNAS}
   LEFT JOIN LATERAL (
@@ -65,7 +101,7 @@ const SQL_ESTACIONES = `${COLUMNAS}
       AND v.ts_hour >= now() - $2::interval
     ORDER BY v.ts_hour DESC
     LIMIT 1
-  ) i ON true
+  ) i ON true${DETALLE}
   ORDER BY s.station_code`;
 
 // Una hora exacta, sin buscar hacia atrás: en el selector, una estación que no
@@ -80,7 +116,7 @@ const SQL_ESTACIONES_EN_HORA = `${COLUMNAS}
       AND v.station_id = s.station_id
       AND v.ts_hour = $2::timestamptz
     LIMIT 1
-  ) i ON true
+  ) i ON true${DETALLE}
   ORDER BY s.station_code`;
 
 const SQL_CATEGORIAS = `
@@ -129,4 +165,92 @@ export async function fetchNombresDeParametros(): Promise<
   return Object.fromEntries(
     filas.map((f) => [f.parameter_code, f.display_name]),
   );
+}
+
+// --- Cómo se calcula (el modal de información) --------------------------------
+//
+// Las tablas del modal salen de las mismas tablas de cortes con las que data
+// calcula el índice (schema `indice`, V17): lo que el lector ve es lo que se
+// aplica, sin copiar un número en el portal.
+
+export type FilaTramoEpa = {
+  parameter_code: string;
+  nombre: string;
+  window_code: string;
+  unidad: string;
+  c_lo: string;
+  c_hi: string;
+  abierto: boolean;
+  categoria: number;
+};
+
+// Los cortes van como TEXTO: el numeric guarda la escala con que se cargó
+// ("0.070"), y como número se perdería el cero que imprime la tabla.
+//
+// Los cortes VIGENTES HOY de la Tabla 6 del TAD: la tabla guarda también los de
+// PM2.5 de 2012, que rigieron hasta el 5-may-2024 y no se muestran. La
+// categoría de cada tramo es la del rango del AQI que cubre (i_lo).
+const SQL_TRAMOS_EPA = `
+  SELECT a.parameter_code, p.display_name AS nombre, a.window_code, a.unidad,
+         a.c_lo::text AS c_lo, a.c_hi::text AS c_hi, a.abierto, k.categoria
+  FROM indice.epa_aqi a
+  JOIN dim.parameters p ON p.parameter_code = a.parameter_code
+  JOIN indice.epa_aqi_categoria k
+    ON a.i_lo BETWEEN k.i_lo AND coalesce(k.i_hi, a.i_lo)
+  WHERE (a.vigente_desde IS NULL OR a.vigente_desde <= current_date)
+    AND (a.vigente_hasta IS NULL OR a.vigente_hasta > current_date)
+  ORDER BY a.parameter_code, a.window_code, a.i_lo`;
+
+export type FilaTramoEea = {
+  parameter_code: string;
+  nombre: string;
+  unidad: string;
+  categoria: number;
+  c_lo: string;
+  c_hi: string | null;
+};
+
+// La Tabla 5.2 del ETC HE Report 2024/17: una banda por contaminante y
+// categoría, en µg/m³ y para la concentración horaria.
+const SQL_TRAMOS_EEA = `
+  SELECT e.parameter_code, p.display_name AS nombre, e.unidad, e.categoria,
+         e.c_lo_publicado::text AS c_lo, e.c_hi::text AS c_hi
+  FROM indice.eea_eaqi e
+  JOIN dim.parameters p ON p.parameter_code = e.parameter_code
+  ORDER BY e.parameter_code, e.categoria`;
+
+export type FilaConversion = {
+  parameter_code: string;
+  nombre: string;
+  masa_molar: number;
+  temperatura_k: number;
+  presion_kpa: number;
+  factor: number;
+};
+
+// El factor (µg/m³ por ppb) lo calcula la misma función que usa la vista,
+// indice.a_ugm3(), aplicada a 1 ppb: el portal no repite la cuenta.
+const SQL_CONVERSION = `
+  SELECT c.parameter_code, p.display_name AS nombre,
+         c.masa_molar::float8 AS masa_molar,
+         c.temperatura_k::float8 AS temperatura_k,
+         c.presion_kpa::float8 AS presion_kpa,
+         indice.a_ugm3(c.parameter_code, 1)::float8 AS factor
+  FROM indice.conversion_masa c
+  JOIN dim.parameters p ON p.parameter_code = c.parameter_code
+  ORDER BY c.parameter_code`;
+
+/** Los tramos vigentes del AQI de la EPA (Tabla 6 del TAD). */
+export function fetchTramosEpa(): Promise<FilaTramoEpa[]> {
+  return queryAiredb<FilaTramoEpa>(SQL_TRAMOS_EPA);
+}
+
+/** Las bandas del índice europeo (Tabla 5.2 del informe de la EEA). */
+export function fetchTramosEea(): Promise<FilaTramoEea[]> {
+  return queryAiredb<FilaTramoEea>(SQL_TRAMOS_EEA);
+}
+
+/** Masa molar, condición de referencia y factor de cada gas del índice europeo. */
+export function fetchConversion(): Promise<FilaConversion[]> {
+  return queryAiredb<FilaConversion>(SQL_CONVERSION);
 }

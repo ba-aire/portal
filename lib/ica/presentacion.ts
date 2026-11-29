@@ -133,3 +133,134 @@ export const TRAMOS_AQI: Record<number, string> = {
   5: "201–300",
   6: "301+",
 };
+
+// --- Concentraciones ---------------------------------------------------------
+
+// Un decimal en general y dos en ppm (el CO anda en décimas de ppm): basta para
+// que un valor no parezca caer en otra categoría. Con los decimales a los que
+// trunca la EPA, un NO₂ de 53,6 ppb se leería "54" y "Buena" a la vez.
+function decimalesDe(unidad: string | null): number {
+  return unidad === "ppm" ? 2 : 1;
+}
+
+/** "23,4 ppb", "0,42 ppm", "18,0 µg/m³". null si no hay valor. */
+export function formatoConcentracion(
+  valor: number | null,
+  unidad: string | null,
+): string | null {
+  if (valor === null || !Number.isFinite(valor)) return null;
+  const d = decimalesDe(unidad);
+  const numero = valor.toLocaleString("es-AR", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+  return unidad ? `${numero} ${unidad}` : numero;
+}
+
+// Las ventanas con que gold.v_ica_horario_contaminante rotula cada
+// concentración.
+const VENTANAS: Record<string, string> = {
+  nowcast: "NowCast 12 h",
+  "8h": "media móvil 8 h",
+  "1h": "1 h",
+  "24h": "media 24 h",
+};
+
+/** "NowCast 12 h", "media móvil 8 h", "1 h". */
+export function etiquetaVentana(ventana: string | null): string | null {
+  if (!ventana) return null;
+  return VENTANAS[ventana] ?? ventana;
+}
+
+// --- Tabla de bandas (modal "Cómo se calcula") -------------------------------
+
+/** Un número de la base con coma decimal y los mismos decimales: "0.070" -> "0,070". */
+export function numeroDeTabla(valor: string): string {
+  return valor.replace(".", ",");
+}
+
+/** Un número calculado (el factor de conversión), con hasta tres decimales. */
+export function numeroCorto(valor: number): string {
+  return valor.toLocaleString("es-AR", { maximumFractionDigits: 3 });
+}
+
+/**
+ * El texto de una celda: "9,1–35,4"; el último tramo, "225,5+" en la EPA (su
+ * tabla lo imprime así) y "> 140" en la europea.
+ */
+export function textoTramo(tramo: {
+  desde: string;
+  hasta: string | null;
+  abierto: boolean;
+}): string {
+  if (tramo.hasta === null) return `> ${numeroDeTabla(tramo.desde)}`;
+  if (tramo.abierto) return `${numeroDeTabla(tramo.desde)}+`;
+  return `${numeroDeTabla(tramo.desde)}–${numeroDeTabla(tramo.hasta)}`;
+}
+
+/** "O₃ 8 h", "SO₂ 24 h", para el encabezado de una columna de la tabla. */
+export function tituloColumna(nombre: string, ventana: string): string {
+  const v = /^(\d+)h$/.exec(ventana);
+  return v ? `${nombre} ${v[1]} h` : nombre;
+}
+
+// --- Popup de una estación ---------------------------------------------------
+
+type Caja = { top: number; bottom: number; left: number; right: number };
+
+const MARGEN_POPUP = 8;
+
+/**
+ * Cuánto mover el mapa (el `[x, y]` de map.panBy: positivo corre el contenido
+ * hacia la izquierda y hacia arriba) para que el popup de una estación quede
+ * entero a la vista: dentro del mapa y sin quedar debajo de lo que flota
+ * encima (la tarjeta de la Ciudad, el selector de hora, la leyenda). MapLibre
+ * elige de qué lado del marcador abrirlo, pero no sabe de esas tarjetas, y el
+ * popup con la tabla de concentraciones es alto, y en un teléfono, tan ancho
+ * como el mapa.
+ *
+ * Primero el horizontal, contra los bordes del mapa. Después el vertical: solo
+ * cuentan los obstáculos que se cruzan con el popup (ya corrido) en horizontal
+ * y están sobre el mapa (en un teléfono van arriba y abajo, fuera de él). Los
+ * de la mitad de arriba lo empujan hacia abajo y los de la de abajo, hacia
+ * arriba. Si no entra entero, manda el borde de arriba a la izquierda: el
+ * nombre de la estación y su categoría.
+ */
+export function desplazamientoPopup(
+  popup: Caja,
+  mapa: Caja,
+  obstaculos: Caja[],
+): [number, number] {
+  const izquierda = mapa.left + MARGEN_POPUP;
+  const derecha = mapa.right - MARGEN_POPUP;
+  let dx = 0;
+  if (popup.left < izquierda) dx = popup.left - izquierda;
+  else if (popup.right > derecha) {
+    dx = Math.min(popup.right - derecha, popup.left - izquierda);
+  }
+  const corrido = { left: popup.left - dx, right: popup.right - dx };
+
+  let arriba = mapa.top + MARGEN_POPUP;
+  let abajo = mapa.bottom - MARGEN_POPUP;
+  const medio = (mapa.top + mapa.bottom) / 2;
+  for (const o of obstaculos) {
+    const sobreElMapa =
+      o.bottom > mapa.top &&
+      o.top < mapa.bottom &&
+      o.right > mapa.left &&
+      o.left < mapa.right;
+    const cruzaElPopup = o.right > corrido.left && o.left < corrido.right;
+    if (!sobreElMapa || !cruzaElPopup) continue;
+    if ((o.top + o.bottom) / 2 < medio) {
+      arriba = Math.max(arriba, o.bottom + MARGEN_POPUP);
+    } else {
+      abajo = Math.min(abajo, o.top - MARGEN_POPUP);
+    }
+  }
+  let dy = 0;
+  if (popup.top < arriba) dy = popup.top - arriba;
+  else if (popup.bottom > abajo) {
+    dy = Math.min(popup.bottom - abajo, popup.top - arriba);
+  }
+  return [dx, dy];
+}
