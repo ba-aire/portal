@@ -1,3 +1,4 @@
+import { ConSubindices } from "@/components/con-subindices";
 import type {
   IcaCategoria,
   IcaContaminante,
@@ -76,7 +77,9 @@ function TablaContaminantes({
                   }}
                 />
                 <span className="flex flex-col leading-tight">
-                  <span className="font-semibold">{c.nombre}</span>
+                  <span className="font-semibold">
+                    <ConSubindices texto={c.nombre} />
+                  </span>
                   {/* En la EPA cada contaminante tiene su ventana: sin
                       decirla, 48 ppb de O₃ no se sabe de qué son. */}
                   {!europeo && c.ventana && (

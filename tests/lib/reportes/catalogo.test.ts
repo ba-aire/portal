@@ -23,13 +23,13 @@ describe("catálogo de reportes", () => {
     }
   });
 
-  it("el mensual, en sus plantillas visibles (la nueva está oculta)", () => {
+  it("el mensual, en sus tres plantillas", () => {
     expect(reporteDe("mensual-clasico")).toMatchObject({
       tipo: "mensual",
       plantilla: "clasico",
     });
     expect(reporteDe("mensual-acumar")?.plantilla).toBe("acumar");
-    expect(reporteDe("mensual-nuevo")).toBeNull();
+    expect(reporteDe("mensual-nuevo")?.plantilla).toBe("nuevo");
     expect(reporteDe("anual")).toBeNull();
     expect(reporteDe(undefined)).toBeNull();
   });
@@ -39,6 +39,7 @@ describe("catálogo de reportes", () => {
     expect(grupos.map((g) => g.tipo)).toEqual(["mensual"]);
     expect(grupos[0].reportes.map((r) => r.id)).toEqual([
       "mensual-clasico",
+      "mensual-nuevo",
       "mensual-acumar",
     ]);
   });
@@ -78,7 +79,6 @@ describe("pedidoDe (la URL de /reportes)", () => {
 
   it.each([
     ["sin reporte", base],
-    ["con la plantilla nueva, oculta", { reporte: "mensual-nuevo", ...base }],
     ["con un reporte que no existe", { reporte: "anual", ...base }],
     [
       "sin mes",
