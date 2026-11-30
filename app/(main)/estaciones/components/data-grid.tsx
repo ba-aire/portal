@@ -1,4 +1,5 @@
 import { Calendar, Clock, Droplets, Thermometer } from "lucide-react";
+import { ConSubindices } from "@/components/con-subindices";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FullLocationData, Status } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
@@ -148,7 +149,9 @@ export default function DataGrid({ data }: { data: FullLocationData }) {
               >
                 <CardHeader className="p-0">
                   <div className="flex items-center justify-between text-base font-bold">
-                    <span>{contaminante.nombre}</span>
+                    <span>
+                      <ConSubindices texto={contaminante.nombre} />
+                    </span>
                     <span className="text-sm">({contaminante.unidad})</span>
                   </div>
                 </CardHeader>

@@ -4,7 +4,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
+/* Colores de estaciones y de sus parámetros. `static`: Tailwind v4 solo emite
+   las variables de @theme que usa alguna clase, y estas se usan casi todas
+   desde JS (`colorSerie()` en lib/estaciones.ts devuelve
+   "var(--color-<estación>-<parámetro>)" para los gráficos de /datos). Sin
+   `static`, el build de producción las podaba, el `stroke` quedaba inválido y
+   las líneas de PM10 + PM2.5 y de NOx no se dibujaban (BAIRE-100). */
+@theme static {
   /* Color Estaciones */
   --color-catalinas: #008ebd;
   --color-cordoba: #d03156;
@@ -41,7 +47,9 @@
   --color-centenario-pm25: #4a9477;
   --color-cifa-pm10: #7b30b5;
   --color-cifa-pm25: #a878c4;
+}
 
+@theme {
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));

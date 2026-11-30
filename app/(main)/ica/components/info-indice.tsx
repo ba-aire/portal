@@ -8,6 +8,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useState } from "react";
+import { ConSubindices } from "@/components/con-subindices";
 import { FILA, FILA_ENCABEZADO, TABLA, TD, TH } from "@/components/tabla-datos";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,7 +76,7 @@ function TablaBandas({ metodo }: { metodo: IcaMetodo }) {
                 scope="col"
                 className={TH}
               >
-                {tituloColumna(c.nombre, c.ventana)}
+                <ConSubindices texto={tituloColumna(c.nombre, c.ventana)} />
                 <span className="block text-xs font-normal opacity-80">
                   {c.unidad}
                 </span>
@@ -140,7 +141,7 @@ function TablaConversion({ metodo }: { metodo: IcaMetodo }) {
           {metodo.conversion.map((c) => (
             <tr key={c.parameter_code} className={FILA}>
               <th scope="row" className={`${TH} text-left`}>
-                {c.nombre}
+                <ConSubindices texto={c.nombre} />
               </th>
               <td className={TD}>{numeroCorto(c.masa_molar)}</td>
               <td className={TD}>{numeroCorto(c.temperatura_k)}</td>
@@ -226,7 +227,9 @@ export function InfoIndice({ indice }: { indice: Indice }) {
             {texto.resumen.map((p, i) => (
               // El párrafo que presenta la fórmula va seguido de ella.
               <div key={p} className="flex flex-col gap-2">
-                <p>{p}</p>
+                <p>
+                  <ConSubindices texto={p} />
+                </p>
                 {i === 1 && texto.formula && <Formula>{texto.formula}</Formula>}
               </div>
             ))}
@@ -258,7 +261,9 @@ export function InfoIndice({ indice }: { indice: Indice }) {
           {indice === "EEA" && (
             <Seccion titulo={CONVERSION.titulo}>
               {CONVERSION.texto.map((p) => (
-                <p key={p}>{p}</p>
+                <p key={p}>
+                  <ConSubindices texto={p} />
+                </p>
               ))}
               <Formula>{CONVERSION.formula}</Formula>
               {data && data.conversion.length > 0 && (

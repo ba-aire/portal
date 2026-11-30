@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { ConSubindices } from "@/components/con-subindices";
 import HourRangeSelect from "@/components/hour-range-select";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -204,7 +205,7 @@ export default function Filtros({
             <SelectContent>
               {contaminantesOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
+                  <ConSubindices texto={opt.label} />
                 </SelectItem>
               ))}
             </SelectContent>
