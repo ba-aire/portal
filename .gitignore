@@ -37,5 +37,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# claude
-.claude
+# Claude Code: lo personal no se comparte; .claude/settings.json sí (permisos del repo)
+.claude/settings.local.json
