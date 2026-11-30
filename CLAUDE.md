@@ -2,14 +2,18 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Pending work: in Linear
+## Issues: in Linear
 
-What is pending is **not tracked in this repo** (no TODO files, no "pending" sections here). It lives in Linear, team **BA Aire**, project **Portal** (`P-BAIRE-4`, <https://linear.app/emaranda/project/portal-35f5c3116917>). The same tracker covers the other `ba-aire` repos (projects **Colector**, **Data**, **INFRA vm** for `infra`).
+What is pending is not tracked in this repo: it lives in Linear, team **BA Aire**. Work for this repo carries the label **repo › portal**, and this repo's backlog is the issue view filtered by that label. The same rule, with its own label, applies in `infra`, `data`, `colector` and `cabinas`.
 
-- Something new to do is a new issue in that project, not a file or a section of this `CLAUDE.md`.
-- Work that spans several repos (e.g. a `data` migration plus its page here) is ONE parent issue with one sub-issue per repo, each in its repo's project. Example: BAIRE-78 (equipment alarms), whose portal part is BAIRE-81.
-- If a change alters the state (something ships, a pending item closes or appears), update Linear in the same piece of work. Cite the issue as `BAIRE-NN` in the branch, commit or PR.
-- Design decisions that are already closed stay in this file, next to the code they explain: they are design, not state.
+- **One issue, one repo.** Each issue is closed by one or a few PRs in a single repo and carries exactly one label of the `repo` group (`infra`, `data`, `portal`, `colector`, `cabinas`). Something pending in two repos is two issues.
+- **A project is a deliverable with an end, not a repo**: *Inventario editable*, *Alarmas de los equipos*. Work that spans repos is several issues in the same project, one per repo, with `blocks` relations for the order (a `data` migration blocks its page here). There are no parent issues spanning repos: sub-issues only split a big issue inside one repo. Loose work (a bump, a bug) has no project. A project is closed when it ships.
+- **Cite this repo's issue** as `BAIRE-NN` in the branch, commit and PR, never another repo's. The PR that solves it says `Fixes BAIRE-NN`: with the GitHub integration the issue moves to Done on merge. Check that it did.
+- **Update Linear in the same piece of work**: a new issue when something pending appears, the status when it changes.
+- **No task lists in the repo**: no TODO files, no "pending" sections here, in the README or in `docs/`. **The current state of the system, with its known risks and limits, does belong here**: it is documentation of what exists, linked to the issue that changes it when there is one.
+- **Design decisions that are already closed stay in this file**, next to the code they explain: they are design, not state. Decisions that span repos go in the ADRs of `infra` (`docs/decisiones/`).
+
+Until 2026-11-30 issues were grouped in one project per repo (this one's was **Portal**). Those projects are closed and keep the issues finished up to that date.
 
 ## Commands
 
@@ -37,7 +41,7 @@ They are applied on the VM by `make portal-migrate` (infra), which runs the bund
 
 ### Dual Database Strategy
 
-- **PostgreSQL, database `portal`** — the app's own data: `user` and `login_attempt`, nothing else. Drizzle ORM (`/db/drizzle.ts`, schemas in `/db/schema/`). Emails are stored lowercase (unique index on `lower(email)`). `user.is_active = false` blocks login. Roles live in `lib/auth/roles.ts`. Equipment/station inventory does NOT belong here: it lives in `dim.*` of `airedb`, declared in `ba-aire/data` (ADR 0013).
+- **PostgreSQL, database `portal`** — the app's own data: `user` and `login_attempt`, nothing else. Drizzle ORM (`/db/drizzle.ts`, schemas in `/db/schema/`). Emails are stored lowercase (unique index on `lower(email)`). `user.is_active = false` blocks login. Roles live in `lib/auth/roles.ts`. Equipment/station inventory does NOT belong here: it lives in `airedb`, today in `dim.*` and from data V22 in the `inventario` schema, written by the portal only through its functions (ADR 0018 in infra).
 - **PostgreSQL, database `airedb`** (TimescaleDB, the regulatory archive owned by `ba-aire/data`) — `/db/airedb.ts`, same `portal` role, **read-only** (V12 in data: SELECT on `bronze`, `silver`, `gold`, `dim`; V17 adds `indice`; V18 adds SELECT on `revision` and EXECUTE on its two write functions; V19 the same for `carga`; V20 adds SELECT on `norma` and EXECUTE on the `reporte` functions; V21 adds `norma.ley_20284`). Plain parameterized SQL via `queryAiredb()`, no Drizzle: the schema is declared by Flyway in `data`, don't duplicate it here. The session is also `default_transaction_read_only` and runs with `jit=off` (the index views add ~1 s of JIT per query otherwise). Never write to bronze/silver/gold: silver and gold are recomputed from bronze. Manual annul/validate decisions go to the append-only `revision` schema, which data's hourly applies (see `/validacion`).
   - `/estaciones` (`lib/location`) reads the latest **raw reading** of each instrument from bronze, every 5 s by SSE. Field names still say `*_mean` (UI shape from the InfluxDB era).
   - `/datos` (`lib/datos`) reads silver (`minute_reading`, `hourly_reading`) and gold (`v_hourly`, `v_moving_8h`, `v_moving_24h`, valid windows only). Same wide-row response as before, plus `<serie>@status` per minute. Intervals: `minute` (one day at a time, with an hour range; capped server-side), `hour`, `mov8h`, `mov24h`. Hourly has four columns per series: `<serie> (validados)` = gold, and the three silver ones `(crudo)` = `value_raw`, `(crudo con alarmas)` = `value_con_alarma`, `(crudo sin alarmas)` = `value`; the moving means only have `(validados)`, and each point is placed at the END of its window. An hour that comes from a manual load (data V19) carries `<serie> (validados)@cargada`; the chart draws it as a hollow point and the table shades it. `lib/datos/series.ts` filters client-side (status checkboxes; validados always on, the three crudos toggled from a select, off by default). No time shifts in the portal: silver's `ts_minute` is the minute START, and the BAM1020 one-hour lag is fixed in data's hourly (V13).
