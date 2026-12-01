@@ -1,5 +1,6 @@
 "use client";
 
+import katex from "katex";
 import {
   AlertCircle,
   ExternalLink,
@@ -7,6 +8,7 @@ import {
   Info,
   Loader2,
 } from "lucide-react";
+import "katex/dist/katex.min.css";
 import { useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
 import { FILA, FILA_ENCABEZADO, TABLA, TD, TH } from "@/components/tabla-datos";
@@ -20,15 +22,48 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import useFetchIcaMetodo from "@/hooks/useFetchIcaMetodo";
-import { CONVERSION, type Fuente, METODO } from "@/lib/ica/metodo";
+import {
+  CONVERSION,
+  type Formula,
+  type Fuente,
+  METODO,
+} from "@/lib/ica/metodo";
 import type { IcaMetodo, Indice } from "@/lib/ica/models";
 import {
   numeroCorto,
   TRAMOS_AQI,
   textoTramo,
   tituloColumna,
+  usaNowcast,
 } from "@/lib/ica/presentacion";
 import { Etiqueta } from "./etiqueta";
+
+// El modal toma el ancho de la tabla de cortes (la de la EPA tiene ocho
+// columnas). Para eso el texto no puede empujar el ancho: con w-0 no aporta
+// nada al ancho propio del modal, y min-w-full lo estira a lo que haya.
+const SIN_ANCHO = "w-0 min-w-full";
+
+/**
+ * LaTeX a HTML con KaTeX. Los textos son constantes del repo
+ * (lib/ica/metodo.ts), no datos: por eso se insertan como HTML. Lleva también
+ * MathML, que es lo que leen los lectores de pantalla.
+ */
+function tex(fuente: string, bloque: boolean): string {
+  return katex.renderToString(fuente, {
+    displayMode: bloque,
+    output: "htmlAndMathml",
+    throwOnError: true,
+  });
+}
+
+function Tex({ fuente, bloque = false }: { fuente: string; bloque?: boolean }) {
+  return (
+    <span
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: LaTeX fijo del repo, renderizado por KaTeX
+      dangerouslySetInnerHTML={{ __html: tex(fuente, bloque) }}
+    />
+  );
+}
 
 function Seccion({
   titulo,
@@ -39,17 +74,39 @@ function Seccion({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-base font-bold text-primary">{titulo}</h3>
+      <h3 className={`${SIN_ANCHO} text-base font-bold text-primary`}>
+        {titulo}
+      </h3>
       {children}
     </section>
   );
 }
 
-function Formula({ children }: { children: string }) {
+/** La fórmula, centrada en su caja, y debajo qué es cada símbolo. */
+function BloqueFormula({ formula }: { formula: Formula }) {
   return (
-    <p className="overflow-x-auto rounded-md bg-secondary/20 px-3 py-2 font-mono text-sm whitespace-nowrap text-primary">
-      {children}
-    </p>
+    <div
+      className={`${SIN_ANCHO} flex flex-col gap-2 rounded-md bg-secondary/20 px-3 py-2 text-primary`}
+    >
+      {/* Las partes de la fórmula van lado a lado si entran; si no, una debajo
+          de la otra. Si una sola parte no entra, se desliza en su caja. El
+          margen de KaTeX en bloque se saca. */}
+      <div className="flex flex-wrap items-center justify-center gap-x-12 overflow-x-auto text-base [&_.katex-display]:my-1">
+        {formula.tex.map((parte) => (
+          <Tex key={parte} fuente={parte} bloque />
+        ))}
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs leading-snug text-gray-700">
+        {formula.donde.map(([simbolo, que]) => (
+          <div key={simbolo} className="contents">
+            <dt className="text-right text-primary">
+              <Tex fuente={simbolo} />
+            </dt>
+            <dd>{que}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -57,7 +114,8 @@ function Formula({ children }: { children: string }) {
 function TablaBandas({ metodo }: { metodo: IcaMetodo }) {
   const conAqi = metodo.indice === "EPA";
   return (
-    // La tabla de la EPA tiene ocho columnas: en un teléfono se desliza.
+    // La tabla de la EPA tiene ocho columnas: el modal toma su ancho, y donde
+    // no entra (un teléfono, una notebook chica) se desliza.
     <div className="overflow-x-auto">
       <table className={TABLA}>
         <thead>
@@ -76,7 +134,13 @@ function TablaBandas({ metodo }: { metodo: IcaMetodo }) {
                 scope="col"
                 className={TH}
               >
-                <ConSubindices texto={tituloColumna(c.nombre, c.ventana)} />
+                <ConSubindices
+                  texto={tituloColumna(
+                    c.nombre,
+                    c.ventana,
+                    usaNowcast(metodo.indice, c.parameter_code),
+                  )}
+                />
                 <span className="block text-xs font-normal opacity-80">
                   {c.unidad}
                 </span>
@@ -157,7 +221,7 @@ function TablaConversion({ metodo }: { metodo: IcaMetodo }) {
 
 function Fuentes({ fuentes }: { fuentes: Fuente[] }) {
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className={`${SIN_ANCHO} flex flex-col gap-3`}>
       {fuentes.map((f) => {
         const Icono = f.tipo === "pdf" ? FileText : ExternalLink;
         return (
@@ -178,7 +242,9 @@ function Fuentes({ fuentes }: { fuentes: Fuente[] }) {
                   <span className="ml-1 text-xs font-normal">(PDF)</span>
                 )}
               </a>
-              <span className="text-sm text-gray-600">{f.detalle}</span>
+              <span className="text-sm text-gray-600">
+                <ConSubindices texto={f.detalle} />
+              </span>
             </div>
           </li>
         );
@@ -209,12 +275,14 @@ export function InfoIndice({ indice }: { indice: Indice }) {
           Cómo se calcula
         </Button>
       </DialogTrigger>
-      {/* Alto máximo y scroll propio: con la tabla y las fuentes no entra en
-          una notebook. En un teléfono ocupa casi todo el ancho. grid-cols-1:
-          sin eso la tabla ancha estira la columna del grid del Dialog y corta
-          el texto, en vez de deslizarse dentro de su caja. */}
-      <DialogContent className="max-h-[90vh] w-[calc(100%-1.5rem)] grid-cols-1 overflow-y-auto rounded-lg p-4 sm:max-w-3xl sm:p-6">
-        <DialogHeader className="pr-6 text-left">
+      {/* El ancho lo da la tabla de cortes (w-fit; el texto no empuja, ver
+          SIN_ANCHO): el de la EPA es más ancho que el del europeo. Nunca más
+          angosto que 48rem en pantallas medianas, ni más ancho que la
+          pantalla. Alto máximo y scroll propio: no entra en una notebook.
+          flex en vez del grid del Dialog: el grid estiraba su columna con la
+          tabla y cortaba el texto. */}
+      <DialogContent className="flex max-h-[90vh] w-fit max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg p-4 sm:min-w-[min(48rem,calc(100vw-1.5rem))] sm:p-6">
+        <DialogHeader className={`${SIN_ANCHO} pr-6 text-left`}>
           <DialogTitle className="text-primary">{texto.titulo}</DialogTitle>
           <DialogDescription>
             Un resumen del cálculo, la tabla de categorías y los documentos de
@@ -224,13 +292,13 @@ export function InfoIndice({ indice }: { indice: Indice }) {
 
         <div className="flex flex-col gap-5 text-sm leading-relaxed text-gray-900">
           <Seccion titulo="Resumen">
-            {texto.resumen.map((p, i) => (
-              // El párrafo que presenta la fórmula va seguido de ella.
-              <div key={p} className="flex flex-col gap-2">
+            {texto.resumen.map((p) => (
+              // El párrafo que presenta una fórmula va seguido de ella.
+              <div key={p.texto} className={`${SIN_ANCHO} flex flex-col gap-2`}>
                 <p>
-                  <ConSubindices texto={p} />
+                  <ConSubindices texto={p.texto} />
                 </p>
-                {i === 1 && texto.formula && <Formula>{texto.formula}</Formula>}
+                {p.formula && <BloqueFormula formula={p.formula} />}
               </div>
             ))}
           </Seccion>
@@ -239,21 +307,29 @@ export function InfoIndice({ indice }: { indice: Indice }) {
             {data ? (
               <TablaBandas metodo={data} />
             ) : error ? (
-              <p className="flex items-center gap-2 text-red-800">
+              <p
+                className={`${SIN_ANCHO} flex items-center gap-2 text-red-800`}
+              >
                 <AlertCircle aria-hidden className="size-4" />
                 {error}
               </p>
             ) : (
               cargando && (
-                <p className="flex items-center gap-2 text-muted-foreground">
+                <p
+                  className={`${SIN_ANCHO} flex items-center gap-2 text-muted-foreground`}
+                >
                   <Loader2 aria-hidden className="size-4 animate-spin" />
                   Cargando la tabla…
                 </p>
               )
             )}
-            <ul className="list-disc pl-5 text-xs leading-snug text-gray-600">
+            <ul
+              className={`${SIN_ANCHO} list-disc pl-5 text-xs leading-snug text-gray-600`}
+            >
               {texto.notasTabla.map((n) => (
-                <li key={n}>{n}</li>
+                <li key={n}>
+                  <ConSubindices texto={n} />
+                </li>
               ))}
             </ul>
           </Seccion>
@@ -261,17 +337,21 @@ export function InfoIndice({ indice }: { indice: Indice }) {
           {indice === "EEA" && (
             <Seccion titulo={CONVERSION.titulo}>
               {CONVERSION.texto.map((p) => (
-                <p key={p}>
+                <p key={p} className={SIN_ANCHO}>
                   <ConSubindices texto={p} />
                 </p>
               ))}
-              <Formula>{CONVERSION.formula}</Formula>
+              <BloqueFormula formula={CONVERSION.formula} />
               {data && data.conversion.length > 0 && (
                 <TablaConversion metodo={data} />
               )}
-              <ul className="list-disc pl-5 text-xs leading-snug text-gray-600">
+              <ul
+                className={`${SIN_ANCHO} list-disc pl-5 text-xs leading-snug text-gray-600`}
+              >
                 {CONVERSION.notas.map((n) => (
-                  <li key={n}>{n}</li>
+                  <li key={n}>
+                    <ConSubindices texto={n} />
+                  </li>
                 ))}
               </ul>
             </Seccion>
