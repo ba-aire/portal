@@ -1,8 +1,11 @@
 import { Calendar, Clock, Droplets, Thermometer } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { FullLocationData, Status } from "@/lib/location/models";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { tarjetasDeEstacion } from "@/lib/location/frentes";
+import type { InstrumentoVigente } from "@/lib/location/instrumentos";
+import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { contaminantes, meteorologica } from "./items";
+import { TarjetaFrente } from "./frentes/frente-analizador";
+import { meteorologica } from "./items";
 import CardCabina from "./ui/card-cabina";
 
 // Valor de una tarjeta: coma decimal y siempre la misma cantidad de decimales
@@ -23,56 +26,13 @@ function formatoValor(
 const conUnidad = (texto: string, unidad: string) =>
   texto === "s/d" ? texto : `${texto} ${unidad}`;
 
-export default function DataGrid({ data }: { data: FullLocationData }) {
-  const getStatusColor = (status: Status) => {
-    switch (status) {
-      case "k":
-        return "text-status-k";
-      case "a":
-        return "text-status-a";
-      case "v":
-        return "text-status-v";
-      case "m":
-        return "text-status-m";
-      case "z":
-        return "text-status-m";
-      case "s":
-        return "text-status-m";
-      case "c":
-        return "text-status-a";
-      case "av":
-        return "text-status-av";
-      case "mv":
-        return "text-status-mv";
-      default:
-        return "";
-    }
-  };
-  const getStatusText = (status: Status) => {
-    switch (status) {
-      case "k":
-        return "OK";
-      case "a":
-        return "Alarma equipo";
-      case "v":
-        return "Valor erróneo";
-      case "m":
-        return "Mantenimiento";
-      case "z":
-        return "Zero cal";
-      case "s":
-        return "Span cal";
-      case "c":
-        return "Error de conexión";
-      case "av":
-        return "Alarma";
-      case "mv":
-        return "Mantenimiento";
-      default:
-        return "";
-    }
-  };
-
+export default function DataGrid({
+  data,
+  instrumentos,
+}: {
+  data: FullLocationData;
+  instrumentos: InstrumentoVigente[];
+}) {
   return (
     <div className="flex flex-col">
       <header className="flex flex-col w-full gap-5 lg:gap-28 md:flex-row pb-6 items-center my-6 border-b border-primary/30 text-sm text-muted-foreground">
@@ -116,70 +76,19 @@ export default function DataGrid({ data }: { data: FullLocationData }) {
         </div>
       </header>
 
-      {/* Contaminantes Title */}
-      <section className="my-6 space-y-4" aria-label="Contaminantes">
+      {/* Analizadores: una tarjeta por instrumento, con el frente de su
+          modelo (BAIRE-93). Ver lib/location/frentes.ts. */}
+      <section className="my-6 space-y-4" aria-label="Analizadores">
         <div className="flex items-center gap-3">
           <div className="w-1 h-6 rounded-full bg-primary" />
           <h2 className="text-lg font-bold text-foreground uppercase tracking-wider sm:text-xl">
             Contaminantes
           </h2>
         </div>
-        {/* Grid Contaminantes */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-          {contaminantes.map((contaminante) => {
-            const value = data[contaminante.key];
-            // Si el contaminante es NO o NO₂, se usa el status de NOX (son datos del mismo analizador)
-            const status =
-              contaminante.key === "no2_mean" || contaminante.key === "no_mean"
-                ? data[`nox_mean_status` as keyof FullLocationData]
-                : data[`${contaminante.key}_status` as keyof FullLocationData];
-            const statusColor = getStatusColor(status as Status);
-
-            return (
-              <Card
-                key={contaminante.key}
-                className={cn(
-                  "relative p-5 overflow-hidden border border-border/40 backdrop-blur-3xl bg-gradient-to-br from-primary to-primary/90 transition-all duration-300 hover:shadow-md shadow-sm shadow-black/30",
-                  status == null ? "hidden" : "",
-                  value == null
-                    ? "brightness-90 text-primary-foreground/60"
-                    : "border-border/60 text-primary-foreground/80",
-                )}
-              >
-                <CardHeader className="p-0">
-                  <div className="flex items-center justify-between text-base font-bold">
-                    <span>{contaminante.nombre}</span>
-                    <span className="text-sm">({contaminante.unidad})</span>
-                  </div>
-                </CardHeader>
-                <CardContent className="py-3 px-0">
-                  <div
-                    className={cn(
-                      "text-3xl font-bold transition-all p-2",
-                      statusColor,
-                    )}
-                  >
-                    {formatoValor(value, contaminante.decimales)}
-                  </div>
-                </CardContent>
-
-                <div className="text-xs leading-tight flex items-center">
-                  <span className="font-bold text-xs">
-                    Estado:
-                    <span
-                      className={cn(
-                        "text-xs font-bold rounded-full",
-                        statusColor,
-                      )}
-                    >
-                      {" "}
-                      {getStatusText(status as Status)}
-                    </span>
-                  </span>
-                </div>
-              </Card>
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 items-start">
+          {tarjetasDeEstacion(instrumentos, data).map((t) => (
+            <TarjetaFrente key={t.measurement} t={t} />
+          ))}
         </div>
       </section>
 
