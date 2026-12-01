@@ -198,24 +198,10 @@ export function textoTramo(tramo: {
   return `${numeroDeTabla(tramo.desde)}–${numeroDeTabla(tramo.hasta)}`;
 }
 
-/** "O₃ 8 h", "SO₂ 24 h", "PM₂.₅ 24 h (NowCast)": el encabezado de una columna. */
-export function tituloColumna(
-  nombre: string,
-  ventana: string,
-  nowcast = false,
-): string {
+/** "O₃ 8 h", "SO₂ 24 h", para el encabezado de una columna de la tabla. */
+export function tituloColumna(nombre: string, ventana: string): string {
   const v = /^(\d+)h$/.exec(ventana);
-  const titulo = v ? `${nombre} ${v[1]} h` : nombre;
-  // En la EPA, el PM se compara contra los cortes de 24 h, pero lo que se
-  // compara es el NowCast, no un promedio de 24 h: el encabezado lo dice.
-  return nowcast ? `${titulo} (NowCast)` : titulo;
-}
-
-/** En la EPA, el PM "de ahora" es el NowCast (gold.v_ica_horario_contaminante). */
-export function usaNowcast(indice: string, parameterCode: string): boolean {
-  return (
-    indice === "EPA" && (parameterCode === "pm25" || parameterCode === "pm10")
-  );
+  return v ? `${nombre} ${v[1]} h` : nombre;
 }
 
 // --- Popup de una estación ---------------------------------------------------

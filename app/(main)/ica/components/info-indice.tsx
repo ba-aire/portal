@@ -34,7 +34,6 @@ import {
   TRAMOS_AQI,
   textoTramo,
   tituloColumna,
-  usaNowcast,
 } from "@/lib/ica/presentacion";
 import { Etiqueta } from "./etiqueta";
 
@@ -134,13 +133,7 @@ function TablaBandas({ metodo }: { metodo: IcaMetodo }) {
                 scope="col"
                 className={TH}
               >
-                <ConSubindices
-                  texto={tituloColumna(
-                    c.nombre,
-                    c.ventana,
-                    usaNowcast(metodo.indice, c.parameter_code),
-                  )}
-                />
+                <ConSubindices texto={tituloColumna(c.nombre, c.ventana)} />
                 <span className="block text-xs font-normal opacity-80">
                   {c.unidad}
                 </span>

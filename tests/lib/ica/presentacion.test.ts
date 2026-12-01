@@ -14,7 +14,6 @@ import {
   horasDistintas,
   textoTramo,
   tituloColumna,
-  usaNowcast,
 } from "@/lib/ica/presentacion";
 
 describe("colorDeTexto", () => {
@@ -220,21 +219,6 @@ describe("tituloColumna", () => {
   it("el contaminante y su ventana", () => {
     expect(tituloColumna("O₃", "8h")).toBe("O₃ 8 h");
     expect(tituloColumna("SO₂", "24h")).toBe("SO₂ 24 h");
-  });
-
-  // Los cortes de PM de la EPA son de 24 h, pero lo que se compara es el
-  // NowCast: el encabezado lo dice.
-  it("con NowCast, lo aclara", () => {
-    expect(tituloColumna("PM₂.₅", "24h", true)).toBe("PM₂.₅ 24 h (NowCast)");
-  });
-});
-
-describe("usaNowcast", () => {
-  it("solo el PM de la EPA", () => {
-    expect(usaNowcast("EPA", "pm25")).toBe(true);
-    expect(usaNowcast("EPA", "pm10")).toBe(true);
-    expect(usaNowcast("EPA", "o3")).toBe(false);
-    expect(usaNowcast("EEA", "pm25")).toBe(false);
   });
 });
 
