@@ -10,6 +10,7 @@ import {
   fechaLocal,
   formatoConcentracion,
   franjaHoraria,
+  franjaLibre,
   HORAS_ATRAS,
   haceCuanto,
   horaEnCurso,
@@ -419,5 +420,34 @@ describe("calendario de una estación", () => {
   it("etiquetaDeDia y mesCorto", () => {
     expect(etiquetaDeDia("2026-11-26")).toBe("jue 26/11");
     expect(mesCorto("2026-12-01")).toBe("dic");
+  });
+});
+
+describe("franjaLibre", () => {
+  const MAPA = { top: 100, bottom: 800, left: 0, right: 1000 };
+
+  it("sin tarjetas, el mapa menos el margen", () => {
+    expect(franjaLibre({ left: 400, right: 700 }, MAPA, [])).toEqual({
+      arriba: 108,
+      abajo: 792,
+    });
+  });
+
+  // El alto máximo del detalle sale de acá: con la tarjeta de la Ciudad
+  // encima, el popup tiene menos lugar que el mapa entero.
+  it("la achican las tarjetas que se cruzan con el popup", () => {
+    const tarjeta = { top: 112, bottom: 200, left: 12, right: 800 };
+    const leyenda = { top: 600, bottom: 790, left: 12, right: 450 };
+    expect(
+      franjaLibre({ left: 400, right: 700 }, MAPA, [tarjeta, leyenda]),
+    ).toEqual({ arriba: 208, abajo: 592 });
+  });
+
+  it("no la achican las que quedan de costado", () => {
+    const selector = { top: 112, bottom: 250, left: 880, right: 990 };
+    expect(franjaLibre({ left: 400, right: 700 }, MAPA, [selector])).toEqual({
+      arriba: 108,
+      abajo: 792,
+    });
   });
 });

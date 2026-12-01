@@ -226,6 +226,36 @@ const MARGEN_POPUP = 8;
  * arriba. Si no entra entero, manda el borde de arriba a la izquierda: el
  * nombre de la estación y su categoría.
  */
+/**
+ * La franja vertical libre para el popup, con sus bordes horizontales: dentro
+ * del mapa y sin las tarjetas que flotan sobre él y se le cruzan de costado.
+ * Las de la mitad de arriba la achican por arriba; las de abajo, por abajo.
+ */
+export function franjaLibre(
+  popup: { left: number; right: number },
+  mapa: Caja,
+  obstaculos: Caja[],
+): { arriba: number; abajo: number } {
+  let arriba = mapa.top + MARGEN_POPUP;
+  let abajo = mapa.bottom - MARGEN_POPUP;
+  const medio = (mapa.top + mapa.bottom) / 2;
+  for (const o of obstaculos) {
+    const sobreElMapa =
+      o.bottom > mapa.top &&
+      o.top < mapa.bottom &&
+      o.right > mapa.left &&
+      o.left < mapa.right;
+    const cruzaElPopup = o.right > popup.left && o.left < popup.right;
+    if (!sobreElMapa || !cruzaElPopup) continue;
+    if ((o.top + o.bottom) / 2 < medio) {
+      arriba = Math.max(arriba, o.bottom + MARGEN_POPUP);
+    } else {
+      abajo = Math.min(abajo, o.top - MARGEN_POPUP);
+    }
+  }
+  return { arriba, abajo };
+}
+
 export function desplazamientoPopup(
   popup: Caja,
   mapa: Caja,
@@ -238,25 +268,11 @@ export function desplazamientoPopup(
   else if (popup.right > derecha) {
     dx = Math.min(popup.right - derecha, popup.left - izquierda);
   }
-  const corrido = { left: popup.left - dx, right: popup.right - dx };
-
-  let arriba = mapa.top + MARGEN_POPUP;
-  let abajo = mapa.bottom - MARGEN_POPUP;
-  const medio = (mapa.top + mapa.bottom) / 2;
-  for (const o of obstaculos) {
-    const sobreElMapa =
-      o.bottom > mapa.top &&
-      o.top < mapa.bottom &&
-      o.right > mapa.left &&
-      o.left < mapa.right;
-    const cruzaElPopup = o.right > corrido.left && o.left < corrido.right;
-    if (!sobreElMapa || !cruzaElPopup) continue;
-    if ((o.top + o.bottom) / 2 < medio) {
-      arriba = Math.max(arriba, o.bottom + MARGEN_POPUP);
-    } else {
-      abajo = Math.min(abajo, o.top - MARGEN_POPUP);
-    }
-  }
+  const { arriba, abajo } = franjaLibre(
+    { left: popup.left - dx, right: popup.right - dx },
+    mapa,
+    obstaculos,
+  );
   let dy = 0;
   if (popup.top < arriba) dy = popup.top - arriba;
   else if (popup.bottom > abajo) {

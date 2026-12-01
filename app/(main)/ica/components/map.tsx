@@ -9,6 +9,7 @@ import {
   COLOR_SIN_DATO,
   colorDeTexto,
   desplazamientoPopup,
+  franjaLibre,
 } from "@/lib/ica/presentacion";
 import { DetalleEstacion } from "./detalle-estacion";
 
@@ -54,6 +55,9 @@ const VISTA_INICIAL = { longitude: -58.42, latitude: -34.63, zoom: 11 };
  */
 export const SOBRE_EL_MAPA = "data-sobre-mapa";
 
+/** El detalle de la estación dentro del popup: el mapa le fija el alto máximo. */
+export const DETALLE_ESTACION = "data-detalle-estacion";
+
 export default function IcaMap({
   indice,
   estaciones,
@@ -95,21 +99,40 @@ export default function IcaMap({
       const obstaculos = [
         ...document.querySelectorAll(`[${SOBRE_EL_MAPA}]`),
       ].map((o) => o.getBoundingClientRect());
-      const [dx, dy] = desplazamientoPopup(
-        elemento.getBoundingClientRect(),
-        m.getContainer().getBoundingClientRect(),
-        obstaculos,
+      const cajaMapa = m.getContainer().getBoundingClientRect();
+      const cajaPopup = elemento.getBoundingClientRect();
+
+      // El detalle no puede ser más alto que el lugar libre del mapa: si no
+      // entra, se desliza adentro del popup (DETALLE_ESTACION). El sobrante es
+      // lo que el popup suma alrededor del detalle (márgenes y la punta).
+      const detalle = elemento.querySelector<HTMLElement>(
+        `[${DETALLE_ESTACION}]`,
       );
+      if (detalle) {
+        const { arriba, abajo } = franjaLibre(cajaPopup, cajaMapa, obstaculos);
+        const sobrante = cajaPopup.height - detalle.offsetHeight;
+        const alto = `${Math.max(160, Math.floor(abajo - arriba - sobrante))}px`;
+        if (detalle.style.getPropertyValue("--alto-detalle") !== alto) {
+          // Cambia el tamaño: el observador de abajo vuelve a acomodar.
+          detalle.style.setProperty("--alto-detalle", alto);
+          return;
+        }
+      }
+
+      const [dx, dy] = desplazamientoPopup(cajaPopup, cajaMapa, obstaculos);
       if (dx !== 0 || dy !== 0) m.panBy([dx, dy], { duration: 300 });
     };
-    // Un cuadro después: el popup recién montado ya tiene su tamaño.
-    const cuadro = requestAnimationFrame(acomodar);
     // El calendario llega después y lo hace más alto: se vuelve a acomodar
     // cuando cambia de tamaño. Solo en los primeros segundos: más tarde el
     // usuario pudo haber movido el mapa a propósito.
-    const elemento = popup.current?.getElement();
     const observador = new ResizeObserver(() => acomodar());
-    if (elemento) observador.observe(elemento);
+    // Un cuadro después: el popup de MapLibre ya existe y tiene su tamaño.
+    // Recién ahí se lo puede observar (al correr este efecto, todavía no).
+    const cuadro = requestAnimationFrame(() => {
+      acomodar();
+      const elemento = popup.current?.getElement();
+      if (elemento) observador.observe(elemento);
+    });
     const fin = setTimeout(() => observador.disconnect(), 5000);
     return () => {
       cancelAnimationFrame(cuadro);
@@ -165,9 +188,9 @@ export default function IcaMap({
           // sur, quedaba cortado por el borde del mapa. Lo que MapLibre no
           // sabe (las tarjetas encima) lo resuelve el efecto de arriba.
           offset={18}
-          // El ancho lo da el detalle (una columna de 19rem, o dos desde lg);
-          // en un teléfono, no más que el mapa (la pantalla menos sus márgenes).
-          maxWidth="min(36rem, calc(100vw - 4rem))"
+          // El ancho lo da el detalle (una columna de 19rem); en un teléfono,
+          // no más que el mapa (la pantalla menos sus márgenes).
+          maxWidth="min(22rem, calc(100vw - 4rem))"
         >
           <DetalleEstacion
             indice={indice}
