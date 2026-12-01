@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   colorDeTexto,
   desplazamientoPopup,
+  diaCerrado,
+  etiquetaDeDia,
   etiquetaDeHora,
   etiquetaVentana,
+  fechaLocal,
   formatoConcentracion,
   franjaHoraria,
   HORAS_ATRAS,
@@ -12,6 +15,12 @@ import {
   horaEnCurso,
   horasDelSelector,
   horasDistintas,
+  inicioCalendario,
+  inicioDelDia,
+  mesCorto,
+  SEMANAS_CALENDARIO,
+  semanasCalendario,
+  sumarDias,
   textoTramo,
   tituloColumna,
 } from "@/lib/ica/presentacion";
@@ -294,5 +303,121 @@ describe("desplazamientoPopup", () => {
 
   it("si no entra entero, deja a la vista el borde de arriba", () => {
     expect(desplazamientoPopup(caja(400, 1200), MAPA, [])).toEqual([0, 292]);
+  });
+});
+
+describe("calendario de una estación", () => {
+  it("fechaLocal: el día de Buenos Aires, no el de UTC", () => {
+    // 01:30 UTC del 1/12 son las 22:30 del 30/11 en Buenos Aires.
+    expect(fechaLocal(new Date("2026-12-01T01:30:00Z"))).toBe("2026-11-30");
+    expect(fechaLocal(new Date("2026-12-01T03:00:00Z"))).toBe("2026-12-01");
+  });
+
+  it("inicioDelDia: las 00:00 de Buenos Aires son las 03:00 UTC", () => {
+    expect(inicioDelDia("2026-11-30").toISOString()).toBe(
+      "2026-11-30T03:00:00.000Z",
+    );
+  });
+
+  it("sumarDias cruza meses y años", () => {
+    expect(sumarDias("2026-11-30", 1)).toBe("2026-12-01");
+    expect(sumarDias("2027-01-01", -1)).toBe("2026-12-31");
+  });
+
+  // Cinco filas enteras de lunes a domingo, y la última es la de hoy.
+  it("inicioCalendario: el lunes de cuatro semanas antes de esta", () => {
+    // 2026-12-01 es martes: su semana empieza el lunes 30/11.
+    expect(inicioCalendario("2026-12-01")).toBe("2026-11-02");
+    // Un lunes empieza su propia semana.
+    expect(inicioCalendario("2026-11-30")).toBe("2026-11-02");
+    // Un domingo es el último día de su semana.
+    expect(inicioCalendario("2026-12-06")).toBe("2026-11-02");
+    expect(SEMANAS_CALENDARIO).toBe(5);
+  });
+
+  it("diaCerrado: la EPA cierra a las 08:00 del día siguiente", () => {
+    // 08:00 del 1/12 en Buenos Aires = 11:00 UTC.
+    expect(
+      diaCerrado("2026-11-30", "EPA", new Date("2026-12-01T10:59:00Z")),
+    ).toBe(false);
+    expect(
+      diaCerrado("2026-11-30", "EPA", new Date("2026-12-01T11:00:00Z")),
+    ).toBe(true);
+  });
+
+  it("diaCerrado: el europeo cierra a la 01:00 del día siguiente", () => {
+    // 01:00 del 1/12 en Buenos Aires = 04:00 UTC.
+    expect(
+      diaCerrado("2026-11-30", "EEA", new Date("2026-12-01T03:59:00Z")),
+    ).toBe(false);
+    expect(
+      diaCerrado("2026-11-30", "EEA", new Date("2026-12-01T04:00:00Z")),
+    ).toBe(true);
+  });
+
+  describe("semanasCalendario", () => {
+    // Martes 1/12 a las 09:00 de Buenos Aires: el 30/11 ya cerró en la EPA.
+    const AHORA = new Date("2026-12-01T12:00:00Z");
+    const dias = [
+      { dia: "2026-11-02", categoria: 1 },
+      { dia: "2026-11-30", categoria: 2 },
+    ];
+    const semanas = semanasCalendario(
+      "2026-11-02",
+      "2026-12-01",
+      dias,
+      "EPA",
+      AHORA,
+    );
+    const celda = (fecha: string) =>
+      semanas.flat().find((c) => c.fecha === fecha);
+
+    it("cinco semanas de siete días, de lunes a domingo", () => {
+      expect(semanas).toHaveLength(5);
+      expect(semanas.every((s) => s.length === 7)).toBe(true);
+      expect(semanas[0][0].fecha).toBe("2026-11-02");
+      expect(semanas[4][6].fecha).toBe("2026-12-06");
+    });
+
+    it("cada fecha con su día de índice", () => {
+      expect(celda("2026-11-02")).toMatchObject({
+        estado: "con_indice",
+        dia: { categoria: 1 },
+      });
+      expect(celda("2026-11-30")?.estado).toBe("con_indice");
+    });
+
+    // Un día cerrado sin fila en la vista no tuvo ningún contaminante válido.
+    it("un día cerrado sin índice es 'sin índice'", () => {
+      expect(celda("2026-11-15")).toMatchObject({
+        estado: "sin_indice",
+        dia: null,
+      });
+    });
+
+    // Hoy todavía no cerró: no es lo mismo que no tener dato.
+    it("hoy es 'pendiente', y lo que viene, 'futuro'", () => {
+      expect(celda("2026-12-01")?.estado).toBe("pendiente");
+      expect(celda("2026-12-02")?.estado).toBe("futuro");
+      expect(celda("2026-12-06")?.estado).toBe("futuro");
+    });
+
+    it("con el europeo, el día anterior ya cerró a la 01:00", () => {
+      const eea = semanasCalendario(
+        "2026-11-02",
+        "2026-12-01",
+        [],
+        "EEA",
+        new Date("2026-12-01T05:00:00Z"),
+      );
+      expect(eea.flat().find((c) => c.fecha === "2026-11-30")?.estado).toBe(
+        "sin_indice",
+      );
+    });
+  });
+
+  it("etiquetaDeDia y mesCorto", () => {
+    expect(etiquetaDeDia("2026-11-26")).toBe("jue 26/11");
+    expect(mesCorto("2026-12-01")).toBe("dic");
   });
 });

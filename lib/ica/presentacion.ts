@@ -264,3 +264,133 @@ export function desplazamientoPopup(
   }
   return [dx, dy];
 }
+
+// --- Calendario de una estación ----------------------------------------------
+
+/** Cuántas semanas muestra el calendario: unos 35 días, hasta hoy. */
+export const SEMANAS_CALENDARIO = 5;
+
+// Argentina está en UTC−3 todo el año (sin horario de verano): el día local
+// AAAA-MM-DD empieza a las 03:00 UTC.
+const DESFASE_AR_MS = 3 * UNA_HORA_MS;
+const UN_DIA_MS = 24 * UNA_HORA_MS;
+
+/** "2026-11-30": la fecha local (Buenos Aires) de un instante. */
+export function fechaLocal(instante: Date): string {
+  return FECHA.format(instante);
+}
+
+/** El instante en que empieza un día local "AAAA-MM-DD". */
+export function inicioDelDia(fecha: string): Date {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d) + DESFASE_AR_MS);
+}
+
+/** La fecha `n` días después (o antes, con n negativo). */
+export function sumarDias(fecha: string, n: number): string {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** Día de la semana, con el lunes en 0 y el domingo en 6. */
+function diaDeLaSemana(fecha: string): number {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
+/**
+ * El primer día del calendario: el lunes de la semana de `hoy`, menos cuatro
+ * semanas. Así son SEMANAS_CALENDARIO filas enteras, de lunes a domingo, y la
+ * última es la de hoy (con los días que faltan en blanco).
+ */
+export function inicioCalendario(hoy: string): string {
+  return sumarDias(hoy, -diaDeLaSemana(hoy) - 7 * (SEMANAS_CALENDARIO - 1));
+}
+
+/**
+ * Cuántas horas después de terminado el día cierra su índice diario. Lo decide
+ * data (R__indice_v_ica.sql), y gold.v_ica_diario no trae un día antes: en la
+ * EPA, el ozono diario usa móviles de 8 h que empiezan hasta las 23:00, así
+ * que el día cierra a las 08:00 del siguiente; el europeo, a la 01:00. Acá solo
+ * sirve para decir "todavía no cerró" en vez de "sin índice".
+ */
+export const CIERRE_DIARIO_HORAS: Record<"EPA" | "EEA", number> = {
+  EPA: 8,
+  EEA: 1,
+};
+
+/** Si el índice diario de `fecha` ya cerró a la hora `ahora`. */
+export function diaCerrado(
+  fecha: string,
+  indice: "EPA" | "EEA",
+  ahora: Date,
+): boolean {
+  const cierre =
+    inicioDelDia(fecha).getTime() +
+    UN_DIA_MS +
+    CIERRE_DIARIO_HORAS[indice] * UNA_HORA_MS;
+  return ahora.getTime() >= cierre;
+}
+
+export type CeldaCalendario<D> = {
+  fecha: string;
+  /**
+   * con_indice: el día tiene índice. sin_indice: cerró sin índice (ningún
+   * contaminante válido). pendiente: todavía no cerró. futuro: después de hoy.
+   */
+  estado: "con_indice" | "sin_indice" | "pendiente" | "futuro";
+  dia: D | null;
+};
+
+/**
+ * La grilla del calendario: SEMANAS_CALENDARIO filas de lunes a domingo desde
+ * `desde`, con el día de índice que corresponde a cada fecha.
+ */
+export function semanasCalendario<D extends { dia: string }>(
+  desde: string,
+  hoy: string,
+  dias: D[],
+  indice: "EPA" | "EEA",
+  ahora: Date,
+): CeldaCalendario<D>[][] {
+  const porFecha = new Map(dias.map((d) => [d.dia, d]));
+  return Array.from({ length: SEMANAS_CALENDARIO }, (_, s) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const fecha = sumarDias(desde, s * 7 + i);
+      const dia = porFecha.get(fecha) ?? null;
+      let estado: CeldaCalendario<D>["estado"];
+      if (fecha > hoy) estado = "futuro";
+      else if (dia) estado = "con_indice";
+      else if (diaCerrado(fecha, indice, ahora)) estado = "sin_indice";
+      else estado = "pendiente";
+      return { fecha, estado, dia };
+    }),
+  );
+}
+
+const MESES = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+];
+
+/** "mié 26/11". */
+export function etiquetaDeDia(fecha: string): string {
+  const [, mes, dia] = fecha.split("-");
+  const [a, m, d] = fecha.split("-").map(Number);
+  return `${DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]} ${dia}/${mes}`;
+}
+
+/** "dic": la abreviatura del mes, para marcar el día 1 en el calendario. */
+export function mesCorto(fecha: string): string {
+  return MESES[Number(fecha.slice(5, 7)) - 1];
+}

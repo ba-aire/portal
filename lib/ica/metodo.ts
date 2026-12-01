@@ -103,7 +103,7 @@ export const METODO: Record<Indice, TextoMetodo> = {
       },
       {
         texto:
-          "Es el AQI de la hora, para seguir el día. El oficial de la EPA es diario y se publica con el día cerrado.",
+          "Hay dos AQI. El del mapa es el de cada hora, el que se describe arriba, para seguir el día. El calendario de cada estación usa el AQI diario oficial de la EPA, que se calcula con el día entero: PM₂.₅ y PM₁₀ con su promedio del día, O₃ y CO con la peor media móvil de 8 horas, y NO₂ y SO₂ con su peor hora. Ese cierra a las 08:00 del día siguiente, cuando terminan las ventanas de 8 horas del ozono.",
       },
       { texto: INCOMPLETO },
     ],
@@ -158,6 +158,10 @@ export const METODO: Record<Indice, TextoMetodo> = {
       {
         texto:
           "Las bandas son las de la revisión de 2024 y siguen las guías de la OMS de 2021: Buena y Aceptable son sus niveles guía de largo y de corto plazo, y las siguientes se fijaron con el mismo aumento de riesgo para la salud que las metas intermedias de PM₂.₅. Por eso es mucho más estricto que el AQI de la EPA.",
+      },
+      {
+        texto:
+          "Hay dos índices. El del mapa es el de la hora. El calendario de cada estación pinta cada día con su peor hora, que es como la EEA clasifica los días en su historial. El día cierra a la 01:00 del siguiente.",
       },
       { texto: INCOMPLETO },
       {

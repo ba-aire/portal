@@ -88,8 +88,7 @@ export default function IcaMap({
   const codigoActiva = activa?.station_code;
   useEffect(() => {
     if (!codigoActiva) return;
-    // Un cuadro después: el popup recién montado ya tiene su tamaño.
-    const cuadro = requestAnimationFrame(() => {
+    const acomodar = () => {
       const m = mapa.current;
       const elemento = popup.current?.getElement();
       if (!m || !elemento) return;
@@ -102,8 +101,21 @@ export default function IcaMap({
         obstaculos,
       );
       if (dx !== 0 || dy !== 0) m.panBy([dx, dy], { duration: 300 });
-    });
-    return () => cancelAnimationFrame(cuadro);
+    };
+    // Un cuadro después: el popup recién montado ya tiene su tamaño.
+    const cuadro = requestAnimationFrame(acomodar);
+    // El calendario llega después y lo hace más alto: se vuelve a acomodar
+    // cuando cambia de tamaño. Solo en los primeros segundos: más tarde el
+    // usuario pudo haber movido el mapa a propósito.
+    const elemento = popup.current?.getElement();
+    const observador = new ResizeObserver(() => acomodar());
+    if (elemento) observador.observe(elemento);
+    const fin = setTimeout(() => observador.disconnect(), 5000);
+    return () => {
+      cancelAnimationFrame(cuadro);
+      clearTimeout(fin);
+      observador.disconnect();
+    };
   }, [codigoActiva]);
 
   return (
@@ -153,9 +165,9 @@ export default function IcaMap({
           // sur, quedaba cortado por el borde del mapa. Lo que MapLibre no
           // sabe (las tarjetas encima) lo resuelve el efecto de arriba.
           offset={18}
-          // La tabla de concentraciones pide un poco más que el detalle de antes;
+          // El ancho lo da el detalle (una columna de 19rem, o dos desde lg);
           // en un teléfono, no más que el mapa (la pantalla menos sus márgenes).
-          maxWidth="min(340px, calc(100vw - 4rem))"
+          maxWidth="min(36rem, calc(100vw - 4rem))"
         >
           <DetalleEstacion
             indice={indice}

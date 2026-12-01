@@ -2,17 +2,20 @@ import type {
   IcaCiudad,
   IcaColumnaBandas,
   IcaContaminante,
+  IcaDiario,
   IcaEstacion,
   IcaMetodo,
   IcaRespuesta,
   Indice,
 } from "./models";
+import { fechaLocal, inicioCalendario, inicioDelDia } from "./presentacion";
 import {
   type FilaEstacion,
   type FilaTramoEea,
   type FilaTramoEpa,
   fetchConversion,
   fetchIcaCategorias,
+  fetchIcaDiario,
   fetchIcaEstaciones,
   fetchNombresDeParametros,
   fetchTramosEea,
@@ -225,4 +228,37 @@ export async function getMetodo(indice: Indice): Promise<IcaMetodo> {
     fetchConversion(),
   ]);
   return { indice, categorias, columnas: columnasEea(tramos), conversion };
+}
+
+// --- Calendario de una estación ------------------------------------------------
+
+/**
+ * El índice diario de una estación para el calendario de su popup: las
+ * SEMANAS_CALENDARIO semanas que terminan en la de hoy. Solo los días cerrados
+ * que tienen índice; la grilla (qué día falta, cuál no cerró) la arma el
+ * cliente con semanasCalendario().
+ */
+export async function getIcaDiario(
+  indice: Indice,
+  estacion: string,
+  ahora: Date = new Date(),
+): Promise<IcaDiario> {
+  const hoy = fechaLocal(ahora);
+  const desde = inicioCalendario(hoy);
+  const [filas, nombres] = await Promise.all([
+    fetchIcaDiario(indice, estacion, inicioDelDia(desde)),
+    fetchNombresDeParametros(),
+  ]);
+  return {
+    indice,
+    estacion,
+    desde,
+    hoy,
+    dias: filas.map((f) => ({
+      ...f,
+      contaminante_nombre: f.contaminante_principal
+        ? (nombres[f.contaminante_principal] ?? f.contaminante_principal)
+        : null,
+    })),
+  };
 }

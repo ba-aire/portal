@@ -16,11 +16,13 @@ vi.mock("@/lib/ica/repository", () => ({
   fetchTramosEpa: vi.fn(),
   fetchTramosEea: vi.fn(),
   fetchConversion: vi.fn(),
+  fetchIcaDiario: vi.fn(),
 }));
 
 import {
   fetchConversion,
   fetchIcaCategorias,
+  fetchIcaDiario,
   fetchIcaEstaciones,
   fetchNombresDeParametros,
   fetchTramosEea,
@@ -31,6 +33,7 @@ import {
   columnasEea,
   columnasEpa,
   getIca,
+  getIcaDiario,
   getMetodo,
 } from "@/lib/ica/service";
 
@@ -414,6 +417,50 @@ describe("tabla de cortes", () => {
       expect(fetchTramosEea).toHaveBeenCalled();
       expect(fetchTramosEpa).not.toHaveBeenCalled();
       expect(metodo.conversion[0].factor).toBe(1.913);
+    });
+  });
+});
+
+describe("getIcaDiario", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchNombresDeParametros).mockResolvedValue({ pm25: "PM₂.₅" });
+    vi.mocked(fetchIcaDiario).mockResolvedValue([
+      {
+        dia: "2026-11-30",
+        categoria: 2,
+        categoria_nombre: "Moderada",
+        color_hex: "#FFFF00",
+        valor: 62,
+        contaminante_principal: "pm25",
+        indice_completo: true,
+      },
+    ]);
+  });
+
+  // Martes 1/12 a las 22:30 de Buenos Aires (01:30 UTC del 2/12): "hoy" es el
+  // día local, no el de UTC.
+  const AHORA = new Date("2026-12-02T01:30:00Z");
+
+  it("pide las cinco semanas que terminan en la de hoy, desde las 00:00 locales", async () => {
+    const r = await getIcaDiario("EPA", "centenario", AHORA);
+
+    expect(r.hoy).toBe("2026-12-01");
+    expect(r.desde).toBe("2026-11-02");
+    expect(fetchIcaDiario).toHaveBeenCalledWith(
+      "EPA",
+      "centenario",
+      new Date("2026-11-02T03:00:00.000Z"),
+    );
+  });
+
+  it("nombra el contaminante principal con dim.parameters", async () => {
+    const r = await getIcaDiario("EPA", "centenario", AHORA);
+
+    expect(r.dias[0]).toMatchObject({
+      dia: "2026-11-30",
+      contaminante_principal: "pm25",
+      contaminante_nombre: "PM₂.₅",
     });
   });
 });
