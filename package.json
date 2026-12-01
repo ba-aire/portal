@@ -42,6 +42,7 @@
     "esbuild": "^0.28.2",
     "exceljs": "^4.4.0",
     "jose": "^6.2.18",
+    "katex": "^0.19.1",
     "lightningcss": "^1.33.0",
     "lucide-react": "^1.82.0",
     "luxon": "^3.7.2",

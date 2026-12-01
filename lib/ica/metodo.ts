@@ -18,12 +18,23 @@ export type Fuente = {
   tipo: "pdf" | "web";
 };
 
+/**
+ * Una fórmula en LaTeX, que el modal dibuja con KaTeX, y qué es cada símbolo.
+ * `tex` son sus partes: van lado a lado si entran y una debajo de la otra si no
+ * (en un teléfono, "NowCast = …" y "w = …" no entran en una línea). En
+ * `donde`, cada entrada es [símbolo en LaTeX, qué es].
+ */
+export type Formula = {
+  tex: string[];
+  donde: Array<[string, string]>;
+};
+
+/** Un párrafo del resumen, seguido de su fórmula si la presenta. */
+export type Parrafo = { texto: string; formula?: Formula };
+
 export type TextoMetodo = {
   titulo: string;
-  /** Párrafos del resumen, en orden. */
-  resumen: string[];
-  /** La fórmula, si el índice tiene número. */
-  formula: string | null;
+  resumen: Parrafo[];
   /** Debajo de la tabla de cortes: cómo leerla. */
   notasTabla: string[];
   fuentes: Fuente[];
@@ -38,14 +49,64 @@ export const METODO: Record<Indice, TextoMetodo> = {
   EPA: {
     titulo: "Cómo se calcula el AQI (EPA)",
     resumen: [
-      "El AQI (Air Quality Index) de la Agencia de Protección Ambiental de Estados Unidos (EPA) es un número de 0 a 500, dividido en seis categorías. Por encima de 500 la escala sigue: no se corta.",
-      "Para cada contaminante se toma su concentración en la ventana que fija la EPA: el NowCast de las últimas 12 horas para PM₂.₅ y PM₁₀ (un promedio que pesa más las horas recientes), la media móvil de 8 horas para O₃ y CO, y el promedio horario para NO₂ y SO₂. Se trunca a los decimales de la tabla, se ubica en su tramo y se interpola entre los extremos del tramo, redondeando al entero:",
-      "El AQI de la estación es el mayor de esos subíndices, y ese es el contaminante principal. El de la Ciudad es el de la peor estación, no un promedio: así lo hace la EPA con un área de varios monitores.",
-      "Es el AQI de la hora, para seguir el día. El oficial de la EPA es diario y se publica con el día cerrado.",
-      INCOMPLETO,
+      {
+        texto:
+          "El AQI (Air Quality Index) de la Agencia de Protección Ambiental de Estados Unidos (EPA) es un número de 0 a 500, dividido en seis categorías. Por encima de 500 la escala sigue: no se corta.",
+      },
+      {
+        texto:
+          "Para cada contaminante se toma su concentración en la ventana que fija la EPA: la media móvil de 8 horas para O₃ y CO, el promedio horario para NO₂ y SO₂, y el NowCast para PM₂.₅ y PM₁₀. El NowCast es una media ponderada de las últimas 12 horas que pesa más las recientes, y se compara contra los cortes de 24 horas:",
+        formula: {
+          tex: [
+            String.raw`\mathrm{NowCast} = \dfrac{\sum_{i=0}^{11} w^{i}\, c_i}{\sum_{i=0}^{11} w^{i}}`,
+            String.raw`w = \max\!\left(\dfrac{c_{\min}}{c_{\max}},\ 0{,}5\right)`,
+          ],
+          donde: [
+            [
+              "c_i",
+              "el promedio de la hora i, con i = 0 la más reciente. Una hora sin dato válido no entra, y hacen falta al menos 2 de las 3 más recientes.",
+            ],
+            [
+              String.raw`c_{\min},\ c_{\max}`,
+              "el menor y el mayor de esos promedios.",
+            ],
+            [
+              "w",
+              "el peso. Con el aire estable vale casi 1 y el NowCast es un promedio de 12 horas; con un cambio brusco baja hasta 0,5 y mandan las últimas horas.",
+            ],
+          ],
+        },
+      },
+      {
+        texto:
+          "Esa concentración se trunca a los decimales de la tabla, se ubica en su tramo y se interpola entre los extremos del tramo. El resultado se redondea al entero:",
+        formula: {
+          tex: [
+            String.raw`I_p = \dfrac{I_{\text{alto}} - I_{\text{bajo}}}{C_{\text{alto}} - C_{\text{bajo}}}\,\bigl(C_p - C_{\text{bajo}}\bigr) + I_{\text{bajo}}`,
+          ],
+          donde: [
+            ["C_p", "la concentración del contaminante, truncada."],
+            [
+              String.raw`C_{\text{bajo}},\ C_{\text{alto}}`,
+              "los cortes del tramo en el que cae.",
+            ],
+            [
+              String.raw`I_{\text{bajo}},\ I_{\text{alto}}`,
+              "los valores del AQI en esos cortes.",
+            ],
+          ],
+        },
+      },
+      {
+        texto:
+          "El AQI de la estación es el mayor de esos subíndices, y ese es el contaminante principal. El de la Ciudad es el de la peor estación, no un promedio: así lo hace la EPA con un área de varios monitores.",
+      },
+      {
+        texto:
+          "Es el AQI de la hora, para seguir el día. El oficial de la EPA es diario y se publica con el día cerrado.",
+      },
+      { texto: INCOMPLETO },
     ],
-    formula:
-      "AQI = (I_alto − I_bajo) / (C_alto − C_bajo) × (C − C_bajo) + I_bajo",
     notasTabla: [
       "Los cortes son los de la Tabla 6 del documento técnico de la EPA, como los imprime: O₃ y CO en ppm, SO₂ y NO₂ en ppb, material particulado en µg/m³. 1 ppm son 1000 ppb: 0,070 ppm de O₃ son los 70 ppb que se ven en el mapa.",
       "Los tramos de PM₂.₅ y PM₁₀ son de 24 horas, y el NowCast se compara contra ellos.",
@@ -86,13 +147,24 @@ export const METODO: Record<Indice, TextoMetodo> = {
   EEA: {
     titulo: "Cómo se calcula el índice europeo (EEA)",
     resumen: [
-      "El índice europeo de calidad del aire de la Agencia Europea de Medio Ambiente (EEA) no tiene número: clasifica el aire en seis categorías, de Buena a Extremadamente mala.",
-      "Cada contaminante cae en una banda según su concentración media de la última hora, en µg/m³, y la estación toma la peor. Usa PM₂.₅, PM₁₀, O₃, NO₂ y SO₂; no incluye CO.",
-      "Las bandas son las de la revisión de 2024 y siguen las guías de la OMS de 2021: Buena y Aceptable son sus niveles guía de largo y de corto plazo, y las siguientes se fijaron con el mismo aumento de riesgo para la salud que las metas intermedias de PM₂.₅. Por eso es mucho más estricto que el AQI de la EPA.",
-      INCOMPLETO,
-      "No sirve para verificar el cumplimiento de normas: la propia EEA lo aclara.",
+      {
+        texto:
+          "El índice europeo de calidad del aire de la Agencia Europea de Medio Ambiente (EEA) no tiene número: clasifica el aire en seis categorías, de Buena a Extremadamente mala.",
+      },
+      {
+        texto:
+          "Cada contaminante cae en una banda según su concentración media de la última hora, en µg/m³, y la estación toma la peor. Usa PM₂.₅, PM₁₀, O₃, NO₂ y SO₂; no incluye CO.",
+      },
+      {
+        texto:
+          "Las bandas son las de la revisión de 2024 y siguen las guías de la OMS de 2021: Buena y Aceptable son sus niveles guía de largo y de corto plazo, y las siguientes se fijaron con el mismo aumento de riesgo para la salud que las metas intermedias de PM₂.₅. Por eso es mucho más estricto que el AQI de la EPA.",
+      },
+      { texto: INCOMPLETO },
+      {
+        texto:
+          "No sirve para verificar el cumplimiento de normas: la propia EEA lo aclara.",
+      },
     ],
-    formula: null,
     notasTabla: [
       "Concentración media de una hora, en µg/m³ (Tabla 5.2 del informe de la EEA). Los topes son inclusivos y no se redondea: hasta 5 µg/m³ de PM₂.₅ es Buena, y 5,4 ya es Aceptable.",
     ],
@@ -125,14 +197,30 @@ export const METODO: Record<Indice, TextoMetodo> = {
 };
 
 /** La conversión de ppb a µg/m³ del índice europeo. */
-export const CONVERSION = {
+export const CONVERSION: {
+  titulo: string;
+  texto: string[];
+  formula: Formula;
+  notas: string[];
+} = {
   titulo: "De ppb a µg/m³",
   texto: [
     "Los analizadores miden los gases en ppb (partes por mil millones en volumen), y las bandas europeas están en µg/m³. El NO₂, el O₃ y el SO₂ se convierten con la condición de referencia que fija la Directiva (UE) 2024/2881, Anexo VI, sección C: 293 K (20 °C) y 101,3 kPa.",
   ],
-  formula: "µg/m³ = ppb × M / Vm,   con Vm = R × T / P",
+  formula: {
+    tex: [
+      String.raw`C_{\mu\text{g/m}^3} = C_{\text{ppb}} \cdot \dfrac{M}{V_m}`,
+      String.raw`V_m = \dfrac{R\,T}{P}`,
+    ],
+    donde: [
+      ["M", "la masa molar del gas, en g/mol."],
+      ["V_m", "el volumen molar en la condición de referencia, en L/mol."],
+      ["R", "la constante de los gases, 8,314 J/(mol·K)."],
+      [String.raw`T,\ P`, "293 K y 101,3 kPa."],
+    ],
+  },
   notas: [
-    "M es la masa molar del gas y R, la constante de los gases (8,314 J/(mol·K)). El material particulado ya se mide en µg/m³ y no se convierte.",
+    "El material particulado ya se mide en µg/m³ y no se convierte.",
     "No es la condición del Decreto 198/GCBA/06 (25 °C y 1 atm), que es la de las normas de la Ciudad: el índice europeo usa la de su directiva.",
   ],
 };
