@@ -1,5 +1,5 @@
 import { queryAiredb } from "@/db/airedb";
-import type { IcaCategoria, Indice } from "./models";
+import type { IcaCategoria, IcaEstacionTipo, Indice } from "./models";
 
 // El índice de calidad del aire sale de las vistas gold.v_ica_* de airedb, que
 // declara ba-aire/data (V16, V17 y R__indice_v_ica.sql). Acá no se calcula nada:
@@ -239,6 +239,19 @@ const SQL_CONVERSION = `
   FROM indice.conversion_masa c
   JOIN dim.parameters p ON p.parameter_code = c.parameter_code
   ORDER BY c.parameter_code`;
+
+// El tipo de cada estación es NUESTRA clasificación (taxonomía europea, ver
+// data/docs/indice-calidad-aire.md), no un dato oficial del GCBA: decide qué
+// contaminantes necesita un índice completo, y el modal lo dice así.
+const SQL_ESTACIONES_TIPO = `
+  SELECT station_code, station_name, station_type
+  FROM dim.stations
+  ORDER BY station_name`;
+
+/** Las estaciones de la red con su tipo. */
+export function fetchEstacionesTipo(): Promise<IcaEstacionTipo[]> {
+  return queryAiredb<IcaEstacionTipo>(SQL_ESTACIONES_TIPO);
+}
 
 /** Los tramos vigentes del AQI de la EPA (Tabla 6 del TAD). */
 export function fetchTramosEpa(): Promise<FilaTramoEpa[]> {

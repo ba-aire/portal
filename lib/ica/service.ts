@@ -14,6 +14,7 @@ import {
   type FilaTramoEea,
   type FilaTramoEpa,
   fetchConversion,
+  fetchEstacionesTipo,
   fetchIcaCategorias,
   fetchIcaDiario,
   fetchIcaEstaciones,
@@ -211,23 +212,32 @@ export function columnasEea(filas: FilaTramoEea[]): IcaColumnaBandas[] {
  */
 export async function getMetodo(indice: Indice): Promise<IcaMetodo> {
   if (indice === "EPA") {
-    const [categorias, tramos] = await Promise.all([
+    const [categorias, tramos, estaciones] = await Promise.all([
       fetchIcaCategorias("EPA"),
       fetchTramosEpa(),
+      fetchEstacionesTipo(),
     ]);
     return {
       indice,
       categorias,
       columnas: columnasEpa(tramos),
       conversion: [],
+      estaciones,
     };
   }
-  const [categorias, tramos, conversion] = await Promise.all([
+  const [categorias, tramos, conversion, estaciones] = await Promise.all([
     fetchIcaCategorias("EEA"),
     fetchTramosEea(),
     fetchConversion(),
+    fetchEstacionesTipo(),
   ]);
-  return { indice, categorias, columnas: columnasEea(tramos), conversion };
+  return {
+    indice,
+    categorias,
+    columnas: columnasEea(tramos),
+    conversion,
+    estaciones,
+  };
 }
 
 // --- Calendario de una estación ------------------------------------------------

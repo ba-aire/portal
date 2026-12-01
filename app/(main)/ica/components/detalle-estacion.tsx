@@ -180,24 +180,7 @@ export function DetalleEstacion({
             europeo={europeo}
             colorDe={colorDe}
           />
-
-          {/* Una estación que mide menos contaminantes da un índice "mejor"
-              solo por eso. data lo marca y acá se dice. */}
-          {estacion.indice_completo === false && (
-            <span className="text-xs text-amber-800">
-              Índice incompleto: faltan contaminantes para este tipo de
-              estación.
-            </span>
-          )}
         </>
-      )}
-
-      {/* La descripción oficial del sitio (planilla de estaciones del GCBA),
-          no una clasificación nuestra. */}
-      {estacion.station_description && (
-        <span className="border-t pt-2 text-xs leading-snug text-gray-600">
-          {estacion.station_description}
-        </span>
       )}
 
       {/* Al final: el índice DIARIO de las últimas semanas, que no depende de

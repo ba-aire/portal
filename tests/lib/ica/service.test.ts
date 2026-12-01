@@ -16,11 +16,13 @@ vi.mock("@/lib/ica/repository", () => ({
   fetchTramosEpa: vi.fn(),
   fetchTramosEea: vi.fn(),
   fetchConversion: vi.fn(),
+  fetchEstacionesTipo: vi.fn(),
   fetchIcaDiario: vi.fn(),
 }));
 
 import {
   fetchConversion,
+  fetchEstacionesTipo,
   fetchIcaCategorias,
   fetchIcaDiario,
   fetchIcaEstaciones,
@@ -388,6 +390,13 @@ describe("tabla de cortes", () => {
       vi.mocked(fetchIcaCategorias).mockResolvedValue([]);
       vi.mocked(fetchTramosEpa).mockResolvedValue([]);
       vi.mocked(fetchTramosEea).mockResolvedValue([]);
+      vi.mocked(fetchEstacionesTipo).mockResolvedValue([
+        {
+          station_code: "cordoba",
+          station_name: "Córdoba",
+          station_type: "transito",
+        },
+      ]);
       vi.mocked(fetchConversion).mockResolvedValue([
         {
           parameter_code: "no2",
@@ -408,6 +417,8 @@ describe("tabla de cortes", () => {
       expect(fetchTramosEea).not.toHaveBeenCalled();
       expect(fetchConversion).not.toHaveBeenCalled();
       expect(metodo.conversion).toEqual([]);
+      // Los tipos de estación van en los dos: el modal dice qué necesita cada uno.
+      expect(metodo.estaciones[0].station_type).toBe("transito");
     });
 
     it("EEA: sus bandas, sus categorías y la conversión de los gases", async () => {
@@ -417,6 +428,7 @@ describe("tabla de cortes", () => {
       expect(fetchTramosEea).toHaveBeenCalled();
       expect(fetchTramosEpa).not.toHaveBeenCalled();
       expect(metodo.conversion[0].factor).toBe(1.913);
+      expect(fetchEstacionesTipo).toHaveBeenCalled();
     });
   });
 });

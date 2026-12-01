@@ -167,10 +167,20 @@ export type IcaConversion = {
   factor: number;
 };
 
+/** Una estación de la red con su tipo (clasificación de data, dim.stations). */
+export type IcaEstacionTipo = {
+  station_code: string;
+  station_name: string;
+  /** "transito", "industrial" o "fondo". null = sin clasificar. */
+  station_type: string | null;
+};
+
 export type IcaMetodo = {
   indice: Indice;
   categorias: IcaCategoria[];
   columnas: IcaColumnaBandas[];
   /** Solo en el índice europeo. */
   conversion: IcaConversion[];
+  /** Las estaciones por tipo: qué contaminantes necesita un índice completo. */
+  estaciones: IcaEstacionTipo[];
 };

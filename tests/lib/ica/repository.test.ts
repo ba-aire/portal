@@ -19,6 +19,7 @@ vi.mock("@/db/airedb", () => ({ queryAiredb }));
 
 import {
   fetchConversion,
+  fetchEstacionesTipo,
   fetchIcaCategorias,
   fetchIcaDiario,
   fetchIcaEstaciones,
@@ -190,6 +191,14 @@ describe("repositorio del índice", () => {
         "a.vigente_desde IS NULL OR a.vigente_desde <= current_date",
       );
       expect(sql).toContain("JOIN indice.epa_aqi_categoria k");
+    });
+
+    it("fetchEstacionesTipo: el tipo de cada estación, de dim.stations", async () => {
+      await fetchEstacionesTipo();
+
+      expect(sqlEmitido()).toContain(
+        "SELECT station_code, station_name, station_type FROM dim.stations",
+      );
     });
 
     it("fetchTramosEea: la Tabla 5.2", async () => {
