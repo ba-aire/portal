@@ -8,7 +8,7 @@ import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { Actualizacion } from "./consola/actualizacion";
+import { Reloj } from "./consola/actualizacion";
 import { formatoValor } from "./consola/graficos";
 import { TarjetaConsola } from "./consola/tarjeta-analizador";
 import { TarjetaFrente } from "./frentes/frente-analizador";
@@ -77,22 +77,27 @@ export default function DataGrid({
 
   return (
     <div className={cn("flex flex-col gap-8", fuenteMono.variable)}>
-      {/* Condiciones de cabina, debajo del nombre de la estación */}
-      <div className="mt-4 flex gap-4">
-        <CardCabina
-          label="Temperatura Cabina"
-          icon={<Thermometer className="w-4 h-4 text-primary" />}
-          value={conUnidad(formatoValor(num(data.temp_in_mean), 1), "°C")}
-        />
-        <CardCabina
-          label="Humedad Cabina"
-          icon={<Droplets className="w-4 h-4 text-primary " />}
-          value={conUnidad(formatoValor(num(data.hr_in_mean), 0), "%")}
-        />
-      </div>
+      {/* Condiciones de cabina, debajo del nombre de la estación, y la fecha
+          con el reloj, sobre la línea que las separa de los contaminantes
+          (la de la página original: border-primary/30). */}
+      <header className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-primary/30 pb-6">
+        <div className="flex gap-4">
+          <CardCabina
+            label="Temperatura Cabina"
+            icon={<Thermometer className="w-4 h-4 text-primary" />}
+            value={conUnidad(formatoValor(num(data.temp_in_mean), 1), "°C")}
+          />
+          <CardCabina
+            label="Humedad Cabina"
+            icon={<Droplets className="w-4 h-4 text-primary " />}
+            value={conUnidad(formatoValor(num(data.hr_in_mean), 0), "%")}
+          />
+        </div>
+        <Reloj />
+      </header>
 
       {/* Mismo título que la sección meteorológica (barra y mayúsculas, como
-          era la página), con el selector de vista y el "en vivo" en la fila. */}
+          era la página), con el selector de vista en la fila. */}
       <section className="space-y-4" aria-labelledby="titulo-contaminantes">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -120,7 +125,6 @@ export default function DataGrid({
               </select>
             </label>
           </div>
-          <Actualizacion recibido={data} ultima={data.latest_time ?? null} />
         </div>
 
         {vista === "compacta" && <ContaminantesOriginales data={data} />}

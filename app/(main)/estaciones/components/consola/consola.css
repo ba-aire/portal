@@ -13,8 +13,6 @@
   /* Nombre del equipo: un paso por debajo de --cs-suave, 4,8:1 en la punta
      clara del gradiente. */
   --cs-nombre: #a2b6bf;
-  --cs-picto: #86d8cc;
-  --cs-picto-borde: rgba(255, 255, 255, 0.22);
   --cs-curva: #5fd4c3;
   --cs-relleno: rgba(95, 212, 195, 0.28);
   --cs-grilla: rgba(255, 255, 255, 0.1);
@@ -47,17 +45,14 @@
   cursor: pointer;
   transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--cs-fuerte);
-  padding: 18px;
-  gap: 16px;
+  /* Sin pictograma, más baja: menos aire entre bloques. */
+  padding: 16px 18px;
+  gap: 12px;
 }
 .cs-tarjeta:hover {
   box-shadow:
     0 4px 6px -1px rgb(0 0 0 / 0.2),
     0 2px 4px -2px rgb(0 0 0 / 0.2);
-}
-.cs-tarjeta[data-vista="compacta"] {
-  padding: 14px 16px;
-  gap: 12px;
 }
 .cs-tarjeta[data-registrado="no"] {
   border: 2px dashed var(--cs-ambar);
@@ -73,25 +68,6 @@
   font-size: 0.6em;
   font-weight: 600;
   margin-left: 0.04em;
-}
-
-.cs-picto {
-  width: 64px;
-  height: 38px;
-  flex: none;
-  border-radius: 8px;
-  border: 1px solid var(--cs-picto-borde);
-  color: var(--cs-picto);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.cs-picto-desconocido {
-  border-style: dashed;
-  border-color: var(--cs-ambar);
-  font-family: var(--cs-fuente-mono), ui-monospace, monospace;
-  font-size: 18px;
-  font-weight: 500;
 }
 
 /* Estado: pastilla con fondo tenue del color del estado. */

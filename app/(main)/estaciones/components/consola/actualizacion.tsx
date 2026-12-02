@@ -2,52 +2,35 @@
 
 import { useEffect, useState } from "react";
 
-/** Cada cuánto manda el SSE una lectura nueva (app/api/[location]/route.ts). */
-const PERIODO_S = 5;
-
+const ZONA = "America/Argentina/Buenos_Aires";
 const fecha = new Intl.DateTimeFormat("es-AR", {
   weekday: "long",
   day: "numeric",
   month: "long",
   year: "numeric",
-  timeZone: "America/Argentina/Buenos_Aires",
+  timeZone: ZONA,
 });
 const hora = new Intl.DateTimeFormat("es-AR", {
   hour: "2-digit",
   minute: "2-digit",
+  second: "2-digit",
   hour12: false,
-  timeZone: "America/Argentina/Buenos_Aires",
+  timeZone: ZONA,
 });
 
 /**
- * La fecha de hoy, la hora de la última lectura y cuántos segundos faltan para
- * la próxima. La cuenta vuelve a 5 cada vez que llega un mensaje del SSE
- * (`recibido` cambia); si llega a 0 y no llegó nada, dice "actualizando".
+ * La fecha de hoy y un reloj con segundos, en hora argentina. Arranca vacío y
+ * se llena en el navegador: con la hora en el render del servidor, la
+ * hidratación no coincidiría.
  */
-export function Actualizacion({
-  recibido,
-  ultima,
-}: {
-  /** Cambia con cada mensaje del SSE: el objeto de datos sirve. */
-  recibido: unknown;
-  /** Instante de la lectura más reciente, o null. */
-  ultima: string | Date | null;
-}) {
-  const [llegada, setLlegada] = useState(() => Date.now());
-  const [ahora, setAhora] = useState(() => Date.now());
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: se reinicia con cada mensaje
-  useEffect(() => {
-    setLlegada(Date.now());
-  }, [recibido]);
+export function Reloj() {
+  const [ahora, setAhora] = useState<Date | null>(null);
 
   useEffect(() => {
-    const id = setInterval(() => setAhora(Date.now()), 250);
+    setAhora(new Date());
+    const id = setInterval(() => setAhora(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-
-  const faltan = Math.max(0, Math.ceil(PERIODO_S - (ahora - llegada) / 1000));
-  const textoFecha = fecha.format(new Date(ahora));
 
   return (
     <span className="cs-mono inline-flex flex-wrap items-center gap-x-2 text-xs tracking-[0.04em] text-[#4c5d68]">
@@ -55,14 +38,14 @@ export function Actualizacion({
         className="size-[7px] rounded-[2px] bg-[#2f9e78]"
         aria-hidden="true"
       />
-      <span className="first-letter:uppercase">{textoFecha}</span>
-      <span aria-hidden="true">·</span>
-      <span>{ultima ? hora.format(new Date(ultima)) : "--:--"}</span>
+      <span className="first-letter:uppercase">
+        {ahora ? fecha.format(ahora) : ""}
+      </span>
       <span aria-hidden="true">·</span>
       {/* Sin aria-live: anunciar cada segundo sería ruido. */}
-      <span className="tabular-nums">
-        {faltan > 0 ? `actualiza en ${faltan} s` : "actualizando…"}
-      </span>
+      <time className="tabular-nums">
+        {ahora ? hora.format(ahora) : "--:--:--"}
+      </time>
     </span>
   );
 }

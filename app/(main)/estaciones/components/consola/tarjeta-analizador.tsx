@@ -2,7 +2,6 @@ import type { EstadoFrente, TarjetaAnalizador } from "@/lib/location/frentes";
 import type { PuntoHora, PuntoMinuto } from "@/lib/location/historia";
 import { MODELOS_FRENTE } from "../frentes/modelos";
 import { formatoValor, horaMinuto, partir, trazo } from "./graficos";
-import { Pictograma } from "./pictograma";
 
 export type VistaTarjeta = "detallada" | "compacta";
 
@@ -85,7 +84,7 @@ export function TarjetaConsola({
   const serie = horario
     ? (horas ?? []).map((h) => h.valor)
     : (minutos ?? []).map((m) => m.valores[CAMPO_CURVA[t.measurement]] ?? null);
-  const curva = trazo(serie, 300, 40);
+  const curva = trazo(serie, 300, 32);
   const decimales = t.lecturas[t.lecturas.length - 1].decimales;
   const marcas = horario
     ? (horas ?? []).map((h) => ({
@@ -113,28 +112,24 @@ export function TarjetaConsola({
     >
       {/* Sin modelo ni serie: el equipo se ve en la vista Frentes y en su
           ficha; la tarjeta es para leer el valor y el estado. */}
-      {/* El nombre arriba y el estado abajo, al lado del pictograma: en una
-          tarjeta de 310 px no entran los dos en una línea. El nombre va en
-          gris claro: lo que resalta es el valor. */}
-      <div className="flex items-center gap-3">
-        <Pictograma familia={familia} />
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
-          {registrado ? (
-            <span className="max-w-full truncate text-sm text-[var(--cs-nombre)]">
-              {nombre}
-            </span>
-          ) : (
-            <span className="cs-mono text-xs text-[var(--cs-txt-calibracion)]">
-              Sin registrar
-            </span>
-          )}
-          <span className="cs-estado cs-mono" data-estado={t.estado}>
-            {estadoTexto}
+      {/* El modelo arriba a la izquierda, en gris claro (lo que resalta es el
+          valor), y el estado a la derecha. */}
+      <div className="flex items-center justify-between gap-3">
+        {registrado ? (
+          <span className="min-w-0 truncate text-sm text-[var(--cs-nombre)]">
+            {nombre}
           </span>
-        </div>
+        ) : (
+          <span className="cs-mono min-w-0 truncate text-xs text-[var(--cs-txt-calibracion)]">
+            Sin registrar
+          </span>
+        )}
+        <span className="cs-estado cs-mono" data-estado={t.estado}>
+          {estadoTexto}
+        </span>
       </div>
 
-      <div className="flex h-16 items-center" aria-hidden="true">
+      <div className="flex h-14 items-center" aria-hidden="true">
         {unico ? (
           <div className="flex flex-1 items-baseline justify-between gap-3 min-w-0">
             <Rotulo
@@ -195,8 +190,8 @@ export function TarjetaConsola({
           <div className="flex items-stretch gap-2.5">
             <svg
               width="100%"
-              height="40"
-              viewBox="0 0 300 40"
+              height="32"
+              viewBox="0 0 300 32"
               preserveAspectRatio="none"
               role="img"
               aria-label={
@@ -207,7 +202,7 @@ export function TarjetaConsola({
               className="flex-1 min-w-0"
             >
               <path
-                d="M0 3H300M0 20H300M0 37H300"
+                d="M0 3H300M0 16H300M0 29H300"
                 stroke="var(--cs-grilla)"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
