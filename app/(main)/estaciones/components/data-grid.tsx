@@ -1,134 +1,169 @@
-import { Calendar, Clock, Droplets, Thermometer } from "lucide-react";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
+"use client";
+
+import { Droplets, Thermometer } from "lucide-react";
+import { IBM_Plex_Mono } from "next/font/google";
+import { useEffect, useState } from "react";
+import useHistoria from "@/hooks/useHistoria";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
+import { formatoValor, horaMinuto } from "./consola/graficos";
+import { Meteorologia } from "./consola/meteorologia";
+import { TarjetaConsola } from "./consola/tarjeta-analizador";
 import { TarjetaFrente } from "./frentes/frente-analizador";
-import { meteorologica } from "./items";
 import CardCabina from "./ui/card-cabina";
+import "./consola/consola.css";
 
-// Valor de una tarjeta: coma decimal y siempre la misma cantidad de decimales
-// por variable; "s/d" si no hay dato (como en el resto del portal).
-function formatoValor(
-  valor: string | number | null | undefined,
-  decimales: number,
-): string {
-  const n = typeof valor === "string" ? Number(valor) : valor;
-  if (n == null || !Number.isFinite(n)) return "s/d";
-  return n.toLocaleString("es-AR", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  });
+// next/font la descarga en el build y la sirve el portal (CSP font-src 'self').
+const fuenteMono = IBM_Plex_Mono({
+  weight: ["400", "500", "600"],
+  subsets: ["latin"],
+  variable: "--cs-fuente-mono",
+});
+
+/** Las tres vistas de los analizadores (BAIRE-93, dirección "B · Consola"). */
+const VISTAS = [
+  { valor: "detallada", nombre: "Detallada" },
+  { valor: "compacta", nombre: "Compacta" },
+  { valor: "frentes", nombre: "Frentes" },
+] as const;
+type Vista = (typeof VISTAS)[number]["valor"];
+const CLAVE_VISTA = "estaciones.vista";
+
+/** La vista elegida se recuerda en el navegador; sin almacenamiento, detallada. */
+function useVista(): [Vista, (v: Vista) => void] {
+  const [vista, setVista] = useState<Vista>("detallada");
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(CLAVE_VISTA);
+      if (VISTAS.some((x) => x.valor === v)) setVista(v as Vista);
+    } catch {
+      // Navegación privada o almacenamiento bloqueado: queda la de siempre.
+    }
+  }, []);
+  const elegir = (v: Vista) => {
+    setVista(v);
+    try {
+      localStorage.setItem(CLAVE_VISTA, v);
+    } catch {
+      // Igual cambia en pantalla.
+    }
+  };
+  return [vista, elegir];
 }
 
 // Sin dato, sin unidad: "s/d" y no "s/d °C".
 const conUnidad = (texto: string, unidad: string) =>
   texto === "s/d" ? texto : `${texto} ${unidad}`;
 
+const num = (v: number | null | undefined) => v ?? null;
+
 export default function DataGrid({
+  location,
   data,
   instrumentos,
 }: {
+  location: string;
   data: FullLocationData;
   instrumentos: InstrumentoVigente[];
 }) {
-  return (
-    <div className="flex flex-col">
-      <header className="flex flex-col w-full gap-5 lg:gap-28 md:flex-row pb-6 items-center my-6 border-b border-primary/30 text-sm text-muted-foreground">
-        {/* Condiciones de cabina */}
-        <div className="flex gap-4">
-          <CardCabina
-            label="Temperatura Cabina"
-            icon={<Thermometer className="w-4 h-4 text-primary" />}
-            value={conUnidad(formatoValor(data.temp_in_mean, 1), "°C")}
-          />
-          <CardCabina
-            label="Humedad Cabina"
-            icon={<Droplets className="w-4 h-4 text-primary " />}
-            value={conUnidad(formatoValor(data.hr_in_mean, 0), "%")}
-          />
-        </div>
-        {/* Fecha y hora actualizacion*/}
-        <div className="flex flex-col gap-2">
-          <span className="font-medium flex items-center gap-2">
-            <Calendar className="w-4 h-4" />
-            {data.latest_time
-              ? new Date(data.latest_time).toLocaleDateString("es-AR", {
-                  weekday: "long",
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })
-              : "Fecha no disponible"}
-          </span>
-          <span className="font-medium flex items-center gap-2">
-            <Clock className="w-4 h-4" />
-            Última actualización:{" "}
-            {data.latest_time
-              ? new Intl.DateTimeFormat("es-AR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: false,
-                }).format(new Date(data.latest_time))
-              : "N/A"}
-          </span>
-        </div>
-      </header>
+  const [vista, setVista] = useVista();
+  const historia = useHistoria(location);
+  // Se recalcula con cada mensaje del SSE (cada 5 s): alcanza para "hace N min".
+  const ahora = new Date();
+  const tarjetas = tarjetasDeEstacion(instrumentos, data);
 
-      {/* Analizadores: una tarjeta por instrumento, con el frente de su
-          modelo (BAIRE-93). Ver lib/location/frentes.ts. */}
-      <section className="my-6 space-y-4" aria-label="Analizadores">
-        <div className="flex items-center gap-3">
-          <div className="w-1 h-6 rounded-full bg-primary" />
-          <h2 className="text-lg font-bold text-foreground uppercase tracking-wider sm:text-xl">
-            Contaminantes
-          </h2>
+  return (
+    <div className={cn("flex flex-col gap-8", fuenteMono.variable)}>
+      {/* Condiciones de cabina, debajo del nombre de la estación */}
+      <div className="mt-4 flex gap-4">
+        <CardCabina
+          label="Temperatura Cabina"
+          icon={<Thermometer className="w-4 h-4 text-primary" />}
+          value={conUnidad(formatoValor(num(data.temp_in_mean), 1), "°C")}
+        />
+        <CardCabina
+          label="Humedad Cabina"
+          icon={<Droplets className="w-4 h-4 text-primary " />}
+          value={conUnidad(formatoValor(num(data.hr_in_mean), 0), "%")}
+        />
+      </div>
+
+      <section
+        className="flex flex-col gap-3.5"
+        aria-labelledby="titulo-analizadores"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[#d6dfe3] pb-3">
+          <div className="flex items-center gap-4">
+            <h2
+              id="titulo-analizadores"
+              className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#13394f]"
+            >
+              Analizadores
+            </h2>
+            <label className="inline-flex items-center gap-2 text-xs text-[#4c5d68]">
+              Vista
+              <select
+                value={vista}
+                onChange={(e) => setVista(e.target.value as Vista)}
+                className="h-8 cursor-pointer rounded-lg border border-[#c3d0d6] bg-white pr-7 pl-2.5 text-[13px] text-[#13394f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d8f]"
+              >
+                {VISTAS.map((v) => (
+                  <option key={v.valor} value={v.valor}>
+                    {v.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <span className="cs-mono inline-flex items-center gap-2 text-xs tracking-[0.04em] text-[#4c5d68]">
+            <span
+              className="size-[7px] rounded-[2px] bg-[#2f9e78]"
+              aria-hidden="true"
+            />
+            EN VIVO ·{" "}
+            {data.latest_time ? horaMinuto(data.latest_time) : "--:--"} · cada 5
+            s
+          </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 items-start">
-          {tarjetasDeEstacion(instrumentos, data).map((t) => (
-            <TarjetaFrente key={t.measurement} t={t} />
-          ))}
-        </div>
+
+        {vista === "frentes" ? (
+          <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
+            {tarjetas.map((t) => (
+              <TarjetaFrente key={t.measurement} t={t} soloFrente />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {tarjetas.map((t) => {
+              const ts = data.timestamps[t.measurement];
+              return (
+                <TarjetaConsola
+                  key={t.measurement}
+                  t={t}
+                  vista={vista}
+                  minutos={historia?.minutos[t.measurement]}
+                  horas={historia?.horas.pm10}
+                  ultima={ts ? new Date(ts) : null}
+                  ahora={ahora}
+                />
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Meteorologica Title */}
-      <section className="my-6 space-y-4" aria-label="Meteorológica">
-        <div className="flex items-center gap-3">
-          <div className="w-1 h-6 rounded-full bg-primary" />
-          <h2 className="text-lg font-semibold text-foreground uppercase tracking-wider sm:text-xl">
-            Meteorológica
+      <section className="flex flex-col gap-3.5" aria-labelledby="titulo-meteo">
+        <div className="border-b border-[#d6dfe3] pb-3">
+          <h2
+            id="titulo-meteo"
+            className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#13394f]"
+          >
+            Meteorología
           </h2>
         </div>
-        {/* Grid Meteorológica */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {meteorologica.map((meteo) => {
-            const IconComponent = meteo.icon;
-            const value = data[meteo.key];
-            return (
-              <Card
-                key={meteo.key}
-                className="relative py-3 px-5 overflow-hidden border border-primary/60 bg-gradient-to-br from-secondary/20 to-secondary/50 backdrop-blur-sm transition-all duration-300 hover:shadow-md shadow-sm shadow-black/30"
-              >
-                <CardTitle className="text-sm font-semibold text-primary">
-                  {meteo.nombre}
-                </CardTitle>
-                <CardContent className="p-0 my-1 flex justify-between items-center text-primary/80">
-                  <IconComponent className="w-5 h-5" />
-                  <div
-                    className={cn(
-                      "text-xl font-bold transition-colors",
-                      value == null ? "text-primary/70" : "text-primary",
-                    )}
-                  >
-                    {formatoValor(value, meteo.decimales)}{" "}
-                    <span className="text-xs">{meteo.unidad}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+        <Meteorologia data={data} historia={historia} />
       </section>
     </div>
   );

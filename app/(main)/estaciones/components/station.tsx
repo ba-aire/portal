@@ -94,7 +94,7 @@ export default function Station({
 
       {/* Estado conectado y con datos */}
       {status === "open" && data && (
-        <DataGrid data={data} instrumentos={instrumentos} />
+        <DataGrid location={location} data={data} instrumentos={instrumentos} />
       )}
     </div>
   );

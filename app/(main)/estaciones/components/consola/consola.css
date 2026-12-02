@@ -1,0 +1,155 @@
+/*
+ * Tarjetas de analizadores de /estaciones, dirección "B · Consola" (BAIRE-93,
+ * elegida en el canvas de diseño el 2026-12-02). El fondo es el de las
+ * tarjetas del portal (bg-gradient-to-br from-primary to-primary/90, borde
+ * border/40); los colores de texto y gráficos están medidos contra las dos
+ * puntas de ese gradiente (todo texto ≥ 4,5:1, toda marca ≥ 3:1).
+ */
+.cs-tarjeta {
+  --cs-fuerte: #f4f8fa;
+  --cs-valor: #ffffff;
+  --cs-suave: #bccdd5;
+  --cs-codigo: #d5e2e8;
+  --cs-picto: #86d8cc;
+  --cs-picto-borde: rgba(255, 255, 255, 0.22);
+  --cs-curva: #5fd4c3;
+  --cs-relleno: rgba(95, 212, 195, 0.28);
+  --cs-grilla: rgba(255, 255, 255, 0.1);
+  --cs-ok: #34c79a;
+  --cs-alarma: #ff6b85;
+  --cs-calibracion: #f2b84b;
+  --cs-nada: #7d98a6;
+  --cs-txt-ok: #7ee3bd;
+  --cs-txt-alarma: #ffa3b3;
+  --cs-txt-calibracion: #f7cf7e;
+  --cs-txt-nada: #bccdd5;
+  --cs-ambar: #b98516;
+
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid hsl(var(--border) / 0.4);
+  background: linear-gradient(
+    to bottom right,
+    hsl(var(--primary)),
+    hsl(var(--primary) / 0.9)
+  );
+  box-shadow:
+    0 1px 3px 0 rgb(0 0 0 / 0.3),
+    0 1px 2px -1px rgb(0 0 0 / 0.3);
+  color: var(--cs-fuerte);
+  padding: 18px;
+  gap: 16px;
+}
+.cs-tarjeta[data-vista="compacta"] {
+  padding: 14px 16px;
+  gap: 12px;
+}
+.cs-tarjeta[data-registrado="no"] {
+  border: 2px dashed var(--cs-ambar);
+}
+
+.cs-mono {
+  font-family: var(--cs-fuente-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+/* Subíndice: en la fuente proporcional, más chico. */
+.cs-sub {
+  font-family: var(--font-sans, system-ui), sans-serif;
+  font-size: 0.6em;
+  font-weight: 600;
+  margin-left: 0.04em;
+}
+
+.cs-picto {
+  width: 64px;
+  height: 38px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid var(--cs-picto-borde);
+  color: var(--cs-picto);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cs-picto-desconocido {
+  border-style: dashed;
+  border-color: var(--cs-ambar);
+  font-family: var(--cs-fuente-mono), ui-monospace, monospace;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+/* Estado: pastilla con fondo tenue del color del estado. */
+.cs-estado {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+.cs-estado::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.cs-estado[data-estado="ok"] {
+  color: var(--cs-txt-ok);
+  background: rgb(52 199 154 / 0.15);
+}
+.cs-estado[data-estado="ok"]::before {
+  background: var(--cs-ok);
+}
+.cs-estado[data-estado="alarma"] {
+  color: var(--cs-txt-alarma);
+  background: rgb(255 107 133 / 0.15);
+}
+.cs-estado[data-estado="alarma"]::before {
+  background: var(--cs-alarma);
+}
+.cs-estado[data-estado="calibracion"] {
+  color: var(--cs-txt-calibracion);
+  background: rgb(242 184 75 / 0.15);
+}
+.cs-estado[data-estado="calibracion"]::before {
+  background: var(--cs-calibracion);
+}
+.cs-estado[data-estado="sindatos"] {
+  color: var(--cs-txt-nada);
+  background: rgb(255 255 255 / 0.07);
+}
+.cs-estado[data-estado="sindatos"]::before {
+  box-shadow: inset 0 0 0 1.5px var(--cs-nada);
+}
+
+/* Barra de la última hora: todas las marcas del mismo alto. */
+.cs-marca {
+  flex: 1;
+  border-radius: 1.5px;
+  height: 100%;
+}
+.cs-marca[data-estado="ok"] {
+  background: var(--cs-ok);
+}
+.cs-marca[data-estado="alarma"] {
+  background: var(--cs-alarma);
+}
+.cs-marca[data-estado="calibracion"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--cs-calibracion) 0 2px,
+    transparent 2px 4px
+  );
+  box-shadow: inset 0 0 0 1px var(--cs-calibracion);
+}
+.cs-marca[data-estado="nada"] {
+  box-shadow: inset 0 0 0 1px var(--cs-nada);
+}

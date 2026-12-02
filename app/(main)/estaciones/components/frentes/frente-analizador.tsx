@@ -111,12 +111,36 @@ function Frente({ t }: { t: TarjetaAnalizador }) {
   );
 }
 
-/** Una tarjeta de /estaciones: el frente del analizador y, si no hay
- * instrumento registrado, el aviso. */
-export function TarjetaFrente({ t }: { t: TarjetaAnalizador }) {
+/** El frente del analizador con sus valores en la pantalla (vista "Frentes"
+ * de /estaciones). Sin `soloFrente`, dentro de un recuadro y con el aviso si no
+ * hay instrumento registrado. */
+export function TarjetaFrente({
+  t,
+  soloFrente = false,
+}: {
+  t: TarjetaAnalizador;
+  /** Solo el equipo, sin recuadro ni texto: el aviso lo da el chasis genérico. */
+  soloFrente?: boolean;
+}) {
   const modelo = t.clave ? MODELOS_FRENTE[t.clave] : undefined;
   const nombre = modelo?.nombre ?? t.clave ?? "Instrumento sin registrar";
   const serie = t.instrumento ? `, número de serie ${t.instrumento.serie}` : "";
+  if (soloFrente) {
+    return (
+      <div
+        className={cn(
+          "fa-equipo",
+          fuenteLcd.variable,
+          fuenteSerinus.variable,
+          fuenteMarca.variable,
+        )}
+        role="img"
+        aria-label={`${NOMBRE_MEASUREMENT[t.measurement]} · ${nombre}${serie}. ${descripcion(t, nombre)}`}
+      >
+        <Frente t={t} />
+      </div>
+    );
+  }
   return (
     <article
       className={cn(
