@@ -13,7 +13,7 @@ What is pending is not tracked in this repo: it lives in Linear, team **BA Aire*
 - **No task lists in the repo**: no TODO files, no "pending" sections here, in the README or in `docs/`. **The current state of the system, with its known risks and limits, does belong here**: it is documentation of what exists, linked to the issue that changes it when there is one.
 - **Design decisions that are already closed stay in this file**, next to the code they explain: they are design, not state. Decisions that span repos go in the ADRs of `infra` (`docs/decisiones/`).
 
-Until 2026-11-30 issues were grouped in one project per repo (this one's was **Portal**). Those projects are closed and keep the issues finished up to that date.
+Until 2026-11-30 issues were grouped in one project per repo (this one's was **Portal**). Those projects were deleted on 2026-12-02: their closed issues have no project and carry their repo label, so this repo's history is also the issue view filtered by **repo › portal**.
 
 ## Commands
 
