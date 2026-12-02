@@ -10,11 +10,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import useSSE from "@/hooks/useSSE";
 import { withBasePath } from "@/lib/base-path";
 import { claseFondoEstacion, nombreEstacion } from "@/lib/estaciones";
+import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import DataGrid from "./data-grid";
 
-export default function Station({ location }: { location: string }) {
+export default function Station({
+  location,
+  instrumentos,
+}: {
+  location: string;
+  /** Los instalados hoy en la estación: deciden qué frente dibuja cada tarjeta. */
+  instrumentos: InstrumentoVigente[];
+}) {
   const { data, error, status } = useSSE<FullLocationData>(
     withBasePath(`/api/${location}`),
   );
@@ -85,7 +93,9 @@ export default function Station({ location }: { location: string }) {
       )}
 
       {/* Estado conectado y con datos */}
-      {status === "open" && data && <DataGrid data={data} />}
+      {status === "open" && data && (
+        <DataGrid location={location} data={data} instrumentos={instrumentos} />
+      )}
     </div>
   );
 }

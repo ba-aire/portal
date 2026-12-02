@@ -1,0 +1,322 @@
+/*
+ * Frentes de analizador de /estaciones (BAIRE-93). Todas las clases llevan el
+ * prefijo `fa-` porque esta hoja es global.
+ *
+ * El frente es una caja de proporción fija (480×200, la del viewBox de los
+ * chasis) con `container-type: inline-size`: los tamaños de la pantalla van en
+ * `cqi` y escalan con el ancho de la tarjeta. La pantalla de cada familia se
+ * posiciona en porcentajes sobre el marco que dibuja su chasis; si se mueve el
+ * marco en chasis.tsx, hay que mover también estos porcentajes.
+ *
+ * Los colores son del equipo, no del tema: un analizador es igual de día y de
+ * noche.
+ */
+
+.fa-equipo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 480 / 200;
+  container-type: inline-size;
+}
+/* Vista Frentes: la sombra de las tarjetas de la cabina (CardCabina:
+   shadow-sm shadow-black/20, hover:shadow-md). Con drop-shadow y no
+   box-shadow: sigue la silueta del equipo (el Serinus es redondeado). */
+.fa-equipo--solo {
+  cursor: pointer;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.2))
+    drop-shadow(0 1px 2px rgb(0 0 0 / 0.1));
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.fa-equipo--solo:hover {
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.2))
+    drop-shadow(0 2px 4px rgb(0 0 0 / 0.12));
+}
+.fa-equipo > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.fa-t-thermo {
+  font-family: var(--fa-fuente-marca), "Arial Black", Arial, sans-serif;
+  font-size: 25px;
+}
+.fa-t-sci {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 8px;
+  letter-spacing: 3.6px;
+}
+.fa-t-sans {
+  font-family: inherit;
+}
+
+/* ---- La pantalla, común a todas las familias ---- */
+.fa-lcd {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--fa-fuente-lcd), ui-monospace, monospace;
+}
+.fa-filas {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 0.5cqi;
+  padding: 0 2.2cqi;
+  min-height: 0;
+}
+.fa-fila {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  column-gap: 1.6cqi;
+}
+.fa-p {
+  font-size: calc(var(--fz) * 0.55cqi);
+}
+.fa-v {
+  font-size: calc(var(--fz) * 1cqi);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.fa-u {
+  font-size: calc(var(--fz) * 0.4cqi);
+  min-width: 5.5cqi;
+}
+.fa-sub {
+  font-family: system-ui, sans-serif;
+  font-size: 0.62em;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-left: 0.04em;
+  vertical-align: -0.12em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fa-titila {
+    animation: fa-parpadeo 1.2s steps(2, start) infinite;
+  }
+}
+@keyframes fa-parpadeo {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ---- Thermo iSeries ---- */
+/* El marco (166, 20, 266×130) con la escala del contenido del Thermo en
+   chasis.tsx: x' = 240 + (x − 236)·1,07, y' = 100 + (y − 102,5)·1,07. */
+.fa-lcd--iseries {
+  left: 34.396%;
+  top: 5.863%;
+  width: 59.296%;
+  height: 69.55%;
+  border-radius: 0.5cqi;
+  background: linear-gradient(180deg, #0f347f, #0a245d);
+  color: #d6edff;
+}
+.fa-lcd--iseries .fa-barra,
+.fa-lcd--generico .fa-barra {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqi;
+  font-size: 2.5cqi;
+  line-height: 1.2;
+  padding: 0.15cqi 1.4cqi;
+  background: #cfe5ff;
+  color: #0a2463;
+  letter-spacing: 0.1cqi;
+}
+
+/* ---- Genérico ---- */
+.fa-lcd--generico {
+  left: 34.583%;
+  top: 10%;
+  width: 55.417%;
+  height: 65%;
+  border-radius: 0.5cqi;
+  background: linear-gradient(180deg, #1f3d3b, #17302e);
+  color: #c9f5e8;
+}
+.fa-lcd--generico .fa-barra {
+  background: #c9f5e8;
+  color: #17302e;
+}
+
+/* ---- Serinus ---- */
+.fa-lcd--serinus {
+  left: 28.333%;
+  top: 20%;
+  width: 45%;
+  height: 49%;
+  background: linear-gradient(180deg, #3a4cf2, #2637d6);
+  color: #fff;
+  font-family: var(--fa-fuente-serinus), var(--fa-fuente-lcd), monospace;
+}
+.fa-lcd--serinus .fa-cab {
+  font-size: 5cqi;
+  line-height: 1;
+  padding: 0.6cqi 2.2cqi 0.3cqi;
+  border-bottom: 0.25cqi solid rgb(255 255 255 / 85%);
+}
+.fa-lcd--serinus .fa-lbl {
+  font-size: 3cqi;
+}
+.fa-lcd--serinus .fa-filas {
+  gap: 0.15cqi;
+}
+.fa-lcd--serinus .fa-v {
+  line-height: 0.92;
+}
+.fa-lcd--serinus .fa-pie {
+  display: flex;
+  justify-content: space-between;
+  font-size: 2.9cqi;
+  line-height: 1.15;
+  padding: 0.2cqi 1.4cqi;
+  border-top: 0.25cqi solid rgb(255 255 255 / 85%);
+}
+
+/* ---- Teledyne T-Series (pantalla táctil) ---- */
+.fa-lcd--teledyne {
+  left: 35.294%;
+  top: 21.875%;
+  width: 47.059%;
+  height: 54.167%;
+  background: #f6f8fc;
+  color: #1c2b4a;
+  font-family: inherit;
+}
+.fa-lcd--teledyne .fa-tb {
+  display: flex;
+  justify-content: space-between;
+  background: #1e3f8f;
+  color: #fff;
+  font-size: 2.9cqi;
+  padding: 0.3cqi 1.4cqi;
+}
+.fa-lcd--teledyne .fa-cuerpo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5cqi;
+  padding: 0 2cqi;
+}
+.fa-lcd--teledyne .fa-pill {
+  background: #2f6fd6;
+  color: #fff;
+  font-weight: 700;
+  font-size: 3.6cqi;
+  padding: 0.3cqi 1.6cqi;
+  border-radius: 0.8cqi;
+}
+.fa-lcd--teledyne .fa-v {
+  font-size: 10cqi;
+  font-weight: 700;
+  color: #1e3f8f;
+  line-height: 1;
+}
+.fa-lcd--teledyne .fa-u {
+  font-size: 3.2cqi;
+  color: #4b5d7a;
+  margin-left: 0.8cqi;
+  min-width: 0;
+}
+.fa-lcd--teledyne .fa-bb {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #e2e8f4;
+  font-size: 2.8cqi;
+  padding: 0.3cqi 1.4cqi;
+}
+.fa-lcd--teledyne .fa-dot {
+  width: 1.6cqi;
+  height: 1.6cqi;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* ---- BAM 1020 (Spirant de Ecotech) ---- */
+.fa-lcd--bam {
+  left: 22.574%;
+  top: 21.134%;
+  width: 54.852%;
+  height: 43.299%;
+  border-radius: 0.3cqi;
+  background: linear-gradient(180deg, #5ff0c0, #3fd9a8);
+  color: #0d2a22;
+}
+.fa-lcd--bam .fa-fila {
+  align-items: center;
+}
+.fa-lcd--bam .fa-barra {
+  display: flex;
+  justify-content: space-between;
+  font-size: 2.8cqi;
+  line-height: 1.2;
+  padding: 0.1cqi 1cqi;
+  border-bottom: 0.2cqi solid currentColor;
+}
+.fa-lcd--bam .fa-lbl {
+  font-size: 4.6cqi;
+}
+
+/* ---- Estados: al final, para que ganen sobre la base de cada familia ---- */
+.fa-lcd.est-sindatos .fa-filas {
+  opacity: 0.45;
+}
+.fa-lcd--iseries.est-alarma .fa-barra,
+.fa-lcd--generico.est-alarma .fa-barra {
+  background: #ef476f;
+  color: #fff;
+}
+.fa-lcd--iseries.est-calibracion .fa-barra,
+.fa-lcd--generico.est-calibracion .fa-barra {
+  background: #f8bd34;
+  color: #1d1d1d;
+}
+.fa-lcd--iseries.est-sindatos {
+  background: #0a1430;
+}
+.fa-lcd--iseries.est-sindatos .fa-barra {
+  background: #44516a;
+  color: #dfe6f0;
+}
+.fa-lcd--generico.est-sindatos {
+  background: #101c1b;
+}
+.fa-lcd--serinus.est-alarma .fa-pie {
+  background: #fff;
+  color: #c3133f;
+}
+.fa-lcd--serinus.est-calibracion .fa-pie {
+  background: #f8bd34;
+  color: #1d1d1d;
+}
+.fa-lcd--serinus.est-sindatos {
+  background: #17205e;
+}
+.fa-lcd--teledyne.est-alarma .fa-bb {
+  background: #ef476f;
+  color: #fff;
+}
+.fa-lcd--teledyne.est-calibracion .fa-bb {
+  background: #f8bd34;
+}
+.fa-lcd--teledyne.est-sindatos {
+  background: #c9ced6;
+}
+.fa-lcd--bam.est-alarma .fa-barra {
+  background: #ef476f;
+  color: #fff;
+}
+.fa-lcd--bam.est-calibracion .fa-barra {
+  background: #f8bd34;
+}
+.fa-lcd--bam.est-sindatos {
+  background: #5f6d67;
+}
