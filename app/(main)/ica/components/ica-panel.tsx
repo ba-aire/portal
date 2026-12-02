@@ -1,9 +1,15 @@
 "use client";
 
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import useFetchIca, { precargarIca } from "@/hooks/useFetchIca";
 import {
   type IcaCiudad,
@@ -43,6 +49,10 @@ function TarjetaCiudad({
   className?: string;
 }) {
   const franja = franjaHoraria(ciudad?.ts_hour ?? null);
+  const idDetalle = useId();
+  const detalle = ciudad
+    ? `Peor estación: ${ciudad.station_name}, de ${ciudad.n_estaciones} con índice${franja ? ` · ${franja}` : ""}`
+    : null;
   return (
     <div
       data-sobre-mapa
@@ -56,15 +66,35 @@ function TarjetaCiudad({
       </span>
       {ciudad ? (
         <>
-          <Etiqueta color={ciudad.color_hex}>
-            {ciudad.categoria_nombre}
-            {ciudad.valor !== null && ` · ${ciudad.valor}`}
-          </Etiqueta>
           {/* El índice de la Ciudad es el de la peor estación, no un promedio:
-              se dice cuál es para que no se lea como un valor de toda la Ciudad. */}
-          <span className="text-sm text-muted-foreground">
-            Peor estación: {ciudad.station_name}, de {ciudad.n_estaciones} con
-            índice{franja && ` · ${franja}`}
+              se dice cuál es para que no se lea como un valor de toda la
+              Ciudad. Sobre el mapa, al apoyar el mouse sobre el indicador (o
+              llegar con Tab), para que la tarjeta no tape el mapa; en un
+              teléfono, sin mouse, debajo: ahí la tarjeta va arriba del mapa. */}
+          <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-describedby={idDetalle}
+                  className="cursor-default rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <Etiqueta color={ciudad.color_hex}>
+                    {ciudad.categoria_nombre}
+                    {ciudad.valor !== null && ` · ${ciudad.valor}`}
+                  </Etiqueta>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start">
+                {detalle}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <span
+            id={idDetalle}
+            className="w-full text-sm text-muted-foreground sm:sr-only"
+          >
+            {detalle}
           </span>
         </>
       ) : (
