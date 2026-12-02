@@ -124,6 +124,10 @@ export function ChasisThermo({ m }: { m: Thermo }) {
         fill="#e8eaec"
         stroke="#c4c8cc"
       />
+      {/* Sin las orejas el frente ganó ancho: el contenido se agranda un 7 %
+          y se centra (márgenes iguales a los dos lados). La pantalla HTML
+          sigue esta misma cuenta en frentes.css (.fa-lcd--iseries). */}
+      <g transform="translate(240 100) scale(1.07) translate(-236 -102.5)">
       <path d="M152 4v192" stroke="#cfd3d6" />
       <text
         x="88"
@@ -241,6 +245,7 @@ export function ChasisThermo({ m }: { m: Thermo }) {
         </g>
       ))}
       <Interruptor x={404} y={161} />
+      </g>
     </Svg>
   );
 }

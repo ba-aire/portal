@@ -129,7 +129,7 @@ export function TarjetaFrente({
     return (
       <div
         className={cn(
-          "fa-equipo",
+          "fa-equipo fa-equipo--solo",
           fuenteLcd.variable,
           fuenteSerinus.variable,
           fuenteMarca.variable,

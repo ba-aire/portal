@@ -18,6 +18,19 @@
   aspect-ratio: 480 / 200;
   container-type: inline-size;
 }
+/* Vista Frentes: la sombra de las tarjetas de la cabina (CardCabina:
+   shadow-sm shadow-black/20, hover:shadow-md). Con drop-shadow y no
+   box-shadow: sigue la silueta del equipo (el Serinus es redondeado). */
+.fa-equipo--solo {
+  cursor: pointer;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.2))
+    drop-shadow(0 1px 2px rgb(0 0 0 / 0.1));
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.fa-equipo--solo:hover {
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.2))
+    drop-shadow(0 2px 4px rgb(0 0 0 / 0.12));
+}
 .fa-equipo > svg {
   position: absolute;
   inset: 0;
@@ -93,11 +106,13 @@
 }
 
 /* ---- Thermo iSeries ---- */
+/* El marco (166, 20, 266×130) con la escala del contenido del Thermo en
+   chasis.tsx: x' = 240 + (x − 236)·1,07, y' = 100 + (y − 102,5)·1,07. */
 .fa-lcd--iseries {
-  left: 34.583%;
-  top: 10%;
-  width: 55.417%;
-  height: 65%;
+  left: 34.396%;
+  top: 5.863%;
+  width: 59.296%;
+  height: 69.55%;
   border-radius: 0.5cqi;
   background: linear-gradient(180deg, #0f347f, #0a245d);
   color: #d6edff;
