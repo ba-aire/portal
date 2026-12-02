@@ -133,3 +133,280 @@ export const TRAMOS_AQI: Record<number, string> = {
   5: "201–300",
   6: "301+",
 };
+
+// --- Concentraciones ---------------------------------------------------------
+
+// Un decimal en general y dos en ppm (el CO anda en décimas de ppm): basta para
+// que un valor no parezca caer en otra categoría. Con los decimales a los que
+// trunca la EPA, un NO₂ de 53,6 ppb se leería "54" y "Buena" a la vez.
+function decimalesDe(unidad: string | null): number {
+  return unidad === "ppm" ? 2 : 1;
+}
+
+/** "23,4 ppb", "0,42 ppm", "18,0 µg/m³". null si no hay valor. */
+export function formatoConcentracion(
+  valor: number | null,
+  unidad: string | null,
+): string | null {
+  if (valor === null || !Number.isFinite(valor)) return null;
+  const d = decimalesDe(unidad);
+  const numero = valor.toLocaleString("es-AR", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+  return unidad ? `${numero} ${unidad}` : numero;
+}
+
+// Las ventanas con que gold.v_ica_horario_contaminante rotula cada
+// concentración.
+const VENTANAS: Record<string, string> = {
+  nowcast: "NowCast 12 h",
+  "8h": "media móvil 8 h",
+  "1h": "1 h",
+  "24h": "media 24 h",
+};
+
+/** "NowCast 12 h", "media móvil 8 h", "1 h". */
+export function etiquetaVentana(ventana: string | null): string | null {
+  if (!ventana) return null;
+  return VENTANAS[ventana] ?? ventana;
+}
+
+// --- Tabla de bandas (modal "Cómo se calcula") -------------------------------
+
+/** Un número de la base con coma decimal y los mismos decimales: "0.070" -> "0,070". */
+export function numeroDeTabla(valor: string): string {
+  return valor.replace(".", ",");
+}
+
+/** Un número calculado (el factor de conversión), con hasta tres decimales. */
+export function numeroCorto(valor: number): string {
+  return valor.toLocaleString("es-AR", { maximumFractionDigits: 3 });
+}
+
+/**
+ * El texto de una celda: "9,1–35,4"; el último tramo, "225,5+" en la EPA (su
+ * tabla lo imprime así) y "> 140" en la europea.
+ */
+export function textoTramo(tramo: {
+  desde: string;
+  hasta: string | null;
+  abierto: boolean;
+}): string {
+  if (tramo.hasta === null) return `> ${numeroDeTabla(tramo.desde)}`;
+  if (tramo.abierto) return `${numeroDeTabla(tramo.desde)}+`;
+  return `${numeroDeTabla(tramo.desde)}–${numeroDeTabla(tramo.hasta)}`;
+}
+
+/** "O₃ 8 h", "SO₂ 24 h", para el encabezado de una columna de la tabla. */
+export function tituloColumna(nombre: string, ventana: string): string {
+  const v = /^(\d+)h$/.exec(ventana);
+  return v ? `${nombre} ${v[1]} h` : nombre;
+}
+
+// --- Popup de una estación ---------------------------------------------------
+
+type Caja = { top: number; bottom: number; left: number; right: number };
+
+const MARGEN_POPUP = 8;
+
+/**
+ * Cuánto mover el mapa (el `[x, y]` de map.panBy: positivo corre el contenido
+ * hacia la izquierda y hacia arriba) para que el popup de una estación quede
+ * entero a la vista: dentro del mapa y sin quedar debajo de lo que flota
+ * encima (la tarjeta de la Ciudad, el selector de hora, la leyenda). MapLibre
+ * elige de qué lado del marcador abrirlo, pero no sabe de esas tarjetas, y el
+ * popup con la tabla de concentraciones es alto, y en un teléfono, tan ancho
+ * como el mapa.
+ *
+ * Primero el horizontal, contra los bordes del mapa. Después el vertical: solo
+ * cuentan los obstáculos que se cruzan con el popup (ya corrido) en horizontal
+ * y están sobre el mapa (en un teléfono van arriba y abajo, fuera de él). Los
+ * de la mitad de arriba lo empujan hacia abajo y los de la de abajo, hacia
+ * arriba. Si no entra entero, manda el borde de arriba a la izquierda: el
+ * nombre de la estación y su categoría.
+ */
+/**
+ * La franja vertical libre para el popup, con sus bordes horizontales: dentro
+ * del mapa y sin las tarjetas que flotan sobre él y se le cruzan de costado.
+ * Las de la mitad de arriba la achican por arriba; las de abajo, por abajo.
+ */
+export function franjaLibre(
+  popup: { left: number; right: number },
+  mapa: Caja,
+  obstaculos: Caja[],
+): { arriba: number; abajo: number } {
+  let arriba = mapa.top + MARGEN_POPUP;
+  let abajo = mapa.bottom - MARGEN_POPUP;
+  const medio = (mapa.top + mapa.bottom) / 2;
+  for (const o of obstaculos) {
+    const sobreElMapa =
+      o.bottom > mapa.top &&
+      o.top < mapa.bottom &&
+      o.right > mapa.left &&
+      o.left < mapa.right;
+    const cruzaElPopup = o.right > popup.left && o.left < popup.right;
+    if (!sobreElMapa || !cruzaElPopup) continue;
+    if ((o.top + o.bottom) / 2 < medio) {
+      arriba = Math.max(arriba, o.bottom + MARGEN_POPUP);
+    } else {
+      abajo = Math.min(abajo, o.top - MARGEN_POPUP);
+    }
+  }
+  return { arriba, abajo };
+}
+
+export function desplazamientoPopup(
+  popup: Caja,
+  mapa: Caja,
+  obstaculos: Caja[],
+): [number, number] {
+  const izquierda = mapa.left + MARGEN_POPUP;
+  const derecha = mapa.right - MARGEN_POPUP;
+  let dx = 0;
+  if (popup.left < izquierda) dx = popup.left - izquierda;
+  else if (popup.right > derecha) {
+    dx = Math.min(popup.right - derecha, popup.left - izquierda);
+  }
+  const { arriba, abajo } = franjaLibre(
+    { left: popup.left - dx, right: popup.right - dx },
+    mapa,
+    obstaculos,
+  );
+  let dy = 0;
+  if (popup.top < arriba) dy = popup.top - arriba;
+  else if (popup.bottom > abajo) {
+    dy = Math.min(popup.bottom - abajo, popup.top - arriba);
+  }
+  return [dx, dy];
+}
+
+// --- Calendario de una estación ----------------------------------------------
+
+/** Cuántas semanas muestra el calendario: unos 35 días, hasta hoy. */
+export const SEMANAS_CALENDARIO = 5;
+
+// Argentina está en UTC−3 todo el año (sin horario de verano): el día local
+// AAAA-MM-DD empieza a las 03:00 UTC.
+const DESFASE_AR_MS = 3 * UNA_HORA_MS;
+const UN_DIA_MS = 24 * UNA_HORA_MS;
+
+/** "2026-11-30": la fecha local (Buenos Aires) de un instante. */
+export function fechaLocal(instante: Date): string {
+  return FECHA.format(instante);
+}
+
+/** El instante en que empieza un día local "AAAA-MM-DD". */
+export function inicioDelDia(fecha: string): Date {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d) + DESFASE_AR_MS);
+}
+
+/** La fecha `n` días después (o antes, con n negativo). */
+export function sumarDias(fecha: string, n: number): string {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** Día de la semana, con el lunes en 0 y el domingo en 6. */
+function diaDeLaSemana(fecha: string): number {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
+/**
+ * El primer día del calendario: el lunes de la semana de `hoy`, menos cuatro
+ * semanas. Así son SEMANAS_CALENDARIO filas enteras, de lunes a domingo, y la
+ * última es la de hoy (con los días que faltan en blanco).
+ */
+export function inicioCalendario(hoy: string): string {
+  return sumarDias(hoy, -diaDeLaSemana(hoy) - 7 * (SEMANAS_CALENDARIO - 1));
+}
+
+/**
+ * Cuántas horas después de terminado el día cierra su índice diario. Lo decide
+ * data (R__indice_v_ica.sql), y gold.v_ica_diario no trae un día antes: en la
+ * EPA, el ozono diario usa móviles de 8 h que empiezan hasta las 23:00, así
+ * que el día cierra a las 08:00 del siguiente; el europeo, a la 01:00. Acá solo
+ * sirve para decir "todavía no cerró" en vez de "sin índice".
+ */
+export const CIERRE_DIARIO_HORAS: Record<"EPA" | "EEA", number> = {
+  EPA: 8,
+  EEA: 1,
+};
+
+/** Si el índice diario de `fecha` ya cerró a la hora `ahora`. */
+export function diaCerrado(
+  fecha: string,
+  indice: "EPA" | "EEA",
+  ahora: Date,
+): boolean {
+  const cierre =
+    inicioDelDia(fecha).getTime() +
+    UN_DIA_MS +
+    CIERRE_DIARIO_HORAS[indice] * UNA_HORA_MS;
+  return ahora.getTime() >= cierre;
+}
+
+export type CeldaCalendario<D> = {
+  fecha: string;
+  /**
+   * con_indice: el día tiene índice. sin_indice: cerró sin índice (ningún
+   * contaminante válido). pendiente: todavía no cerró. futuro: después de hoy.
+   */
+  estado: "con_indice" | "sin_indice" | "pendiente" | "futuro";
+  dia: D | null;
+};
+
+/**
+ * La grilla del calendario: SEMANAS_CALENDARIO filas de lunes a domingo desde
+ * `desde`, con el día de índice que corresponde a cada fecha.
+ */
+export function semanasCalendario<D extends { dia: string }>(
+  desde: string,
+  hoy: string,
+  dias: D[],
+  indice: "EPA" | "EEA",
+  ahora: Date,
+): CeldaCalendario<D>[][] {
+  const porFecha = new Map(dias.map((d) => [d.dia, d]));
+  return Array.from({ length: SEMANAS_CALENDARIO }, (_, s) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const fecha = sumarDias(desde, s * 7 + i);
+      const dia = porFecha.get(fecha) ?? null;
+      let estado: CeldaCalendario<D>["estado"];
+      if (fecha > hoy) estado = "futuro";
+      else if (dia) estado = "con_indice";
+      else if (diaCerrado(fecha, indice, ahora)) estado = "sin_indice";
+      else estado = "pendiente";
+      return { fecha, estado, dia };
+    }),
+  );
+}
+
+const MESES = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+];
+
+/** "mié 26/11". */
+export function etiquetaDeDia(fecha: string): string {
+  const [, mes, dia] = fecha.split("-");
+  const [a, m, d] = fecha.split("-").map(Number);
+  return `${DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]} ${dia}/${mes}`;
+}
+
+/** "dic": la abreviatura del mes, para marcar el día 1 en el calendario. */
+export function mesCorto(fecha: string): string {
+  return MESES[Number(fecha.slice(5, 7)) - 1];
+}

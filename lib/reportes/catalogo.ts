@@ -44,9 +44,12 @@ export const REPORTES = [
     tipo: "mensual",
     plantilla: "clasico",
   },
-  // "nuevo" (APrA - Plantilla mensual nueva): oculta por ahora. La plantilla
-  // sigue en lib/reportes/html/nuevo.tsx; para volver a mostrarla, descomentar:
-  // { id: "mensual-nuevo", emisor: "APrA", tipo: "mensual", plantilla: "nuevo" },
+  {
+    id: "mensual-nuevo",
+    emisor: "APrA",
+    tipo: "mensual",
+    plantilla: "nuevo",
+  },
   {
     id: "mensual-acumar",
     emisor: "ACUMAR",
@@ -57,7 +60,7 @@ export const REPORTES = [
 
 export type ReporteId = (typeof REPORTES)[number]["id"];
 
-/** "APrA - Reporte Mensual"; la plantilla nueva (hoy oculta) lleva su versión. */
+/** "APrA - Reporte Mensual"; la plantilla nueva lleva su versión. */
 export function nombreDelReporte(r: Reporte): string {
   const base = `${r.emisor} - Reporte ${TIPOS[r.tipo].nombre}`;
   return r.plantilla === "nuevo"

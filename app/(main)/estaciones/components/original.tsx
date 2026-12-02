@@ -1,3 +1,4 @@
+import { ConSubindices } from "@/components/con-subindices";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FullLocationData, Status } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
@@ -5,7 +6,8 @@ import { contaminantes, meteorologica } from "./items";
 
 // Las tarjetas de /estaciones de antes de BAIRE-93, sin cambios: la vista
 // "Compacta" (una tarjeta por contaminante) y la meteorológica. Copiadas de
-// data-grid.tsx tal como estaban en 2f0a65f.
+// data-grid.tsx tal como estaban en 2f0a65f, más el subíndice de
+// BAIRE-100 (ConSubindices) que main le agregó después.
 
 // Valor de una tarjeta: coma decimal y siempre la misma cantidad de decimales
 // por variable; "s/d" si no hay dato (como en el resto del portal).
@@ -98,7 +100,9 @@ export function ContaminantesOriginales({ data }: { data: FullLocationData }) {
             >
               <CardHeader className="p-0">
                 <div className="flex items-center justify-between text-base font-bold">
-                  <span>{contaminante.nombre}</span>
+                  <span>
+                    <ConSubindices texto={contaminante.nombre} />
+                  </span>
                   <span className="text-sm">({contaminante.unidad})</span>
                 </div>
               </CardHeader>

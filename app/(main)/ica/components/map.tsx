@@ -1,11 +1,16 @@
 "use client";
 
-import type { StyleSpecification } from "maplibre-gl";
-import { useState } from "react";
+import type { Popup as PopupMaplibre, StyleSpecification } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: "Map" es el nombre del componente de react-map-gl
-import Map, { Marker, Popup } from "react-map-gl/maplibre";
-import type { IcaCategoria, IcaEstacion } from "@/lib/ica/models";
-import { COLOR_SIN_DATO, colorDeTexto } from "@/lib/ica/presentacion";
+import Map, { type MapRef, Marker, Popup } from "react-map-gl/maplibre";
+import type { IcaCategoria, IcaEstacion, Indice } from "@/lib/ica/models";
+import {
+  COLOR_SIN_DATO,
+  colorDeTexto,
+  desplazamientoPopup,
+  franjaLibre,
+} from "@/lib/ica/presentacion";
 import { DetalleEstacion } from "./detalle-estacion";
 
 // El mapa es CONTEXTO: dónde está cada estación. Lo que informa son los
@@ -43,12 +48,25 @@ const ESTILO: StyleSpecification = {
 // El centro de la Ciudad, para ver las cuatro estaciones sin mover el mapa.
 const VISTA_INICIAL = { longitude: -58.42, latitude: -34.63, zoom: 11 };
 
+/**
+ * Lo que flota sobre el mapa (la tarjeta de la Ciudad, el selector de hora, la
+ * leyenda) lleva este atributo, para que el popup de una estación no quede
+ * debajo. Ver desplazamientoPopup().
+ */
+export const SOBRE_EL_MAPA = "data-sobre-mapa";
+
+/** El detalle de la estación dentro del popup: el mapa le fija el alto máximo. */
+export const DETALLE_ESTACION = "data-detalle-estacion";
+
 export default function IcaMap({
+  indice,
   estaciones,
   categorias,
   enHora,
   atenuado = false,
 }: {
+  /** El índice de `estaciones` (no el elegido, que puede estar cargando). */
+  indice: Indice;
   estaciones: IcaEstacion[];
   categorias: IcaCategoria[];
   /** true = se eligió una hora en el selector. */
@@ -66,8 +84,65 @@ export default function IcaMap({
   );
   const activa = ubicadas.find((e) => e.station_code === seleccionada);
 
+  // Al abrir el popup, se mueve el mapa lo justo para que se vea entero: dentro
+  // del mapa y sin quedar debajo de las tarjetas que flotan encima. Una vez,
+  // al abrirlo: después el usuario mueve el mapa como quiera.
+  const mapa = useRef<MapRef>(null);
+  const popup = useRef<PopupMaplibre>(null);
+  const codigoActiva = activa?.station_code;
+  useEffect(() => {
+    if (!codigoActiva) return;
+    const acomodar = () => {
+      const m = mapa.current;
+      const elemento = popup.current?.getElement();
+      if (!m || !elemento) return;
+      const obstaculos = [
+        ...document.querySelectorAll(`[${SOBRE_EL_MAPA}]`),
+      ].map((o) => o.getBoundingClientRect());
+      const cajaMapa = m.getContainer().getBoundingClientRect();
+      const cajaPopup = elemento.getBoundingClientRect();
+
+      // El detalle no puede ser más alto que el lugar libre del mapa: si no
+      // entra, se desliza adentro del popup (DETALLE_ESTACION). El sobrante es
+      // lo que el popup suma alrededor del detalle (márgenes y la punta).
+      const detalle = elemento.querySelector<HTMLElement>(
+        `[${DETALLE_ESTACION}]`,
+      );
+      if (detalle) {
+        const { arriba, abajo } = franjaLibre(cajaPopup, cajaMapa, obstaculos);
+        const sobrante = cajaPopup.height - detalle.offsetHeight;
+        const alto = `${Math.max(160, Math.floor(abajo - arriba - sobrante))}px`;
+        if (detalle.style.getPropertyValue("--alto-detalle") !== alto) {
+          // Cambia el tamaño: el observador de abajo vuelve a acomodar.
+          detalle.style.setProperty("--alto-detalle", alto);
+          return;
+        }
+      }
+
+      const [dx, dy] = desplazamientoPopup(cajaPopup, cajaMapa, obstaculos);
+      if (dx !== 0 || dy !== 0) m.panBy([dx, dy], { duration: 300 });
+    };
+    // El calendario llega después y lo hace más alto: se vuelve a acomodar
+    // cuando cambia de tamaño. Solo en los primeros segundos: más tarde el
+    // usuario pudo haber movido el mapa a propósito.
+    const observador = new ResizeObserver(() => acomodar());
+    // Un cuadro después: el popup de MapLibre ya existe y tiene su tamaño.
+    // Recién ahí se lo puede observar (al correr este efecto, todavía no).
+    const cuadro = requestAnimationFrame(() => {
+      acomodar();
+      const elemento = popup.current?.getElement();
+      if (elemento) observador.observe(elemento);
+    });
+    const fin = setTimeout(() => observador.disconnect(), 5000);
+    return () => {
+      cancelAnimationFrame(cuadro);
+      clearTimeout(fin);
+      observador.disconnect();
+    };
+  }, [codigoActiva]);
+
   return (
-    <Map initialViewState={VISTA_INICIAL} mapStyle={ESTILO}>
+    <Map ref={mapa} initialViewState={VISTA_INICIAL} mapStyle={ESTILO}>
       {ubicadas.map((e) => {
         const fondo = e.color_hex ?? COLOR_SIN_DATO;
         return (
@@ -103,17 +178,22 @@ export default function IcaMap({
 
       {activa && (
         <Popup
+          ref={popup}
           latitude={activa.latitude}
           longitude={activa.longitude}
           closeOnClick
           onClose={() => setSeleccionada(null)}
           // Sin anchor fijo: MapLibre lo pone del lado donde entra. El detalle
           // es más alto que el cuadro de antes y, abajo de una estación del
-          // sur, quedaba cortado por el borde del mapa.
+          // sur, quedaba cortado por el borde del mapa. Lo que MapLibre no
+          // sabe (las tarjetas encima) lo resuelve el efecto de arriba.
           offset={18}
-          maxWidth="300px"
+          // El ancho lo da el detalle (una columna de 19rem); en un teléfono,
+          // no más que el mapa (la pantalla menos sus márgenes).
+          maxWidth="min(22rem, calc(100vw - 4rem))"
         >
           <DetalleEstacion
+            indice={indice}
             estacion={activa}
             categorias={categorias}
             enHora={enHora}
