@@ -90,18 +90,20 @@ export default function DataGrid({
         />
       </div>
 
-      <section
-        className="flex flex-col gap-3.5"
-        aria-labelledby="titulo-analizadores"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[#d6dfe3] pb-3">
-          <div className="flex items-center gap-4">
-            <h2
-              id="titulo-analizadores"
-              className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#13394f]"
-            >
-              Analizadores
-            </h2>
+      {/* Mismo título que la sección meteorológica (barra y mayúsculas, como
+          era la página), con el selector de vista y el "en vivo" en la fila. */}
+      <section className="space-y-4" aria-labelledby="titulo-contaminantes">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div className="flex items-center gap-3">
+              <div className="h-6 w-1 rounded-full bg-primary" />
+              <h2
+                id="titulo-contaminantes"
+                className="text-lg font-bold text-foreground uppercase tracking-wider sm:text-xl"
+              >
+                Contaminantes
+              </h2>
+            </div>
             <label className="inline-flex items-center gap-2 text-xs text-[#4c5d68]">
               Vista
               <select
@@ -137,9 +139,9 @@ export default function DataGrid({
           </div>
         )}
         {vista === "detallada" && (
-          // Tarjetas de 310 px como máximo: más anchas, la curva se estira y
-          // el valor queda perdido en el medio.
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),310px))] gap-4">
+          // Columnas de 280 px como mínimo que se reparten todo el ancho: en
+          // 1280 entran cuatro, sin el hueco a la derecha de un ancho fijo.
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4">
             {tarjetas.map((t) => {
               const ts = data.timestamps[t.measurement];
               return (
