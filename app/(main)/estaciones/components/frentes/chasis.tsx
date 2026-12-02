@@ -128,123 +128,123 @@ export function ChasisThermo({ m }: { m: Thermo }) {
           y se centra (márgenes iguales a los dos lados). La pantalla HTML
           sigue esta misma cuenta en frentes.css (.fa-lcd--iseries). */}
       <g transform="translate(240 100) scale(1.07) translate(-236 -102.5)">
-      <path d="M152 4v192" stroke="#cfd3d6" />
-      <text
-        x="88"
-        y="52"
-        textAnchor="middle"
-        className="fa-t-thermo"
-        fill="#d0202a"
-      >
-        Thermo
-      </text>
-      <text
-        x="88"
-        y="67"
-        textAnchor="middle"
-        className="fa-t-sci"
-        fill="#2d2f31"
-      >
-        SCIENTIFIC
-      </text>
-      <rect
-        x="34"
-        y="124"
-        width="110"
-        height="34"
-        rx="2"
-        fill="#f3f4f5"
-        stroke="#b2b7bc"
-        filter={TECLA}
-      />
-      <text
-        x="40"
-        y="139"
-        className="fa-t-sans"
-        fontSize="11.5"
-        fontWeight="600"
-        fill="#1f2224"
-      >
-        {m.titulo}
-      </text>
-      <rect x="40" y="146.4" width="76" height="3.6" fill="#2a7fd4" />
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <path
-          key={i}
-          d={`M${117 + i * 3.6} 150 l2.4 -3.6 h1.6 l-2.4 3.6z`}
-          fill="#2a7fd4"
+        <path d="M152 4v192" stroke="#cfd3d6" />
+        <text
+          x="88"
+          y="52"
+          textAnchor="middle"
+          className="fa-t-thermo"
+          fill="#d0202a"
+        >
+          Thermo
+        </text>
+        <text
+          x="88"
+          y="67"
+          textAnchor="middle"
+          className="fa-t-sci"
+          fill="#2d2f31"
+        >
+          SCIENTIFIC
+        </text>
+        <rect
+          x="34"
+          y="124"
+          width="110"
+          height="34"
+          rx="2"
+          fill="#f3f4f5"
+          stroke="#b2b7bc"
+          filter={TECLA}
         />
-      ))}
-      <text
-        x="40"
-        y="155.6"
-        className="fa-t-sans"
-        fontSize="5.6"
-        fill="#2d3033"
-      >
-        {m.subtitulo}
-      </text>
-      {m.metodoEpa && (
-        <>
-          <rect x="36" y="164" width="62" height="26" rx="2" fill="#1f6fd1" />
-          <text
-            x="67"
-            y="172"
-            textAnchor="middle"
-            className="fa-t-sans"
-            fontSize="4.6"
-            fill="#fff"
-          >
-            U.S. &amp; E.P.A.
-          </text>
-          <text
-            x="67"
-            y="178"
-            textAnchor="middle"
-            className="fa-t-sans"
-            fontSize="4.6"
-            fill="#fff"
-          >
-            {m.metodoEpa}
-          </text>
-          <text
-            x="67"
-            y="186.5"
-            textAnchor="middle"
-            className="fa-t-sans"
-            fontSize="6"
-            fill="#fff"
-          >
-            {m.titulo}
-          </text>
-        </>
-      )}
-      <rect
-        x="160"
-        y="14"
-        width="278"
-        height="142"
-        rx="5"
-        fill="#c6cace"
-        stroke="#a7adb3"
-        filter={HUNDIDO}
-      />
-      {[176, 228, 280, 332].map((x) => (
-        <g key={x}>
-          <path d={`M${x + 20} 156v6`} stroke="#9ea4aa" />
-          <rect
-            x={x}
-            y="162"
-            width="40"
-            height="11"
-            rx="3"
-            fill="#dde0e3"
-            stroke="#979da3"
-            filter={TECLA}
+        <text
+          x="40"
+          y="139"
+          className="fa-t-sans"
+          fontSize="11.5"
+          fontWeight="600"
+          fill="#1f2224"
+        >
+          {m.titulo}
+        </text>
+        <rect x="40" y="146.4" width="76" height="3.6" fill="#2a7fd4" />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <path
+            key={i}
+            d={`M${117 + i * 3.6} 150 l2.4 -3.6 h1.6 l-2.4 3.6z`}
+            fill="#2a7fd4"
           />
-        </g>
-      ))}
-      <Interruptor x={404} y={161} />
+        ))}
+        <text
+          x="40"
+          y="155.6"
+          className="fa-t-sans"
+          fontSize="5.6"
+          fill="#2d3033"
+        >
+          {m.subtitulo}
+        </text>
+        {m.metodoEpa && (
+          <>
+            <rect x="36" y="164" width="62" height="26" rx="2" fill="#1f6fd1" />
+            <text
+              x="67"
+              y="172"
+              textAnchor="middle"
+              className="fa-t-sans"
+              fontSize="4.6"
+              fill="#fff"
+            >
+              U.S. &amp; E.P.A.
+            </text>
+            <text
+              x="67"
+              y="178"
+              textAnchor="middle"
+              className="fa-t-sans"
+              fontSize="4.6"
+              fill="#fff"
+            >
+              {m.metodoEpa}
+            </text>
+            <text
+              x="67"
+              y="186.5"
+              textAnchor="middle"
+              className="fa-t-sans"
+              fontSize="6"
+              fill="#fff"
+            >
+              {m.titulo}
+            </text>
+          </>
+        )}
+        <rect
+          x="160"
+          y="14"
+          width="278"
+          height="142"
+          rx="5"
+          fill="#c6cace"
+          stroke="#a7adb3"
+          filter={HUNDIDO}
+        />
+        {[176, 228, 280, 332].map((x) => (
+          <g key={x}>
+            <path d={`M${x + 20} 156v6`} stroke="#9ea4aa" />
+            <rect
+              x={x}
+              y="162"
+              width="40"
+              height="11"
+              rx="3"
+              fill="#dde0e3"
+              stroke="#979da3"
+              filter={TECLA}
+            />
+          </g>
+        ))}
+        <Interruptor x={404} y={161} />
       </g>
     </Svg>
   );
