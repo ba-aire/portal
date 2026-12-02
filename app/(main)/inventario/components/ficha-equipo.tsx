@@ -26,8 +26,8 @@ function Dato({ termino, children }: { termino: string; children: ReactNode }) {
 
 /**
  * La ficha de un equipo: qué es, dónde está y su historia. Es el lugar donde
- * se van a sumar el mantenimiento, las alarmas y, en un cilindro, su
- * certificado (ADR 0019 de infra).
+ * se van a sumar el mantenimiento y las alarmas (ADR 0019 de infra). Los
+ * cilindros de gas patrón no son equipos: tienen su propia vista.
  */
 export default function FichaEquipo({
   id,
