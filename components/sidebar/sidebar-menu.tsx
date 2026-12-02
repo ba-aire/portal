@@ -15,6 +15,8 @@ interface Item {
   title: string;
   url: string;
   icon: LucideIcon;
+  /** También queda marcado en las páginas que cuelgan de su url. */
+  subrutas?: boolean;
 }
 interface ModuleMenuProps {
   items: Array<Item>;
@@ -26,6 +28,10 @@ export function Menu({ items }: ModuleMenuProps) {
   const pathName = usePathname();
   const { setOpenMobile } = useSidebar();
 
+  const activo = (item: Item) =>
+    pathName === item.url ||
+    (item.subrutas === true && pathName.startsWith(`${item.url}/`));
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -34,14 +40,14 @@ export function Menu({ items }: ModuleMenuProps) {
             key={item.title}
             asChild
             tooltip={item.title}
-            isActive={pathName === item.url}
+            isActive={activo(item)}
           >
             {/* aria-label: con el menú plegado el texto se oculta y el link
                 quedaría sin nombre para el lector de pantalla. */}
             <Link
               href={item.url}
               aria-label={item.title}
-              aria-current={pathName === item.url ? "page" : undefined}
+              aria-current={activo(item) ? "page" : undefined}
               onClick={() => setOpenMobile(false)}
             >
               <item.icon className="z-50" />
