@@ -2,6 +2,7 @@ import {
   ChartLine,
   Download,
   FileChartLine,
+  HardDrive,
   MapPinned,
   SquareCheck,
   Upload,
@@ -70,5 +71,15 @@ export const cargas = [
     title: "Carga de datos",
     url: "/cargas",
     icon: Upload,
+  },
+];
+
+// El inventario de instrumentos (data V22): qué aparato estuvo en cada cabina.
+// Lo ven todos; dar de alta, mover y anular, un EDITOR o un ADMIN.
+export const inventario = [
+  {
+    title: "Inventario",
+    url: "/inventario",
+    icon: HardDrive,
   },
 ];

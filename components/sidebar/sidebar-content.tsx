@@ -6,6 +6,7 @@ import {
   descargas,
   estaciones,
   ica,
+  inventario,
   reportes,
   validacion,
 } from "@/components/sidebar/items";
@@ -34,6 +35,7 @@ export function Content() {
         <Menu items={descargas} />
         <Menu items={validacion} />
         <Menu items={cargas} />
+        <Menu items={inventario} />
       </SidebarGroup>
     </SidebarContent>
   );

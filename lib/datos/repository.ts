@@ -105,7 +105,7 @@ const MINUTOS = `
               THEN 'invalidado' ELSE m.status END AS status
   FROM silver.minute_reading m
   JOIN dim.stations s ON s.station_id = m.station_id
-  LEFT JOIN dim.instruments i ON i.instrument_id = m.instrument_id
+  LEFT JOIN inventario.instruments i ON i.instrument_id = m.instrument_id
   LEFT JOIN dim.models mo ON mo.model_id = i.model_id
   WHERE s.station_code = ANY($1) AND m.parameter_code = ANY($2)
     AND m.ts_minute >= $3 AND m.ts_minute < $4

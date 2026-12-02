@@ -1,0 +1,114 @@
+import { nombreEquipo } from "@/lib/revision/presentacion";
+import type { Movimiento, TipoEnLog } from "./models";
+
+// Lo que la pantalla de Inventario necesita para mostrar y armar pedidos, sin
+// React: se prueba aparte.
+
+/**
+ * El valor de un <input type="datetime-local"> ("2026-10-01T15:00") leído
+ * COMO HORA DE BUENOS AIRES, a ISO con su zona. No como hora del navegador: un
+ * movimiento es un hecho de la cabina, y quien lo registra copia la hora de su
+ * planilla, no la de su compu. Argentina no tiene horario de verano desde
+ * 2009, así que es siempre -03:00. Null si está vacío o es inválido.
+ */
+export function buenosAiresAIso(valor: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor)) return null;
+  const d = new Date(`${valor}:00-03:00`);
+  return Number.isNaN(d.getTime()) ? null : `${valor}:00-03:00`;
+}
+
+/** Un instante en hora de Buenos Aires: "01/10/2026 15:00". */
+export function formatearBuenosAires(iso: string) {
+  return new Date(iso).toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+/** Ahora, como valor de un datetime-local en hora de Buenos Aires. */
+export function ahoraBuenosAires(ahora = new Date()): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(ahora)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+export const ETIQUETA_TIPO: Record<TipoEnLog, string> = {
+  alta: "Alta",
+  instalacion: "Instalación",
+  mudanza: "Mudanza",
+  retiro: "Retiro",
+  anulacion: "Anulación",
+};
+
+export const ETIQUETA_PROCEDENCIA: Record<Movimiento["procedencia"], string> = {
+  portal: "Portal",
+  migracion: "Consola",
+  importacion: "Importado",
+};
+
+/** "Catalinas · NOx", con el nombre de la estación si está en el catálogo. */
+export function nombreLugar(
+  lugar: { station_code: string; measurement: string },
+  estaciones: { station_code: string; station_name: string }[] = [],
+) {
+  const estacion =
+    estaciones.find((e) => e.station_code === lugar.station_code)
+      ?.station_name ?? lugar.station_code;
+  return `${estacion} · ${nombreEquipo(lugar.measurement)}`;
+}
+
+/** "THERMO 42i · CM23067047" */
+export function nombreAparato(a: {
+  marca: string | null;
+  modelo: string | null;
+  serie: string | null;
+}) {
+  return `${a.marca ?? "?"} ${a.modelo ?? "?"} · ${a.serie ?? "?"}`;
+}
+
+/**
+ * Qué hizo un movimiento, en una línea: "Catalinas · NOx → Córdoba · NOx".
+ * Una anulación dice a cuál anuló; un alta, su configuración.
+ */
+export function detalleMovimiento(
+  m: Movimiento,
+  estaciones: { station_code: string; station_name: string }[] = [],
+) {
+  switch (m.tipo) {
+    case "alta": {
+      const partes = [
+        m.cadencia_seg != null
+          ? `cadencia ${m.cadencia_seg} s`
+          : "sin cadencia",
+        m.rango_operativo != null ? `rango ${m.rango_operativo}` : null,
+      ];
+      return partes.filter(Boolean).join(", ");
+    }
+    case "instalacion":
+      return m.destino ? `en ${nombreLugar(m.destino, estaciones)}` : "";
+    case "retiro":
+      return m.origen ? `de ${nombreLugar(m.origen, estaciones)}` : "";
+    case "mudanza":
+      return m.origen && m.destino
+        ? `${nombreLugar(m.origen, estaciones)} → ${nombreLugar(m.destino, estaciones)}`
+        : "";
+    case "anulacion":
+      return `anula el #${m.anula_a}`;
+  }
+}

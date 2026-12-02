@@ -134,7 +134,7 @@ const HORAS = `
     FROM silver.minute_reading m
     JOIN dim.stations s   USING (station_id)
     JOIN dim.parameters p USING (parameter_code)
-    LEFT JOIN dim.instruments i ON i.instrument_id = m.instrument_id
+    LEFT JOIN inventario.instruments i ON i.instrument_id = m.instrument_id
     LEFT JOIN dim.models     mo ON mo.model_id     = i.model_id
     WHERE s.station_code = $1
       AND m.ts_minute >= $2 AND m.ts_minute < $3::timestamptz + INTERVAL '1 hour'
