@@ -247,7 +247,7 @@ function Fuentes({ fuentes }: { fuentes: Fuente[] }) {
 }
 
 /**
- * El botón "Cómo se calcula" y su modal: un resumen del índice que está en
+ * El botón "Info" ("Cómo se calcula el índice") y su modal: un resumen del índice que está en
  * pantalla, la tabla de cortes con la que data lo calcula, la conversión de
  * ppb a µg/m³ del europeo y los documentos de los que sale todo.
  */
@@ -259,13 +259,17 @@ export function InfoIndice({ indice }: { indice: Indice }) {
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
+        {/* "Info" a la vista, para que la fila del título no se alargue; el
+            nombre completo, para el lector de pantalla y al pasar el mouse. */}
         <Button
           type="button"
           variant="outline"
+          aria-label="Cómo se calcula el índice"
+          title="Cómo se calcula el índice"
           className="h-auto self-stretch border-primary/30 bg-white text-primary shadow-sm"
         >
           <Info aria-hidden className="size-4" />
-          Cómo se calcula
+          Info
         </Button>
       </DialogTrigger>
       {/* El ancho lo da la tabla de cortes (w-fit; el texto no empuja, ver
