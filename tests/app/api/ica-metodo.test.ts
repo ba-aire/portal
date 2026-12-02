@@ -37,6 +37,7 @@ describe("GET /api/ica/metodo", () => {
       categorias: [],
       columnas: [],
       conversion: [],
+      estaciones: [],
     });
   });
 

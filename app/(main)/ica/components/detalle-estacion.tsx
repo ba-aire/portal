@@ -11,6 +11,7 @@ import {
   formatoConcentracion,
   franjaHoraria,
 } from "@/lib/ica/presentacion";
+import { CalendarioEstacion } from "./calendario-estacion";
 import { Etiqueta } from "./etiqueta";
 
 const CELDA = "px-1.5 py-1 text-right tabular-nums whitespace-nowrap";
@@ -141,9 +142,17 @@ export function DetalleEstacion({
   const europeo = indice === "EEA";
 
   return (
-    // En un teléfono el mapa mide 360 px de alto y el detalle no entra entero:
-    // se desliza adentro del popup en vez de quedar cortado por el borde.
-    <div className="flex flex-col gap-2 text-sm text-gray-900 max-sm:max-h-72 max-sm:overflow-y-auto">
+    // Una columna, con el calendario al final. Si no entra en el alto libre del
+    // mapa (una notebook baja, un teléfono, donde el mapa mide 360 px) se
+    // desliza adentro del popup en vez de quedar cortado por el borde.
+    <div
+      // El alto máximo lo fija el mapa (--alto-detalle, en map.tsx): el lugar
+      // libre entre las tarjetas de arriba y el borde de abajo. Hasta que lo
+      // mide, un tope razonable.
+      data-detalle-estacion
+      className="flex w-[min(19rem,calc(100vw-5rem))] flex-col gap-2 overflow-y-auto text-sm text-gray-900"
+      style={{ maxHeight: "var(--alto-detalle, 18rem)" }}
+    >
       {/* pr-7: el nombre no se mete debajo del botón de cerrar. */}
       <div className="flex flex-col pr-7">
         <span className="text-base font-bold text-primary">
@@ -171,25 +180,14 @@ export function DetalleEstacion({
             europeo={europeo}
             colorDe={colorDe}
           />
-
-          {/* Una estación que mide menos contaminantes da un índice "mejor"
-              solo por eso. data lo marca y acá se dice. */}
-          {estacion.indice_completo === false && (
-            <span className="text-xs text-amber-800">
-              Índice incompleto: faltan contaminantes para este tipo de
-              estación.
-            </span>
-          )}
         </>
       )}
 
-      {/* La descripción oficial del sitio (planilla de estaciones del GCBA),
-          no una clasificación nuestra. */}
-      {estacion.station_description && (
-        <span className="border-t pt-2 text-xs leading-snug text-gray-600">
-          {estacion.station_description}
-        </span>
-      )}
+      {/* Al final: el índice DIARIO de las últimas semanas, que no depende de
+          la hora elegida en el selector. */}
+      <div className="border-t pt-2">
+        <CalendarioEstacion indice={indice} estacion={estacion.station_code} />
+      </div>
     </div>
   );
 }

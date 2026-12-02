@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import useFetchIcaMetodo from "@/hooks/useFetchIcaMetodo";
 import {
+  CONTAMINANTES,
   CONVERSION,
   type Formula,
   type Fuente,
@@ -212,6 +213,49 @@ function TablaConversion({ metodo }: { metodo: IcaMetodo }) {
   );
 }
 
+/** Cada tipo de estación, cuáles son y qué necesita para un índice completo. */
+function TablaTipos({ metodo }: { metodo: IcaMetodo }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className={TABLA}>
+        <thead>
+          <tr className={FILA_ENCABEZADO}>
+            <th scope="col" className={`${TH} text-left`}>
+              Tipo de estación
+            </th>
+            <th scope="col" className={`${TH} text-left`}>
+              Estaciones
+            </th>
+            <th scope="col" className={`${TH} text-left`}>
+              Para un índice completo
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {CONTAMINANTES.tipos.map((t) => {
+            const estaciones = metodo.estaciones
+              .filter((e) => e.station_type && t.tipos.includes(e.station_type))
+              .map((e) => e.station_name);
+            return (
+              <tr key={t.nombre} className={FILA}>
+                <th scope="row" className={`${TH} text-left`}>
+                  {t.nombre}
+                </th>
+                <td className={`${TD} text-left`}>
+                  {estaciones.length > 0 ? estaciones.join(", ") : "—"}
+                </td>
+                <td className={`${TD} text-left`}>
+                  <ConSubindices texto={t.minimo} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Fuentes({ fuentes }: { fuentes: Fuente[] }) {
   return (
     <ul className={`${SIN_ANCHO} flex flex-col gap-3`}>
@@ -298,6 +342,21 @@ export function InfoIndice({ indice }: { indice: Indice }) {
                 {p.formula && <BloqueFormula formula={p.formula} />}
               </div>
             ))}
+          </Seccion>
+
+          <Seccion titulo={CONTAMINANTES.titulo}>
+            <p className={SIN_ANCHO}>
+              <ConSubindices texto={CONTAMINANTES.incluye[indice]} />
+            </p>
+            <p className={SIN_ANCHO}>{CONTAMINANTES.regla}</p>
+            {data && <TablaTipos metodo={data} />}
+            <ul
+              className={`${SIN_ANCHO} list-disc pl-5 text-xs leading-snug text-gray-600`}
+            >
+              {CONTAMINANTES.notas.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
           </Seccion>
 
           <Seccion titulo="Categorías y cortes">

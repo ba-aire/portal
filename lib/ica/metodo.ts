@@ -40,10 +40,43 @@ export type TextoMetodo = {
   fuentes: Fuente[];
 };
 
-// Lo mismo en los dos: data aplica a los dos índices la regla de mínimos de la
-// EEA, y la leyenda del mapa la muestra como borde punteado.
-const INCOMPLETO =
-  "Un índice incompleto (borde punteado en el mapa) es el de una estación a la que le faltan contaminantes para su tipo: una de tránsito necesita NO₂ y PM; una de fondo o industrial, NO₂, O₃ y PM. Se calcula igual, pero puede salir mejor de lo que es solo porque mide menos.";
+/**
+ * Qué contaminantes entran en cada índice y cuáles necesita cada tipo de
+ * estación para que el índice esté completo. La regla de mínimos es la de la
+ * EEA (informe ETC HE 2024/17, cap. 2), y data la aplica a los dos índices. Los
+ * tipos de las estaciones salen de dim.stations.
+ */
+export const CONTAMINANTES: {
+  titulo: string;
+  incluye: Record<Indice, string>;
+  regla: string;
+  tipos: Array<{ tipos: string[]; nombre: string; minimo: string }>;
+  notas: string[];
+} = {
+  titulo: "Qué contaminantes entran",
+  incluye: {
+    EPA: "El AQI usa PM₂.₅, PM₁₀, O₃, CO, SO₂ y NO₂: los que mida cada estación.",
+    EEA: "El índice europeo usa PM₂.₅, PM₁₀, O₃, NO₂ y SO₂: los que mida cada estación. No incluye CO.",
+  },
+  regla:
+    "Una estación que mide menos contaminantes da un índice mejor solo por eso. Por eso cada tipo de estación tiene un mínimo: si le falta alguno, el índice se calcula igual con lo que hay, pero se marca como incompleto (borde punteado en el mapa y en el calendario).",
+  tipos: [
+    {
+      tipos: ["transito"],
+      nombre: "Tránsito",
+      minimo: "NO₂ y PM (PM₂.₅ o PM₁₀)",
+    },
+    {
+      tipos: ["fondo", "industrial"],
+      nombre: "Fondo e industrial",
+      minimo: "NO₂, O₃ y PM (PM₂.₅ o PM₁₀)",
+    },
+  ],
+  notas: [
+    "La regla es la del índice europeo (informe ETC HE 2024/17, cap. 2); el AQI de la EPA no define una, y se le aplica la misma.",
+    "El tipo de cada estación es una clasificación nuestra, con la taxonomía europea, a partir de lo que publica el GCBA de cada sitio: no es un dato oficial.",
+  ],
+};
 
 export const METODO: Record<Indice, TextoMetodo> = {
   EPA: {
@@ -103,9 +136,8 @@ export const METODO: Record<Indice, TextoMetodo> = {
       },
       {
         texto:
-          "Es el AQI de la hora, para seguir el día. El oficial de la EPA es diario y se publica con el día cerrado.",
+          "Hay dos AQI. El del mapa es el de cada hora, el que se describe arriba, para seguir el día. El calendario de cada estación usa el AQI diario oficial de la EPA, que se calcula con el día entero: PM₂.₅ y PM₁₀ con su promedio del día, O₃ y CO con la peor media móvil de 8 horas, y NO₂ y SO₂ con su peor hora. Ese cierra a las 08:00 del día siguiente, cuando terminan las ventanas de 8 horas del ozono.",
       },
-      { texto: INCOMPLETO },
     ],
     notasTabla: [
       "Los cortes son los de la Tabla 6 del documento técnico de la EPA, como los imprime: O₃ y CO en ppm, SO₂ y NO₂ en ppb, material particulado en µg/m³. 1 ppm son 1000 ppb: 0,070 ppm de O₃ son los 70 ppb que se ven en el mapa.",
@@ -159,7 +191,10 @@ export const METODO: Record<Indice, TextoMetodo> = {
         texto:
           "Las bandas son las de la revisión de 2024 y siguen las guías de la OMS de 2021: Buena y Aceptable son sus niveles guía de largo y de corto plazo, y las siguientes se fijaron con el mismo aumento de riesgo para la salud que las metas intermedias de PM₂.₅. Por eso es mucho más estricto que el AQI de la EPA.",
       },
-      { texto: INCOMPLETO },
+      {
+        texto:
+          "Hay dos índices. El del mapa es el de la hora. El calendario de cada estación pinta cada día con su peor hora, que es como la EEA clasifica los días en su historial. El día cierra a la 01:00 del siguiente.",
+      },
       {
         texto:
           "No sirve para verificar el cumplimiento de normas: la propia EEA lo aclara.",

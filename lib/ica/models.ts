@@ -101,6 +101,34 @@ export type IcaRespuesta = {
   categorias: IcaCategoria[];
 };
 
+// --- Calendario de una estación (índice diario) --------------------------------
+
+/** Un día del índice diario de una estación (gold.v_ica_diario). */
+export type IcaDia = {
+  /** Día local, "AAAA-MM-DD". */
+  dia: string;
+  categoria: number;
+  categoria_nombre: string | null;
+  color_hex: string | null;
+  /** El AQI diario. null en el índice europeo. */
+  valor: number | null;
+  contaminante_principal: string | null;
+  /** Nombre para mostrar del contaminante principal (dim.parameters). */
+  contaminante_nombre: string | null;
+  indice_completo: boolean | null;
+};
+
+export type IcaDiario = {
+  indice: Indice;
+  estacion: string;
+  /** Primer día del calendario: el lunes de cuatro semanas antes de esta. */
+  desde: string;
+  /** Hoy, en hora local ("AAAA-MM-DD"): el último día del calendario. */
+  hoy: string;
+  /** Los días cerrados que tienen índice, en orden. */
+  dias: IcaDia[];
+};
+
 // --- Cómo se calcula (el modal de información) --------------------------------
 
 /**
@@ -139,10 +167,20 @@ export type IcaConversion = {
   factor: number;
 };
 
+/** Una estación de la red con su tipo (clasificación de data, dim.stations). */
+export type IcaEstacionTipo = {
+  station_code: string;
+  station_name: string;
+  /** "transito", "industrial" o "fondo". null = sin clasificar. */
+  station_type: string | null;
+};
+
 export type IcaMetodo = {
   indice: Indice;
   categorias: IcaCategoria[];
   columnas: IcaColumnaBandas[];
   /** Solo en el índice europeo. */
   conversion: IcaConversion[];
+  /** Las estaciones por tipo: qué contaminantes necesita un índice completo. */
+  estaciones: IcaEstacionTipo[];
 };
