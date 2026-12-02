@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   formatoValor,
   partir,
-  puntoCardinal,
   trazo,
 } from "@/app/(main)/estaciones/components/consola/graficos";
 import {
@@ -124,12 +123,5 @@ describe("formato y rótulos", () => {
     expect(partir("NOₓ")).toEqual({ base: "NO", sub: "x" });
     expect(partir("O₃")).toEqual({ base: "O", sub: "3" });
     expect(partir("CO")).toEqual({ base: "CO", sub: "" });
-  });
-
-  it("punto cardinal", () => {
-    expect(puntoCardinal(0)).toBe("N");
-    expect(puntoCardinal(77)).toBe("ENE");
-    expect(puntoCardinal(359)).toBe("N");
-    expect(puntoCardinal(225)).toBe("SO");
   });
 });

@@ -107,31 +107,6 @@ export function trazo(
   return { linea, area, min, max };
 }
 
-const PUNTOS = [
-  "N",
-  "NNE",
-  "NE",
-  "ENE",
-  "E",
-  "ESE",
-  "SE",
-  "SSE",
-  "S",
-  "SSO",
-  "SO",
-  "OSO",
-  "O",
-  "ONO",
-  "NO",
-  "NNO",
-];
-
-/** 77° → "ENE". */
-export function puntoCardinal(grados: number): string {
-  const i = Math.round((((grados % 360) + 360) % 360) / 22.5) % 16;
-  return PUNTOS[i];
-}
-
 /** "HH:MM" en hora argentina. */
 export function horaMinuto(t: string | Date): string {
   return new Intl.DateTimeFormat("es-AR", {

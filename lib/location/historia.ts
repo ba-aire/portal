@@ -7,10 +7,9 @@
  *  - minutos: los últimos 60, desde bronze (el mismo crudo que el valor en
  *    vivo, sin esperar a que corra silver). Un punto por minuto con el promedio
  *    de sus lecturas y el PEOR status del minuto, como el agregador del colector.
- *  - horas: las últimas 24 completas, desde silver.hourly_reading (`value_raw`):
- *    el BAM 1020 da un valor por hora (y silver ya le corrige el desfase de una
- *    hora, V13 en data), y la lluvia horaria es la suma de lo que subió el
- *    acumulador diario (V14). Recalcularlo acá desde bronze sería otra cuenta.
+ *  - horas: las últimas 24 completas, desde silver.hourly_reading (`value_raw`),
+ *    solo para el BAM 1020, que da un valor por hora (silver ya le corrige el
+ *    desfase de una hora, V13 en data).
  */
 
 /** Estado de una marca de la barra: ok y alarma se distinguen por color, la
@@ -20,7 +19,7 @@ export type EstadoMinuto = "ok" | "alarma" | "calibracion" | "nada";
 export interface PuntoMinuto {
   /** Inicio del minuto, ISO. */
   t: string;
-  /** Promedio del minuto por campo de bronze (no, no2, nox, vv...). */
+  /** Promedio del minuto por campo de bronze (co, no, no2, nox...). */
   valores: Record<string, number | null>;
   estado: EstadoMinuto;
 }

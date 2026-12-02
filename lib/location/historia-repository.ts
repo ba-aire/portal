@@ -24,12 +24,10 @@ const CAMPOS_MINUTO = {
   so2: ["so2"],
   pm10: ["pm10"],
   pm25: ["pm25"],
-  // De la meteorológica solo la velocidad del viento va por minuto.
-  meteo: ["vv"],
 } as const;
 
-/** Lo que se lee por hora de silver: el BAM y las variables lentas del Davis. */
-const PARAMETROS_HORA = ["pm10", "temp", "pa", "lluvia", "rs"];
+/** Lo que se lee por hora de silver: el PM10 del BAM, que da un valor por hora. */
+const PARAMETROS_HORA = ["pm10"];
 
 const CASO_PRIORIDAD = `CASE status ${Object.entries(PRIORIDAD_STATUS)
   .map(([s, p]) => `WHEN '${s}' THEN ${p}`)

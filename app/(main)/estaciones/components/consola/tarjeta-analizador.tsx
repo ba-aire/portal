@@ -113,18 +113,25 @@ export function TarjetaConsola({
     >
       {/* Sin modelo ni serie: el equipo se ve en la vista Frentes y en su
           ficha; la tarjeta es para leer el valor y el estado. */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <Pictograma familia={familia} />
-          {!registrado && (
+      {/* El nombre arriba y el estado abajo, al lado del pictograma: en una
+          tarjeta de 310 px no entran los dos en una línea. El nombre va en
+          gris claro: lo que resalta es el valor. */}
+      <div className="flex items-center gap-3">
+        <Pictograma familia={familia} />
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          {registrado ? (
+            <span className="max-w-full truncate text-sm text-[var(--cs-nombre)]">
+              {nombre}
+            </span>
+          ) : (
             <span className="cs-mono text-xs text-[var(--cs-txt-calibracion)]">
-              Sin registrar en el inventario
+              Sin registrar
             </span>
           )}
+          <span className="cs-estado cs-mono" data-estado={t.estado}>
+            {estadoTexto}
+          </span>
         </div>
-        <span className="cs-estado cs-mono" data-estado={t.estado}>
-          {estadoTexto}
-        </span>
       </div>
 
       <div className="flex h-16 items-center" aria-hidden="true">

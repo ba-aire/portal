@@ -9,9 +9,9 @@ import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import { formatoValor, horaMinuto } from "./consola/graficos";
-import { Meteorologia } from "./consola/meteorologia";
 import { TarjetaConsola } from "./consola/tarjeta-analizador";
 import { TarjetaFrente } from "./frentes/frente-analizador";
+import { ContaminantesOriginales, MeteorologicaOriginal } from "./original";
 import CardCabina from "./ui/card-cabina";
 import "./consola/consola.css";
 
@@ -24,16 +24,16 @@ const fuenteMono = IBM_Plex_Mono({
 
 /** Las tres vistas de los analizadores (BAIRE-93, dirección "B · Consola"). */
 const VISTAS = [
-  { valor: "detallada", nombre: "Detallada" },
   { valor: "compacta", nombre: "Compacta" },
+  { valor: "detallada", nombre: "Detallada" },
   { valor: "frentes", nombre: "Frentes" },
 ] as const;
 type Vista = (typeof VISTAS)[number]["valor"];
 const CLAVE_VISTA = "estaciones.vista";
 
-/** La vista elegida se recuerda en el navegador; sin almacenamiento, detallada. */
+/** La vista elegida se recuerda en el navegador; sin almacenamiento, compacta. */
 function useVista(): [Vista, (v: Vista) => void] {
-  const [vista, setVista] = useState<Vista>("detallada");
+  const [vista, setVista] = useState<Vista>("compacta");
   useEffect(() => {
     try {
       const v = localStorage.getItem(CLAVE_VISTA);
@@ -128,21 +128,25 @@ export default function DataGrid({
           </span>
         </div>
 
-        {vista === "frentes" ? (
+        {vista === "compacta" && <ContaminantesOriginales data={data} />}
+        {vista === "frentes" && (
           <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
             {tarjetas.map((t) => (
               <TarjetaFrente key={t.measurement} t={t} soloFrente />
             ))}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        )}
+        {vista === "detallada" && (
+          // Tarjetas de 310 px como máximo: más anchas, la curva se estira y
+          // el valor queda perdido en el medio.
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),310px))] gap-4">
             {tarjetas.map((t) => {
               const ts = data.timestamps[t.measurement];
               return (
                 <TarjetaConsola
                   key={t.measurement}
                   t={t}
-                  vista={vista}
+                  vista="detallada"
                   minutos={historia?.minutos[t.measurement]}
                   horas={historia?.horas.pm10}
                   ultima={ts ? new Date(ts) : null}
@@ -154,17 +158,7 @@ export default function DataGrid({
         )}
       </section>
 
-      <section className="flex flex-col gap-3.5" aria-labelledby="titulo-meteo">
-        <div className="border-b border-[#d6dfe3] pb-3">
-          <h2
-            id="titulo-meteo"
-            className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#13394f]"
-          >
-            Meteorología
-          </h2>
-        </div>
-        <Meteorologia data={data} historia={historia} />
-      </section>
+      <MeteorologicaOriginal data={data} />
     </div>
   );
 }

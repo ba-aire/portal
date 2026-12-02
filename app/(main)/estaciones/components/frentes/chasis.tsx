@@ -83,8 +83,8 @@ function Svg({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ---- Orejas de rack (Thermo y genérico) -------------------------------------
-function Orejas({ manijas }: { manijas: boolean }) {
+// ---- Orejas de rack (genérico) -------------------------------------
+function Orejas() {
   return [0, 454].map((x) => (
     <g key={x}>
       <rect
@@ -105,21 +105,6 @@ function Orejas({ manijas }: { manijas: boolean }) {
           />
         </g>
       ))}
-      {manijas && (
-        <>
-          <rect
-            x={x + 6}
-            y="46"
-            width="14"
-            height="108"
-            rx="7"
-            fill="#c9cdd1"
-            stroke="#8f959b"
-            filter={TECLA}
-          />
-          <rect x={x + 9} y="52" width="4" height="96" rx="2" fill="#eef0f2" />
-        </>
-      )}
     </g>
   ));
 }
@@ -128,12 +113,14 @@ function Orejas({ manijas }: { manijas: boolean }) {
 export function ChasisThermo({ m }: { m: Thermo }) {
   return (
     <Svg>
-      <Orejas manijas />
+      {/* Sin orejas de rack ni manijas: el frente ocupa todo el ancho, como
+          los demás equipos (con las orejas el Thermo se veía más chico). */}
       <rect
-        x="26"
-        y="4"
-        width="428"
-        height="192"
+        x="1"
+        y="2"
+        width="478"
+        height="196"
+        rx="3"
         fill="#e8eaec"
         stroke="#c4c8cc"
       />
@@ -898,7 +885,7 @@ export function ChasisGenerico({
 }) {
   return (
     <Svg>
-      <Orejas manijas={false} />
+      <Orejas />
       <rect
         x="26"
         y="4"

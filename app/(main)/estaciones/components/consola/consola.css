@@ -10,6 +10,9 @@
   --cs-valor: #ffffff;
   --cs-suave: #bccdd5;
   --cs-codigo: #d5e2e8;
+  /* Nombre del equipo: un paso por debajo de --cs-suave, 4,8:1 en la punta
+     clara del gradiente. */
+  --cs-nombre: #a2b6bf;
   --cs-picto: #86d8cc;
   --cs-picto-borde: rgba(255, 255, 255, 0.22);
   --cs-curva: #5fd4c3;
