@@ -36,12 +36,21 @@
     hsl(var(--primary)),
     hsl(var(--primary) / 0.9)
   );
+  /* La sombra de las tarjetas de la cabina (CardCabina: shadow-sm
+     shadow-black/20, hover:shadow-md, transition-all). */
   box-shadow:
-    0 1px 3px 0 rgb(0 0 0 / 0.3),
-    0 1px 2px -1px rgb(0 0 0 / 0.3);
+    0 1px 3px 0 rgb(0 0 0 / 0.2),
+    0 1px 2px -1px rgb(0 0 0 / 0.2);
+  cursor: pointer;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--cs-fuerte);
   padding: 18px;
   gap: 16px;
+}
+.cs-tarjeta:hover {
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.2),
+    0 2px 4px -2px rgb(0 0 0 / 0.2);
 }
 .cs-tarjeta[data-vista="compacta"] {
   padding: 14px 16px;

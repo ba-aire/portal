@@ -6,15 +6,6 @@ import { Pictograma } from "./pictograma";
 
 export type VistaTarjeta = "detallada" | "compacta";
 
-const NOMBRE_MEASUREMENT: Record<string, string> = {
-  co: "CO",
-  nox: "NOₓ",
-  o3: "O₃",
-  so2: "SO₂",
-  pm10: "PM₁₀",
-  pm25: "PM₂.₅",
-};
-
 /** Campo de bronze que dibuja la curva: el NOx para el 42i, el único para el resto. */
 const CAMPO_CURVA: Record<string, string> = {
   co: "co",
@@ -84,9 +75,6 @@ export function TarjetaConsola({
     (t.instrumento
       ? `${t.instrumento.marca} ${t.instrumento.modelo}`
       : "No registrado");
-  const subtitulo = t.instrumento
-    ? `Nº ${t.instrumento.serie}`
-    : `${NOMBRE_MEASUREMENT[t.measurement]} · registrar en el inventario`;
   const estadoTexto =
     t.estado === "calibracion" ? t.modo : TEXTO_ESTADO[t.estado];
   const sinDatos = t.estado === "sindatos";
@@ -123,28 +111,20 @@ export function TarjetaConsola({
       data-registrado={registrado ? "si" : "no"}
       aria-label={descripcion}
     >
-      <div className="flex items-center gap-3">
-        <Pictograma familia={familia} />
-        <div className="flex flex-1 flex-col gap-px min-w-0">
-          <div className="flex items-center justify-between gap-2.5 min-w-0">
-            <span className="text-[17px] font-semibold truncate min-w-0">
-              {nombre}
+      {/* Sin modelo ni serie: el equipo se ve en la vista Frentes y en su
+          ficha; la tarjeta es para leer el valor y el estado. */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <Pictograma familia={familia} />
+          {!registrado && (
+            <span className="cs-mono text-xs text-[var(--cs-txt-calibracion)]">
+              Sin registrar en el inventario
             </span>
-            <span className="cs-estado cs-mono" data-estado={t.estado}>
-              {estadoTexto}
-            </span>
-          </div>
-          <span
-            className="cs-mono text-xs truncate"
-            style={{
-              color: registrado
-                ? "var(--cs-suave)"
-                : "var(--cs-txt-calibracion)",
-            }}
-          >
-            {subtitulo}
-          </span>
+          )}
         </div>
+        <span className="cs-estado cs-mono" data-estado={t.estado}>
+          {estadoTexto}
+        </span>
       </div>
 
       <div className="flex h-16 items-center" aria-hidden="true">
