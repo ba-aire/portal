@@ -8,7 +8,8 @@ import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { formatoValor, horaMinuto } from "./consola/graficos";
+import { Actualizacion } from "./consola/actualizacion";
+import { formatoValor } from "./consola/graficos";
 import { TarjetaConsola } from "./consola/tarjeta-analizador";
 import { TarjetaFrente } from "./frentes/frente-analizador";
 import { ContaminantesOriginales, MeteorologicaOriginal } from "./original";
@@ -119,15 +120,7 @@ export default function DataGrid({
               </select>
             </label>
           </div>
-          <span className="cs-mono inline-flex items-center gap-2 text-xs tracking-[0.04em] text-[#4c5d68]">
-            <span
-              className="size-[7px] rounded-[2px] bg-[#2f9e78]"
-              aria-hidden="true"
-            />
-            EN VIVO ·{" "}
-            {data.latest_time ? horaMinuto(data.latest_time) : "--:--"} · cada 5
-            s
-          </span>
+          <Actualizacion recibido={data} ultima={data.latest_time ?? null} />
         </div>
 
         {vista === "compacta" && <ContaminantesOriginales data={data} />}
