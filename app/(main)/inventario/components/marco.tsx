@@ -1,0 +1,114 @@
+"use client";
+
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { PageHeader } from "@/components/page-header";
+import { inventario } from "@/components/sidebar/items";
+import SonnerToaster from "@/components/sonner-toaster";
+import { Button } from "@/components/ui/button";
+import type { CatalogoInventario } from "@/lib/inventario/models";
+import { cn } from "@/lib/utils";
+import NuevoInstrumento from "./nuevo-instrumento";
+
+/**
+ * Lo común a todas las pantallas del inventario: el título, las pestañas de
+ * las vistas (las mismas que el menú lateral, a mano cuando el menú está
+ * plegado o en el celular), el alta como acción secundaria y el error.
+ */
+export default function MarcoInventario({
+  titulo,
+  descripcion,
+  catalogo,
+  puedeEditar,
+  cargando,
+  error,
+  onRecargar,
+  children,
+}: {
+  titulo: string;
+  descripcion: ReactNode;
+  catalogo: CatalogoInventario | null;
+  puedeEditar: boolean;
+  cargando: boolean;
+  error: string | null;
+  onRecargar: () => void;
+  children: ReactNode;
+}) {
+  const ruta = usePathname();
+  const router = useRouter();
+  const activa = (url: string, subrutas?: boolean) =>
+    ruta === url || (subrutas === true && ruta.startsWith(`${url}/`));
+
+  return (
+    <div className="space-y-5 p-4 md:p-6">
+      <SonnerToaster />
+      <PageHeader
+        title={titulo}
+        description={descripcion}
+        acciones={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onRecargar}
+              disabled={cargando}
+              title="Volver a leer el inventario"
+            >
+              {cargando ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              <span className="sr-only sm:not-sr-only">Actualizar</span>
+            </Button>
+            {puedeEditar && catalogo && (
+              <NuevoInstrumento
+                catalogo={catalogo}
+                onRegistrado={(id) => router.push(`/inventario/equipos/${id}`)}
+              />
+            )}
+          </div>
+        }
+      />
+
+      <nav aria-label="Vistas del inventario" className="border-b">
+        <ul className="-mb-px flex flex-wrap gap-1">
+          {inventario.map((v) => (
+            <li key={v.url}>
+              <Link
+                href={v.url}
+                aria-current={activa(v.url, v.subrutas) ? "page" : undefined}
+                className={cn(
+                  "inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                  activa(v.url, v.subrutas)
+                    ? "border-secondary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-primary",
+                )}
+              >
+                <v.icon className="h-4 w-4" />
+                {v.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {!catalogo && (
+        <p className="flex items-center gap-2 text-sm text-red-600">
+          <AlertCircle className="h-4 w-4" />
+          No se pudo leer el catálogo de estaciones y modelos.
+        </p>
+      )}
+      {error && (
+        <p className="flex items-center gap-2 text-sm text-red-600">
+          <AlertCircle className="h-4 w-4" />
+          {error}
+        </p>
+      )}
+
+      {children}
+    </div>
+  );
+}

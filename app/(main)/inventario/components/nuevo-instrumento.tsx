@@ -4,7 +4,6 @@ import { Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -29,7 +28,7 @@ import {
   ahoraBuenosAires,
   buenosAiresAIso,
 } from "@/lib/inventario/presentacion";
-import { CampoInstante, CampoMotivo, CamposLugar } from "./campos";
+import { CampoInstante, CampoMotivo } from "./campos";
 
 // marca y modelo viajan juntos en el valor del select: "THERMO|42i".
 const SEP = "|";
@@ -42,25 +41,23 @@ function numero(s: string): number | null {
 }
 
 /**
- * Da de alta un instrumento: marca y modelo de dim.models, número de serie y su
- * configuración. Por defecto también lo instala, en el mismo instante y en la
- * misma transacción: es el caso de siempre (llega a la cabina y se enchufa).
+ * Da de alta un equipo: marca y modelo de dim.models, número de serie y su
+ * configuración. No lo instala: un equipo nuevo entra una vez por año y se
+ * instala después, como cualquier otro movimiento.
  */
 export default function NuevoInstrumento({
   catalogo,
   onRegistrado,
 }: {
   catalogo: CatalogoInventario;
-  onRegistrado: () => void;
+  /** Con el id del equipo nuevo: la pantalla lleva a su ficha. */
+  onRegistrado: (instrument_id: number) => void;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [modelo, setModelo] = useState("");
   const [serie, setSerie] = useState("");
   const [cadencia, setCadencia] = useState("");
   const [rango, setRango] = useState("");
-  const [instalar, setInstalar] = useState(true);
-  const [estacion, setEstacion] = useState("");
-  const [measurement, setMeasurement] = useState("");
   const [instante, setInstante] = useState("");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -71,9 +68,6 @@ export default function NuevoInstrumento({
       setSerie("");
       setCadencia("");
       setRango("");
-      setInstalar(true);
-      setEstacion("");
-      setMeasurement("");
       setInstante(ahoraBuenosAires());
       setMotivo("");
     }
@@ -86,9 +80,7 @@ export default function NuevoInstrumento({
     modelo !== "" &&
     serie.trim() !== "" &&
     iso !== null &&
-    motivo.trim().length >= MOTIVO_MIN &&
-    (!instalar ||
-      (cadenciaSeg !== null && estacion !== "" && measurement !== ""));
+    motivo.trim().length >= MOTIVO_MIN;
 
   const registrar = async () => {
     const [marca, nombreModelo] = modelo.split(SEP);
@@ -105,20 +97,15 @@ export default function NuevoInstrumento({
           rango_operativo: numero(rango),
           instante: iso,
           motivo,
-          instalar_en: instalar
-            ? { station_code: estacion, measurement }
-            : null,
         }),
       });
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok) throw new Error(cuerpo?.error ?? "Error al dar de alta");
       toast.success(
-        instalar
-          ? "Instrumento dado de alta e instalado"
-          : "Instrumento dado de alta",
+        "Equipo dado de alta. Para que mida, falta instalarlo en una cabina.",
       );
       setAbierto(false);
-      onRegistrado();
+      onRegistrado(cuerpo.instrument_id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error inesperado");
     } finally {
@@ -129,18 +116,19 @@ export default function NuevoInstrumento({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button>
+        <Button variant="outline">
           <Plus className="h-4 w-4" />
-          Nuevo instrumento
+          Dar de alta
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Nuevo instrumento</DialogTitle>
+          <DialogTitle>Alta de un equipo</DialogTitle>
           <DialogDescription>
-            Un aparato que entra a la red. Si el modelo no está en la lista, hay
-            que agregarlo al catálogo de modelos antes (lo administra el área de
-            datos).
+            Un equipo que entra a la red: queda en el inventario sin instalar, y
+            se instala después desde la vista por ubicación. Si el modelo no
+            está en la lista, hay que agregarlo antes al catálogo de modelos (lo
+            administra el área de datos).
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -182,9 +170,7 @@ export default function NuevoInstrumento({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="alta-rango">
-              Rango operativo (unidad del parámetro)
-            </Label>
+            <Label htmlFor="alta-rango">Rango operativo</Label>
             <Input
               id="alta-rango"
               type="number"
@@ -196,29 +182,9 @@ export default function NuevoInstrumento({
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">
             La cadencia es cada cuántos segundos emite una lectura. Sin ella el
-            instrumento se puede dar de alta pero no instalar: todo lo que
-            midiera quedaría inválido.
+            equipo se puede dar de alta pero no instalar: todo lo que midiera
+            quedaría inválido. El rango va en la unidad del parámetro.
           </p>
-          <div className="flex items-center gap-2 sm:col-span-2">
-            <Checkbox
-              id="alta-instalar"
-              checked={instalar}
-              onCheckedChange={(v) => setInstalar(v === true)}
-            />
-            <Label htmlFor="alta-instalar">
-              Instalarlo ya, en el mismo instante
-            </Label>
-          </div>
-          {instalar && (
-            <CamposLugar
-              catalogo={catalogo}
-              estacion={estacion}
-              measurement={measurement}
-              onEstacion={setEstacion}
-              onMeasurement={setMeasurement}
-              prefijo="alta"
-            />
-          )}
           <CampoInstante
             id="alta-instante"
             valor={instante}
@@ -228,7 +194,7 @@ export default function NuevoInstrumento({
             id="alta-motivo"
             valor={motivo}
             onCambio={setMotivo}
-            ayuda="De dónde viene el aparato, quién lo instaló (al menos 10 caracteres)"
+            ayuda="De dónde viene el equipo: compra, préstamo, devolución de service (al menos 10 caracteres)"
           />
         </div>
         <DialogFooter>

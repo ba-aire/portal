@@ -3,9 +3,11 @@ import {
   Download,
   FileChartLine,
   HardDrive,
+  History,
   MapPinned,
   SquareCheck,
   Upload,
+  Warehouse,
   Wind,
 } from "lucide-react";
 import { CODIGOS_ESTACION, ESTACIONES, urlEstacion } from "@/lib/estaciones";
@@ -74,12 +76,26 @@ export const cargas = [
   },
 ];
 
-// El inventario de instrumentos (data V22): qué aparato estuvo en cada cabina.
-// Lo ven todos; dar de alta, mover y anular, un EDITOR o un ADMIN.
+// El inventario (data V22, ADR 0018 y 0019 de infra): dónde está cada equipo,
+// qué hay en cada cabina y la bitácora de movimientos. Lo ven todos; dar de
+// alta, mover y anular, un EDITOR o un ADMIN. Cilindros y repuestos se suman
+// acá como vistas nuevas; Mantenimiento es otro módulo del menú.
 export const inventario = [
   {
-    title: "Inventario",
+    title: "Por ubicación",
     url: "/inventario",
+    icon: Warehouse,
+  },
+  {
+    title: "Equipos",
+    url: "/inventario/equipos",
     icon: HardDrive,
+    // La ficha de cada equipo (/inventario/equipos/12) marca este ítem.
+    subrutas: true,
+  },
+  {
+    title: "Movimientos",
+    url: "/inventario/movimientos",
+    icon: History,
   },
 ];

@@ -11,29 +11,20 @@ const ALTA = {
 };
 
 describe("AltaSchema", () => {
-  it("acepta un alta con y sin lugar", () => {
+  it("acepta un alta, con o sin cadencia", () => {
     expect(AltaSchema.safeParse(ALTA).success).toBe(true);
-    expect(
-      AltaSchema.safeParse({
-        ...ALTA,
-        instalar_en: { station_code: "cifa", measurement: "nox" },
-      }).success,
-    ).toBe(true);
-  });
-
-  it("sin cadencia se da de alta, pero no se instala", () => {
     expect(AltaSchema.safeParse({ ...ALTA, cadencia_seg: null }).success).toBe(
       true,
     );
+  });
+
+  it("el alta no instala: un lugar en el pedido se ignora", () => {
     const r = AltaSchema.safeParse({
       ...ALTA,
-      cadencia_seg: null,
       instalar_en: { station_code: "cifa", measurement: "nox" },
     });
-    expect(r.success).toBe(false);
-    expect(r.error?.issues[0].message).toBe(
-      "Para instalarlo hace falta la cadencia",
-    );
+    expect(r.success).toBe(true);
+    expect(r.data).not.toHaveProperty("instalar_en");
   });
 
   it("el instante lleva zona y va al minuto", () => {

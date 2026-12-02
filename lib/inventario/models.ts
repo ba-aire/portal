@@ -44,36 +44,31 @@ const Lugar = z.object({ station_code: codigo, measurement: codigo });
 
 // ---- Alta ----------------------------------------------------------------------
 // Un aparato nuevo: marca y modelo de dim.models, número de serie, y su
-// configuración (cadencia, rango). Opcionalmente se instala en el mismo pedido
-// y en el mismo instante, en la misma transacción: es el caso de siempre.
+// configuración (cadencia, rango). Solo eso: instalarlo es un movimiento aparte.
+// Un equipo nuevo entra a la red una vez por año, y entre que llega y que se
+// instala suele pasar por el depósito o el laboratorio.
 
-export const AltaSchema = z
-  .object({
-    marca: z.string().trim().min(1, "Falta la marca"),
-    modelo: z.string().trim().min(1, "Falta el modelo"),
-    serie: z
-      .string()
-      .trim()
-      .min(1, "Falta el número de serie")
-      .max(100, "El número de serie no puede pasar de 100 caracteres"),
-    // Segundos entre lecturas. Sin cadencia el aparato se puede dar de alta,
-    // pero no instalar: silver invalidaría todo lo que mida.
-    cadencia_seg: z
-      .number()
-      .positive("La cadencia tiene que ser positiva")
-      .nullish(),
-    rango_operativo: z
-      .number()
-      .positive("El rango tiene que ser positivo")
-      .nullish(),
-    instante,
-    motivo,
-    instalar_en: Lugar.nullish(),
-  })
-  .refine((v) => !v.instalar_en || v.cadencia_seg != null, {
-    message: "Para instalarlo hace falta la cadencia",
-    path: ["cadencia_seg"],
-  });
+export const AltaSchema = z.object({
+  marca: z.string().trim().min(1, "Falta la marca"),
+  modelo: z.string().trim().min(1, "Falta el modelo"),
+  serie: z
+    .string()
+    .trim()
+    .min(1, "Falta el número de serie")
+    .max(100, "El número de serie no puede pasar de 100 caracteres"),
+  // Segundos entre lecturas. Sin cadencia el aparato se puede dar de alta,
+  // pero no instalar: silver invalidaría todo lo que mida.
+  cadencia_seg: z
+    .number()
+    .positive("La cadencia tiene que ser positiva")
+    .nullish(),
+  rango_operativo: z
+    .number()
+    .positive("El rango tiene que ser positivo")
+    .nullish(),
+  instante,
+  motivo,
+});
 export type AltaPedido = z.infer<typeof AltaSchema>;
 
 // ---- Movimiento de un aparato que ya existe -----------------------------------

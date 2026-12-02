@@ -180,7 +180,7 @@ describe("escritura", () => {
     );
   });
 
-  it("el alta sin lugar llama solo a alta_instrumento", async () => {
+  it("el alta llama solo a alta_instrumento: no instala", async () => {
     const id = await darDeAlta(
       {
         marca: "THERMO",
@@ -190,7 +190,6 @@ describe("escritura", () => {
         rango_operativo: null,
         instante: INSTANTE,
         motivo: "Llega de fábrica",
-        instalar_en: null,
       },
       "a@x",
     );
@@ -204,31 +203,6 @@ describe("escritura", () => {
       "X1",
       5,
       null,
-      INSTANTE,
-      "Llega de fábrica",
-      "a@x",
-    ]);
-  });
-
-  it("el alta con lugar instala el aparato nuevo, en la misma transacción y el mismo instante", async () => {
-    await darDeAlta(
-      {
-        marca: "THERMO",
-        modelo: "42i",
-        serie: "X1",
-        cadencia_seg: 5,
-        instante: INSTANTE,
-        motivo: "Llega de fábrica",
-        instalar_en: { station_code: "cifa", measurement: "nox" },
-      },
-      "a@x",
-    );
-    expect(transaccionDeEscritura).toHaveBeenCalledOnce();
-    expect(sqls()[2]).toContain("inventario.instalar(");
-    expect(consulta.mock.calls[2][1]).toEqual([
-      17,
-      "cifa",
-      "nox",
       INSTANTE,
       "Llega de fábrica",
       "a@x",
@@ -284,7 +258,6 @@ describe("escritura", () => {
         cadencia_seg: 5,
         instante: INSTANTE,
         motivo: "Llega de fábrica",
-        instalar_en: { station_code: "cifa", measurement: "nox" },
       },
       "a@x",
     );

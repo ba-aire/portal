@@ -14,4 +14,9 @@ describe("etiquetaSegmento", () => {
     expect(etiquetaSegmento("estaciones")).toBe("Estaciones");
     expect(etiquetaSegmento("reporte-mensual")).toBe("Reporte Mensual");
   });
+
+  it("la ficha de un equipo del inventario dice qué equipo es", () => {
+    expect(etiquetaSegmento("12", "equipos")).toBe("Equipo 12");
+    expect(etiquetaSegmento("12", "otra")).toBe("12");
+  });
 });

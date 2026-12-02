@@ -162,11 +162,7 @@ function escribir<T>(fn: (consulta: Consulta) => Promise<T>): Promise<T> {
   });
 }
 
-/**
- * Da de alta un aparato y, si el pedido lo trae, lo instala en el mismo
- * instante. Las dos llamadas van en UNA transacción: si la instalación falla
- * (la cabina está ocupada), tampoco queda el alta.
- */
+/** Da de alta un aparato, sin instalarlo. Devuelve su instrument_id. */
 export async function darDeAlta(
   pedido: AltaPedido,
   usuario: string,
@@ -185,16 +181,6 @@ export async function darDeAlta(
         usuario,
       ],
     );
-    if (pedido.instalar_en) {
-      await consulta("SELECT inventario.instalar($1, $2, $3, $4, $5, $6)", [
-        fila.instrument_id,
-        pedido.instalar_en.station_code,
-        pedido.instalar_en.measurement,
-        pedido.instante,
-        pedido.motivo,
-        usuario,
-      ]);
-    }
     return fila.instrument_id;
   });
 }
