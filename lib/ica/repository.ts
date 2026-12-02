@@ -1,5 +1,5 @@
 import { queryAiredb } from "@/db/airedb";
-import type { IcaCategoria, Indice } from "./models";
+import type { IcaCategoria, IcaEstacionTipo, Indice } from "./models";
 
 // El índice de calidad del aire sale de las vistas gold.v_ica_* de airedb, que
 // declara ba-aire/data (V16, V17 y R__indice_v_ica.sql). Acá no se calcula nada:
@@ -240,6 +240,19 @@ const SQL_CONVERSION = `
   JOIN dim.parameters p ON p.parameter_code = c.parameter_code
   ORDER BY c.parameter_code`;
 
+// El tipo de cada estación es NUESTRA clasificación (taxonomía europea, ver
+// data/docs/indice-calidad-aire.md), no un dato oficial del GCBA: decide qué
+// contaminantes necesita un índice completo, y el modal lo dice así.
+const SQL_ESTACIONES_TIPO = `
+  SELECT station_code, station_name, station_type
+  FROM dim.stations
+  ORDER BY station_name`;
+
+/** Las estaciones de la red con su tipo. */
+export function fetchEstacionesTipo(): Promise<IcaEstacionTipo[]> {
+  return queryAiredb<IcaEstacionTipo>(SQL_ESTACIONES_TIPO);
+}
+
 /** Los tramos vigentes del AQI de la EPA (Tabla 6 del TAD). */
 export function fetchTramosEpa(): Promise<FilaTramoEpa[]> {
   return queryAiredb<FilaTramoEpa>(SQL_TRAMOS_EPA);
@@ -253,4 +266,47 @@ export function fetchTramosEea(): Promise<FilaTramoEea[]> {
 /** Masa molar, condición de referencia y factor de cada gas del índice europeo. */
 export function fetchConversion(): Promise<FilaConversion[]> {
   return queryAiredb<FilaConversion>(SQL_CONVERSION);
+}
+
+// --- Calendario de una estación ------------------------------------------------
+
+export type FilaDia = {
+  dia: string;
+  categoria: number;
+  categoria_nombre: string | null;
+  color_hex: string | null;
+  valor: number | null;
+  contaminante_principal: string | null;
+  indice_completo: boolean | null;
+};
+
+// El índice DIARIO de gold.v_ica_diario (data V17): en la EPA, el AQI diario
+// oficial (PM con el promedio del día, O₃ y CO con la peor móvil de 8 h, NO₂ y
+// SO₂ con la peor hora); en la europea, la peor hora del día. La vista solo
+// trae días cerrados.
+//
+// Se filtra por `dia_inicio`, que es la columna de gold y llega a su índice
+// (`dia` es una expresión: filtrar por ella recorre toda la historia). La
+// estación va por su station_id, en una subconsulta: es columna de agrupación
+// de la vista y el filtro baja hasta gold.
+const SQL_DIARIO = `
+  SELECT d.dia::text AS dia, d.categoria, d.categoria_nombre, d.color_hex,
+         d.valor, d.contaminante_principal, d.indice_completo
+  FROM gold.v_ica_diario d
+  WHERE d.indice = $1
+    AND d.station_id = (SELECT station_id FROM dim.stations WHERE station_code = $2)
+    AND d.dia_inicio >= $3::timestamptz
+  ORDER BY d.dia_inicio`;
+
+/** El índice diario de una estación desde `desde` (inicio de un día local). */
+export function fetchIcaDiario(
+  indice: Indice,
+  estacion: string,
+  desde: Date,
+): Promise<FilaDia[]> {
+  return queryAiredb<FilaDia>(SQL_DIARIO, [
+    indice,
+    estacion,
+    desde.toISOString(),
+  ]);
 }

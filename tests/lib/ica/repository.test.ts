@@ -19,7 +19,9 @@ vi.mock("@/db/airedb", () => ({ queryAiredb }));
 
 import {
   fetchConversion,
+  fetchEstacionesTipo,
   fetchIcaCategorias,
+  fetchIcaDiario,
   fetchIcaEstaciones,
   fetchNombresDeParametros,
   fetchTramosEea,
@@ -191,6 +193,14 @@ describe("repositorio del índice", () => {
       expect(sql).toContain("JOIN indice.epa_aqi_categoria k");
     });
 
+    it("fetchEstacionesTipo: el tipo de cada estación, de dim.stations", async () => {
+      await fetchEstacionesTipo();
+
+      expect(sqlEmitido()).toContain(
+        "SELECT station_code, station_name, station_type FROM dim.stations",
+      );
+    });
+
     it("fetchTramosEea: la Tabla 5.2", async () => {
       await fetchTramosEea();
 
@@ -205,6 +215,34 @@ describe("repositorio del índice", () => {
       const sql = sqlEmitido();
       expect(sql).toContain("FROM indice.conversion_masa c");
       expect(sql).toContain("indice.a_ugm3(c.parameter_code, 1)");
+    });
+  });
+
+  describe("fetchIcaDiario", () => {
+    const DESDE = new Date("2026-11-02T03:00:00.000Z");
+
+    it("lee el índice diario, con índice, estación y desde como parámetros", async () => {
+      await fetchIcaDiario("EEA", "centenario", DESDE);
+
+      const sql = sqlEmitido();
+      expect(sql).toContain("FROM gold.v_ica_diario d");
+      expect(sql).toContain("d.indice = $1");
+      expect(sql).toContain("station_code = $2");
+      expect(sql).not.toContain("EEA");
+      expect(sql).not.toContain("centenario");
+      expect(queryAiredb.mock.calls[0][1]).toEqual([
+        "EEA",
+        "centenario",
+        "2026-11-02T03:00:00.000Z",
+      ]);
+    });
+
+    // `dia` es una expresión: filtrar por ella recorre toda la historia.
+    it("acota por dia_inicio, la columna de gold", async () => {
+      await fetchIcaDiario("EPA", "cifa", DESDE);
+
+      expect(sqlEmitido()).toContain("d.dia_inicio >= $3::timestamptz");
+      expect(sqlEmitido()).not.toMatch(/d\.dia >=/);
     });
   });
 });
