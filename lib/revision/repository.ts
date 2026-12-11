@@ -8,6 +8,7 @@ import {
   type VistaPrevia,
   type VistaPreviaPedido,
 } from "./models";
+import { statusEfectivoSql } from "./status-efectivo";
 
 // El schema `revision` de airedb (V18 en ba-aire/data). El portal LEE la tabla
 // y las vistas con SELECT, y ESCRIBE solo llamando a revision.registrar() y
@@ -119,8 +120,9 @@ const SERIE = `
   FROM dim.parameters
   WHERE parameter_code = $2::text OR measurement = $3::text`;
 
-// El status de cada minuto, con 'invalidado' para los ok o con alarma que ya
-// saco una revision vigente: lo mismo que muestra /datos (lib/datos/repository).
+// El status EFECTIVO de cada minuto, con 'invalidado' o 'reincorporado' si ya
+// lo cambio una revision vigente (lib/revision/status-efectivo): lo mismo que
+// muestra /datos (lib/datos/repository).
 const MINUTOS_POR_STATUS = `
   WITH p AS (${SERIE}),
   m AS (
@@ -138,13 +140,13 @@ const MINUTOS_POR_STATUS = `
       AND m.ts_minute <  $5::timestamptz + INTERVAL '1 hour'
   )
   SELECT m.parameter_code,
-         CASE WHEN m.status IN ('ok', 'alarm') AND EXISTS (
-                SELECT 1 FROM revision.v_vigente v
-                WHERE v.accion = 'invalidar'
-                  AND v.station_id = m.station_id
-                  AND (v.parameter_code = m.parameter_code OR v.measurement = m.measurement)
-                  AND v.periodo @> m.publicado)
-              THEN 'invalidado' ELSE m.status END AS status,
+         ${statusEfectivoSql({
+           status: "m.status",
+           station_id: "m.station_id",
+           parameter_code: "m.parameter_code",
+           measurement: "m.measurement",
+           publicado: "m.publicado",
+         })} AS status,
          count(*)::int AS minutos
   FROM m
   WHERE m.publicado >= $4::timestamptz AND m.publicado < $5::timestamptz

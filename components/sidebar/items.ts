@@ -37,8 +37,8 @@ export const estaciones = {
 // siempre (/cargas, /descargas): cambian los nombres, no las rutas.
 // - Importar: carga manual de promedios horarios ya validados (cortes de
 //   telemetría). La ven todos; cargar y anular, un EDITOR o un ADMIN.
-// - Validar: revisión manual (invalidar minutos, reincorporar alarmas). La ven
-//   todos; registrar y anular, un EDITOR o un ADMIN.
+// - Validar: revisión manual (invalidar minutos, reincorporar alarmas o
+//   mantenimiento). La ven todos; registrar y anular, un EDITOR o un ADMIN.
 export const datos = {
   title: "Datos",
   icon: Database,

@@ -9,13 +9,20 @@ import { z } from "zod";
 // mensaje claro. La base vuelve a validar todo (revision.registrar y las CHECK
 // de la tabla): este archivo no es la última palabra, es la primera.
 
-export const ACCIONES = ["invalidar", "reincorporar"] as const;
+// `reincorporar_mantenimiento` existe desde V24 (BAIRE-119): antes,
+// revision.registrar() la rechaza con un 400.
+export const ACCIONES = [
+  "invalidar",
+  "reincorporar",
+  "reincorporar_mantenimiento",
+] as const;
 export const AccionEnum = z.enum(ACCIONES);
 export type Accion = z.infer<typeof AccionEnum>;
 
 export const ETIQUETA_ACCION: Record<Accion | "anular", string> = {
   invalidar: "Invalidar",
   reincorporar: "Reincorporar alarmas",
+  reincorporar_mantenimiento: "Reincorporar mantenimiento",
   anular: "Anular",
 };
 

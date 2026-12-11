@@ -99,7 +99,7 @@ describe("minutosQueCambia y avisoSinEfecto (BAIRE-121)", () => {
     const p: Minutos = [{ minutos: { service: 5, invalidado: 30, zero: 10 } }];
     expect(minutosQueCambia("invalidar", p)).toBe(0);
     expect(avisoSinEfecto("invalidar", p)).toBe(
-      "«Invalidar» no cambiaría ningún minuto de este período: solo cambia minutos con estado OK o Alarma, y no hay ninguno.",
+      "«Invalidar» no cambiaría ningún minuto de este período: solo cambia minutos con estado OK, Alarma o Ya reincorporado, y no hay ninguno.",
     );
   });
 
@@ -131,5 +131,29 @@ describe("minutosQueCambia y avisoSinEfecto (BAIRE-121)", () => {
     expect(avisoSinEfecto("reincorporar", [])).toBe(
       "No hay minutos de esta serie en el período: la revisión no cambiaría nada.",
     );
+  });
+});
+
+describe("reincorporar mantenimiento (BAIRE-120)", () => {
+  type Minutos = { minutos: Record<string, number> }[];
+
+  it("cambia los minutos en mantenimiento, el caso del issue", () => {
+    const p: Minutos = [{ minutos: { service: 12, ok: 40 } }];
+    expect(minutosQueCambia("reincorporar_mantenimiento", p)).toBe(12);
+    expect(avisoSinEfecto("reincorporar_mantenimiento", p)).toBeNull();
+  });
+
+  it("no toca alarmas ni calibraciones", () => {
+    const p: Minutos = [{ minutos: { alarm: 5, zero: 10, span: 3 } }];
+    expect(avisoSinEfecto("reincorporar_mantenimiento", p)).toBe(
+      "«Reincorporar mantenimiento» no cambiaría ningún minuto de este período: solo cambia minutos con estado Mantenimiento, y no hay ninguno.",
+    );
+  });
+
+  it("lo ya reincorporado no cuenta para reincorporar, sí para invalidar", () => {
+    const p: Minutos = [{ minutos: { reincorporado: 12 } }];
+    expect(minutosQueCambia("reincorporar_mantenimiento", p)).toBe(0);
+    expect(minutosQueCambia("reincorporar", p)).toBe(0);
+    expect(minutosQueCambia("invalidar", p)).toBe(12);
   });
 });

@@ -76,7 +76,7 @@ export default function ValidacionPanel({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title="Validación"
-          description="Minutos invalidados y alarmas reincorporadas a mano. Se aplican en la próxima corrida del pipeline (cada 5 minutos): la horaria y gold se recalculan sin borrar nada."
+          description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en la próxima corrida del pipeline (cada 5 minutos): la horaria y gold se recalculan sin borrar nada."
         />
         {puedeEditar && catalogo && (
           <NuevaRevision catalogo={catalogo} onRegistrada={cargar} />

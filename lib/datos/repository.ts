@@ -1,4 +1,5 @@
 import { queryAiredb } from "@/db/airedb";
+import { statusEfectivoSql } from "@/lib/revision/status-efectivo";
 import type { Contaminant, Interval, Location } from "./models";
 import {
   FUENTES_CRUDAS,
@@ -16,9 +17,8 @@ import {
 // una columna por serie ("centenario", "cordoba NO2", "cifa PM25"...), que es lo
 // que dibujan el grafico y la tabla. Encima de eso agrega:
 //   - por minuto: `<serie>@status`, el status del minuto en silver (ok, alarm,
-//     zero, span, service, no_link, unknown, o invalidado si una revision manual
-//     lo saco). La UI filtra por status sin volver
-//     a consultar.
+//     zero, span, service, no_link, unknown, o invalidado / reincorporado si una
+//     revision manual lo cambio). La UI filtra por status sin volver a consultar.
 //   - por hora: `<serie> (validados)@cargada` = 1 si la hora viene de una carga
 //     manual (V19) y no de lo medido en linea. La UI la marca.
 //   - por hora: `<serie> (validados)`, lo que publica gold SOLO si la hora es
@@ -86,25 +86,24 @@ const COLUMNA_CRUDA: Record<
 // Todas filtran por estaciones ($1), parametros ($2) y el rango [$3, $4). Los
 // nombres de tabla y de vista son fijos: nada del request entra al SQL.
 
-// El status de un minuto ok o con alarma que una revision manual vigente
-// invalido (V18 en ba-aire/data) sale como 'invalidado': es lo que va a hacer
-// la horaria con el. La revision se busca por el instante PUBLICADO del minuto,
-// igual que en silver.refresh_hourly_reading: una hora antes para el BAM.
+// El status de cada minuto es el EFECTIVO, despues de las revisiones manuales
+// vigentes (lib/revision/status-efectivo): 'invalidado' o 'reincorporado' si
+// una revision lo cambio, que es lo que va a hacer la horaria con el. La
+// revision se busca por el instante PUBLICADO del minuto, igual que en
+// silver.refresh_hourly_reading: una hora antes para el BAM.
 const MINUTOS = `
   SELECT m.ts_minute AS t, s.station_code, m.parameter_code, m.value,
-         CASE WHEN m.status IN ('ok', 'alarm') AND EXISTS (
-                SELECT 1
-                FROM revision.v_vigente v
-                JOIN dim.parameters p ON p.parameter_code = m.parameter_code
-                WHERE v.accion = 'invalidar'
-                  AND v.station_id = m.station_id
-                  AND (v.parameter_code = m.parameter_code OR v.measurement = p.measurement)
-                  AND v.periodo @> (m.ts_minute
-                        - CASE WHEN mo.publica_hora_anterior THEN INTERVAL '1 hour'
-                               ELSE INTERVAL '0' END))
-              THEN 'invalidado' ELSE m.status END AS status
+         ${statusEfectivoSql({
+           status: "m.status",
+           station_id: "m.station_id",
+           parameter_code: "m.parameter_code",
+           measurement: "p.measurement",
+           publicado: `(m.ts_minute - CASE WHEN mo.publica_hora_anterior
+                          THEN INTERVAL '1 hour' ELSE INTERVAL '0' END)`,
+         })} AS status
   FROM silver.minute_reading m
   JOIN dim.stations s ON s.station_id = m.station_id
+  JOIN dim.parameters p ON p.parameter_code = m.parameter_code
   LEFT JOIN inventario.instruments i ON i.instrument_id = m.instrument_id
   LEFT JOIN dim.models mo ON mo.model_id = i.model_id
   WHERE s.station_code = ANY($1) AND m.parameter_code = ANY($2)

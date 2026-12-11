@@ -7,7 +7,8 @@ import ValidacionPanel from "./components/validacion-panel";
 
 export const metadata: Metadata = {
   title: "BA Aire - Validación",
-  description: "Revisión manual de los datos: invalidar y reincorporar minutos",
+  description:
+    "Revisión manual de los datos: invalidar minutos, reincorporar alarmas o mantenimiento",
 };
 
 export const dynamic = "force-dynamic";

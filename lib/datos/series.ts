@@ -71,8 +71,10 @@ export const STATUS_MINUTO = [
   { value: "service", label: "Mantenimiento" },
   { value: "no_link", label: "Sin conexión" },
   { value: "unknown", label: "Desconocido" },
-  // No viene del equipo: una revision manual vigente lo saco (/validacion).
+  // No vienen del equipo: una revision manual vigente lo cambio (/validacion).
+  // Reincorporado es una alarma o un minuto de mantenimiento que vuelve a contar.
   { value: "invalidado", label: "Invalidado a mano" },
+  { value: "reincorporado", label: "Reincorporado a mano" },
 ] as const;
 export type StatusMinuto = (typeof STATUS_MINUTO)[number]["value"];
 
