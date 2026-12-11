@@ -28,6 +28,7 @@ vi.mock("@/db/airedb", () => ({ queryAiredb, transaccionDeEscritura }));
 import {
   anularMovimiento,
   darDeAlta,
+  historiaDeEquipo,
   listarInstrumentos,
   listarMovimientos,
   registrarMovimiento,
@@ -60,6 +61,14 @@ describe("lectura", () => {
         cadencia_seg: 5,
         rango_operativo: 1000,
         ultimo_movimiento_id: 36,
+        clase: "analizador",
+        mide: true,
+        sitio_code: "catalinas",
+        sitio_nombre: "La Boca",
+        sitio_tipo: "cabina",
+        ubicado_desde: T,
+        estado: "operativo",
+        estado_desde: T,
       },
       {
         instrument_id: 11,
@@ -73,6 +82,14 @@ describe("lectura", () => {
         cadencia_seg: 5,
         rango_operativo: 1000,
         ultimo_movimiento_id: 35,
+        clase: "analizador",
+        mide: true,
+        sitio_code: null,
+        sitio_nombre: null,
+        sitio_tipo: null,
+        ubicado_desde: null,
+        estado: null,
+        estado_desde: null,
       },
     ];
     const r = await listarInstrumentos();
@@ -80,7 +97,28 @@ describe("lectura", () => {
     expect(sql).toContain("FROM inventario.v_instrumentos");
     expect(sql).toContain("u.anulable");
     expect(r[0].instalado_desde).toBe(T.toISOString());
+    expect(r[0].ubicado_desde).toBe(T.toISOString());
+    expect(r[0].estado_desde).toBe(T.toISOString());
+    expect(r[0].sitio_code).toBe("catalinas");
     expect(r[1].instalado_desde).toBeNull();
+    expect(r[1].ubicado_desde).toBeNull();
+    expect(r[1].estado).toBeNull();
+  });
+
+  it("la historia de un equipo lee v_ubicacion y v_estado con el id como $1", async () => {
+    state.filas = [];
+    await historiaDeEquipo(14);
+    const sqlsLectura = queryAiredb.mock.calls.map((c) => plano(c[0]));
+    expect(
+      sqlsLectura.some((q) => q.includes("FROM inventario.v_ubicacion")),
+    ).toBe(true);
+    expect(
+      sqlsLectura.some((q) => q.includes("FROM inventario.v_estado")),
+    ).toBe(true);
+    for (const [sql, params] of queryAiredb.mock.calls) {
+      expect(plano(sql)).toContain("$1");
+      expect(params).toEqual([14]);
+    }
   });
 
   it("lista el log con los filtros como $1 y $2, nunca interpolados", async () => {
@@ -97,6 +135,9 @@ describe("lectura", () => {
         origen_measurement: "nox",
         destino_station_code: "catalinas",
         destino_measurement: "nox",
+        origen_sitio_code: "cordoba",
+        destino_sitio_code: "catalinas",
+        estado: null,
         cadencia_seg: null,
         rango_operativo: null,
         anula_a: null,
@@ -138,6 +179,9 @@ describe("lectura", () => {
         origen_measurement: null,
         destino_station_code: null,
         destino_measurement: null,
+        origen_sitio_code: null,
+        destino_sitio_code: null,
+        estado: null,
         cadencia_seg: null,
         rango_operativo: null,
         anula_a: 36,
@@ -161,6 +205,7 @@ describe("escritura", () => {
       {
         tipo: "retiro",
         instrument_id: 3,
+        sitio: "laboratorio",
         instante: INSTANTE,
         motivo: "m".repeat(10),
       },
@@ -214,7 +259,25 @@ describe("escritura", () => {
       { destino: { station_code: "cifa", measurement: "o3" } },
       [3, "cifa", "o3", INSTANTE, "motivo largo", "a@x"],
     ],
-    ["retiro", "inventario.retirar(", {}, [3, INSTANTE, "motivo largo", "a@x"]],
+    [
+      "retiro",
+      "inventario.retirar(",
+      { sitio: "deposito" },
+      [3, "deposito", INSTANTE, "motivo largo", "a@x"],
+    ],
+    [
+      "ubicacion",
+      "inventario.ubicar(",
+      { sitio: "laboratorio" },
+      [3, "laboratorio", INSTANTE, "motivo largo", "a@x"],
+    ],
+    [
+      "cambio_estado",
+      "inventario.cambiar_estado(",
+      { estado: "en_mantenimiento" },
+      [3, "en_mantenimiento", INSTANTE, "motivo largo", "a@x"],
+    ],
+    ["baja", "inventario.baja(", {}, [3, INSTANTE, "motivo largo", "a@x"]],
   ] as const)("%s llama a su función", async (tipo, funcion, extra, params) => {
     const id = await registrarMovimiento(
       {

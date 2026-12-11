@@ -8,12 +8,15 @@ const CHECKS: Record<string, string> = {
   movimiento_registrado_por_ck: "Falta el usuario que registra",
 };
 
-// Las funciones de V22 sugieren a quien las llama desde psql la función que
+// Las funciones de V22 y V23 sugieren a quien las llama desde psql la función que
 // corresponde ("para cambiarlo de cabina, inventario.mudar"). En el portal es
 // un botón.
 const ACCIONES: Record<string, string> = {
   "inventario.mudar": "«Mudar»",
   "inventario.instalar": "«Instalar»",
+  "inventario.retirar": "«Retirar»",
+  "inventario.ubicar": "«Trasladar»",
+  "inventario.baja": "«Dar de baja»",
   "inventario.anular": "«Anular»",
 };
 

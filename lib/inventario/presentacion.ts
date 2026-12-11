@@ -1,5 +1,11 @@
 import { nombreEquipo } from "@/lib/revision/presentacion";
-import type { Instrumento, Movimiento, TipoEnLog } from "./models";
+import {
+  type CatalogoInventario,
+  ESTADO_BAJA,
+  type Instrumento,
+  type Movimiento,
+  type TipoEnLog,
+} from "./models";
 
 // Lo que la pantalla de Inventario necesita para mostrar y armar pedidos, sin
 // React: se prueba aparte.
@@ -53,6 +59,10 @@ export const ETIQUETA_TIPO: Record<TipoEnLog, string> = {
   instalacion: "Instalación",
   mudanza: "Mudanza",
   retiro: "Retiro",
+  // `ubicacion` en la base: de un sitio a otro sin medir.
+  ubicacion: "Traslado",
+  cambio_estado: "Cambio de estado",
+  baja: "Baja",
   anulacion: "Anulación",
 };
 
@@ -82,14 +92,28 @@ export function nombreAparato(a: {
   return `${a.marca ?? "?"} ${a.modelo ?? "?"} · ${a.serie ?? "?"}`;
 }
 
+/** Lo que necesitan los nombres: el catálogo, o la parte que haya. */
+export type Nombres = Partial<
+  Pick<CatalogoInventario, "estaciones" | "sitios" | "estados">
+>;
+
+/** "Laboratorio", o el código si no está en el catálogo. */
+export function nombreSitio(codigo: string, nombres: Nombres = {}) {
+  return nombres.sitios?.find((s) => s.sitio_code === codigo)?.nombre ?? codigo;
+}
+
+/** "En mantenimiento", o el código si no está en el catálogo. */
+export function nombreEstado(estado: string, nombres: Nombres = {}) {
+  return nombres.estados?.find((e) => e.estado === estado)?.nombre ?? estado;
+}
+
 /**
  * Qué hizo un movimiento, en una línea: "Catalinas · NOx → Córdoba · NOx".
  * Una anulación dice a cuál anuló; un alta, su configuración.
  */
-export function detalleMovimiento(
-  m: Movimiento,
-  estaciones: { station_code: string; station_name: string }[] = [],
-) {
+export function detalleMovimiento(m: Movimiento, nombres: Nombres = {}) {
+  const estaciones = nombres.estaciones ?? [];
+  const sitio = (c: string | null) => (c ? nombreSitio(c, nombres) : null);
   switch (m.tipo) {
     case "alta": {
       const partes = [
@@ -102,27 +126,76 @@ export function detalleMovimiento(
     }
     case "instalacion":
       return m.destino ? `en ${nombreLugar(m.destino, estaciones)}` : "";
-    case "retiro":
-      return m.origen ? `de ${nombreLugar(m.origen, estaciones)}` : "";
+    case "retiro": {
+      const de = m.origen ? `de ${nombreLugar(m.origen, estaciones)}` : "";
+      // Sin destino: un retiro de antes de V23, que no dijo a dónde fue.
+      const a =
+        m.destino_sitio === null
+          ? "sin destino registrado"
+          : m.destino_sitio === m.origen_sitio
+            ? "queda en la cabina, sin medir"
+            : `a ${sitio(m.destino_sitio)}`;
+      return [de, a].filter(Boolean).join(", ");
+    }
     case "mudanza":
       return m.origen && m.destino
         ? `${nombreLugar(m.origen, estaciones)} → ${nombreLugar(m.destino, estaciones)}`
         : "";
+    case "ubicacion":
+      return m.origen_sitio
+        ? `${sitio(m.origen_sitio)} → ${sitio(m.destino_sitio)}`
+        : `a ${sitio(m.destino_sitio)}`;
+    case "cambio_estado":
+      return m.estado ? `a ${nombreEstado(m.estado, nombres)}` : "";
+    case "baja":
+      return m.origen_sitio ? `estaba en ${sitio(m.origen_sitio)}` : "";
     case "anulacion":
       return `anula el #${m.anula_a}`;
   }
 }
 
+/**
+ * Dónde está un equipo, en una línea: "La Boca · NOx" si mide, "Laboratorio",
+ * "La Boca (sin medir)" si está en una cabina sin puesto, o null si no está
+ * ubicado.
+ */
+export function dondeEsta(i: Instrumento, nombres: Nombres = {}) {
+  if (i.station_code && i.measurement) {
+    return nombreLugar(
+      { station_code: i.station_code, measurement: i.measurement },
+      nombres.estaciones,
+    );
+  }
+  if (!i.sitio_code) return null;
+  const nombre = i.sitio_nombre ?? nombreSitio(i.sitio_code, nombres);
+  return i.sitio_tipo === "cabina" ? `${nombre} (sin medir)` : nombre;
+}
+
+/** Desde cuándo está donde está: el puesto si mide, si no el sitio. */
+export function dondeDesde(i: Instrumento) {
+  return i.instalado_desde ?? i.ubicado_desde;
+}
+
 // ---- Vistas ------------------------------------------------------------------------
 
-/** Valor del filtro de ubicación para los equipos que no están en ninguna cabina. */
-export const FUERA_DE_CABINA = "__fuera__";
+/** Valor del filtro de ubicación para los equipos que no están en ningún sitio. */
+export const SIN_UBICAR = "__sin_ubicar__";
+/** Valor del filtro de estado para los equipos sin estado registrado. */
+export const SIN_ESTADO = "__sin_estado__";
+/** Valor del filtro de estado que muestra todo, también los dados de baja. */
+export const CON_BAJAS = "__con_bajas__";
 
 export type FiltroEquipos = {
   /** Busca en marca, modelo y número de serie, sin distinguir mayúsculas. */
   texto?: string;
-  /** Un `station_code` (los instalados en esa cabina) o `FUERA_DE_CABINA`. */
+  /** Un `sitio_code` (lo que está en ese sitio, mida o no) o `SIN_UBICAR`. */
   ubicacion?: string | null;
+  /**
+   * Un estado, `SIN_ESTADO` o `CON_BAJAS`. Sin filtro se ocultan los dados de
+   * baja: salieron del inventario, y se ven pidiéndolos.
+   */
+  estado?: string | null;
+  clase?: string | null;
   /** "MARCA|MODELO", como lo arma el select. */
   modelo?: string | null;
 };
@@ -134,6 +207,13 @@ const normalizar = (s: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
+function pasaEstado(i: Instrumento, estado?: string | null) {
+  if (estado === CON_BAJAS) return true;
+  if (estado === SIN_ESTADO) return i.estado === null;
+  if (estado) return i.estado === estado;
+  return i.estado !== ESTADO_BAJA;
+}
+
 export function filtrarInstrumentos<T extends Instrumento>(
   instrumentos: T[],
   f: FiltroEquipos,
@@ -142,12 +222,26 @@ export function filtrarInstrumentos<T extends Instrumento>(
     .split(/\s+/)
     .filter(Boolean);
   return instrumentos.filter((i) => {
-    if (f.ubicacion === FUERA_DE_CABINA) {
-      if (i.station_code !== null) return false;
-    } else if (f.ubicacion && i.station_code !== f.ubicacion) return false;
+    if (f.ubicacion === SIN_UBICAR) {
+      if (i.sitio_code !== null) return false;
+    } else if (f.ubicacion && i.sitio_code !== f.ubicacion) return false;
+    if (!pasaEstado(i, f.estado)) return false;
+    if (f.clase && i.clase !== f.clase) return false;
     if (f.modelo && `${i.marca}|${i.modelo}` !== f.modelo) return false;
     if (palabras.length === 0) return true;
     const pajar = normalizar(`${i.marca} ${i.modelo} ${i.serie}`);
     return palabras.every((p) => pajar.includes(p));
   });
+}
+
+/**
+ * Qué movimientos de lugar admite un equipo hoy. El estado y la baja van
+ * aparte (en la ficha). Uno dado de baja no admite ninguno.
+ */
+export function movimientosPosibles(
+  i: Instrumento,
+): ("instalacion" | "mudanza" | "retiro" | "ubicacion")[] {
+  if (i.estado === ESTADO_BAJA) return [];
+  if (i.station_code !== null) return ["mudanza", "retiro"];
+  return i.mide ? ["instalacion", "ubicacion"] : ["ubicacion"];
 }

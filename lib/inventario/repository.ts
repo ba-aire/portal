@@ -2,6 +2,7 @@ import { queryAiredb, transaccionDeEscritura } from "@/db/airedb";
 import type {
   AltaPedido,
   CatalogoInventario,
+  HistoriaEquipo,
   Instrumento,
   ListarMovimientosFiltros,
   Movimiento,
@@ -9,7 +10,7 @@ import type {
 } from "./models";
 import { LIMITE_LISTADO } from "./models";
 
-// El schema `inventario` de airedb (V22 en ba-aire/data). El portal LEE las
+// El schema `inventario` de airedb (V22 y V23 en ba-aire/data). El portal LEE las
 // vistas y ESCRIBE solo llamando a sus funciones SECURITY DEFINER: no tiene
 // INSERT sobre nada, y un trigger rechaza la escritura directa aunque lo
 // tuviera. Quién registra lo pone la sesión; la procedencia `portal` la pone la
@@ -17,31 +18,83 @@ import { LIMITE_LISTADO } from "./models";
 
 // ---- Instrumentos ----------------------------------------------------------------
 
-// Todos los aparatos, instalados o no, con su lugar de hoy y su último
-// movimiento vigente (el único que se anula: v_movimiento.anulable).
+// Todos los aparatos, con su puesto, sitio y estado de hoy, y su último
+// movimiento vigente (el único que se anula: v_movimiento.anulable). Los
+// sitios salen en el orden de dim.tipos_sitio (las cabinas primero); los sin
+// ubicar, al final.
 const INSTRUMENTOS = `
   SELECT v.instrument_id, v.brand_name AS marca, v.model_name AS modelo,
-         v.serial_number AS serie, v.station_code, v.station_name, v.measurement,
+         v.serial_number AS serie, v.clase, c.mide,
+         v.station_code, v.station_name, v.measurement,
          v.installed_on AS instalado_desde,
+         v.sitio_code, v.sitio_nombre, v.sitio_tipo, v.ubicado_desde,
+         v.estado, v.estado_desde,
          v.cadencia_seg::float8 AS cadencia_seg,
          v.rango_operativo::float8 AS rango_operativo,
          u.movimiento_id::int AS ultimo_movimiento_id
   FROM inventario.v_instrumentos v
+  JOIN dim.clases_equipo c ON c.clase = v.clase
+  LEFT JOIN dim.tipos_sitio t ON t.tipo = v.sitio_tipo
   LEFT JOIN inventario.v_movimiento u
     ON u.instrument_id = v.instrument_id AND u.anulable
-  ORDER BY v.station_code NULLS LAST, v.measurement, v.brand_name, v.model_name,
-           v.serial_number`;
+  ORDER BY t.orden NULLS LAST, v.sitio_nombre, v.measurement NULLS LAST,
+           v.brand_name, v.model_name, v.serial_number`;
 
-type FilaInstrumento = Omit<Instrumento, "instalado_desde"> & {
-  instalado_desde: Date | null;
-};
+type Fecha = "instalado_desde" | "ubicado_desde" | "estado_desde";
+type FilaInstrumento = Omit<Instrumento, Fecha> & Record<Fecha, Date | null>;
+
+const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 export async function listarInstrumentos(): Promise<Instrumento[]> {
   const filas = await queryAiredb<FilaInstrumento>(INSTRUMENTOS);
   return filas.map((f) => ({
     ...f,
-    instalado_desde: f.instalado_desde?.toISOString() ?? null,
+    instalado_desde: iso(f.instalado_desde),
+    ubicado_desde: iso(f.ubicado_desde),
+    estado_desde: iso(f.estado_desde),
   }));
+}
+
+// ---- Historia de un equipo -------------------------------------------------------
+// Por dónde pasó y cómo estuvo, del período más nuevo al más viejo. El log
+// (listarMovimientos) dice además quién lo registró y por qué.
+
+const UBICACIONES = `
+  SELECT u.sitio_code, u.sitio_nombre, u.vigente_desde AS desde, u.vigente_hasta AS hasta
+  FROM inventario.v_ubicacion u
+  WHERE u.instrument_id = $1
+  ORDER BY u.vigente_desde DESC`;
+
+const ESTADOS = `
+  SELECT e.estado, e.estado_nombre, e.vigente_desde AS desde, e.vigente_hasta AS hasta
+  FROM inventario.v_estado e
+  WHERE e.instrument_id = $1
+  ORDER BY e.vigente_desde DESC`;
+
+type FilaPeriodo = { desde: Date; hasta: Date | null };
+
+export async function historiaDeEquipo(
+  instrumentId: number,
+): Promise<HistoriaEquipo> {
+  const [ubicaciones, estados] = await Promise.all([
+    queryAiredb<FilaPeriodo & { sitio_code: string; sitio_nombre: string }>(
+      UBICACIONES,
+      [instrumentId],
+    ),
+    queryAiredb<FilaPeriodo & { estado: string; estado_nombre: string }>(
+      ESTADOS,
+      [instrumentId],
+    ),
+  ]);
+  const periodo = <T extends FilaPeriodo>(f: T) => ({
+    ...f,
+    desde: f.desde.toISOString(),
+    hasta: iso(f.hasta),
+  });
+  return {
+    ubicaciones: ubicaciones.map(periodo),
+    estados: estados.map(periodo),
+  };
 }
 
 // ---- Movimientos -------------------------------------------------------------------
@@ -56,6 +109,7 @@ const MOVIMIENTOS = `
          m.destino_station_code, m.destino_measurement,
          m.cadencia_seg::float8 AS cadencia_seg,
          m.rango_operativo::float8 AS rango_operativo,
+         m.origen_sitio_code, m.destino_sitio_code, m.estado,
          m.anula_a::int AS anula_a,
          m.motivo, m.registrado_por, m.registrado_en, m.procedencia,
          m.anulado, m.anulable
@@ -76,6 +130,9 @@ type FilaMovimiento = {
   origen_measurement: string | null;
   destino_station_code: string | null;
   destino_measurement: string | null;
+  origen_sitio_code: string | null;
+  destino_sitio_code: string | null;
+  estado: string | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   anula_a: number | null;
@@ -106,6 +163,9 @@ export async function listarMovimientos(
     instante: m.instante?.toISOString() ?? null,
     origen: lugar(m.origen_station_code, m.origen_measurement),
     destino: lugar(m.destino_station_code, m.destino_measurement),
+    origen_sitio: m.origen_sitio_code,
+    destino_sitio: m.destino_sitio_code,
+    estado: m.estado,
     cadencia_seg: m.cadencia_seg,
     rango_operativo: m.rango_operativo,
     anula_a: m.anula_a,
@@ -124,22 +184,38 @@ export async function listarMovimientos(
 // formulario lo ofrece sin tocar el portal.
 
 export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
-  const [estaciones, measurements, modelos] = await Promise.all([
-    queryAiredb<CatalogoInventario["estaciones"][number]>(
-      "SELECT station_code, station_name FROM dim.stations ORDER BY station_name",
-    ),
-    queryAiredb<{ measurement: string }>(
-      "SELECT DISTINCT measurement FROM dim.parameters ORDER BY measurement",
-    ),
-    queryAiredb<CatalogoInventario["modelos"][number]>(
-      `SELECT brand_name AS marca, model_name AS modelo
-       FROM dim.models ORDER BY brand_name, model_name`,
-    ),
-  ]);
+  const [estaciones, measurements, modelos, sitios, estados, clases] =
+    await Promise.all([
+      queryAiredb<CatalogoInventario["estaciones"][number]>(
+        "SELECT station_code, station_name FROM dim.stations ORDER BY station_name",
+      ),
+      queryAiredb<{ measurement: string }>(
+        "SELECT DISTINCT measurement FROM dim.parameters ORDER BY measurement",
+      ),
+      queryAiredb<CatalogoInventario["modelos"][number]>(
+        `SELECT brand_name AS marca, model_name AS modelo, clase
+         FROM dim.models ORDER BY brand_name, model_name`,
+      ),
+      queryAiredb<CatalogoInventario["sitios"][number]>(
+        `SELECT s.sitio_code, s.nombre, s.tipo
+         FROM dim.sitios s JOIN dim.tipos_sitio t USING (tipo)
+         ORDER BY t.orden, s.nombre`,
+      ),
+      queryAiredb<CatalogoInventario["estados"][number]>(
+        `SELECT estado, nombre, descripcion, final
+         FROM dim.estados_equipo ORDER BY orden`,
+      ),
+      queryAiredb<CatalogoInventario["clases"][number]>(
+        "SELECT clase, nombre, mide FROM dim.clases_equipo ORDER BY orden",
+      ),
+    ]);
   return {
     estaciones,
     measurements: measurements.map((m) => m.measurement),
     modelos,
+    sitios,
+    estados,
+    clases,
   };
 }
 
@@ -183,7 +259,10 @@ export async function darDeAlta(
   });
 }
 
-/** Instala, muda o retira un aparato. Devuelve el id del movimiento. */
+/**
+ * Instala, muda, retira, traslada, cambia de estado o da de baja un aparato.
+ * Devuelve el id del movimiento.
+ */
 export async function registrarMovimiento(
   pedido: MovimientoPedido,
   usuario: string,
@@ -227,8 +306,43 @@ function llamada(
         ],
       ];
     case "retiro":
+      // La firma con destino (V23). La de V22, sin destino, la borra data
+      // BAIRE-133 cuando ningún portal desplegado la use.
       return [
-        "SELECT inventario.retirar($1, $2, $3, $4) AS movimiento_id",
+        "SELECT inventario.retirar($1, $2, $3, $4, $5) AS movimiento_id",
+        [
+          pedido.instrument_id,
+          pedido.sitio,
+          pedido.instante,
+          pedido.motivo,
+          usuario,
+        ],
+      ];
+    case "ubicacion":
+      return [
+        "SELECT inventario.ubicar($1, $2, $3, $4, $5) AS movimiento_id",
+        [
+          pedido.instrument_id,
+          pedido.sitio,
+          pedido.instante,
+          pedido.motivo,
+          usuario,
+        ],
+      ];
+    case "cambio_estado":
+      return [
+        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5) AS movimiento_id",
+        [
+          pedido.instrument_id,
+          pedido.estado,
+          pedido.instante,
+          pedido.motivo,
+          usuario,
+        ],
+      ];
+    case "baja":
+      return [
+        "SELECT inventario.baja($1, $2, $3, $4) AS movimiento_id",
         [pedido.instrument_id, pedido.instante, pedido.motivo, usuario],
       ];
   }

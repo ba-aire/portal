@@ -59,7 +59,7 @@ describe("MovimientoSchema", () => {
     motivo: "Sale a taller por falla",
   };
 
-  it("instalar y mudar piden destino; retirar no", () => {
+  it("instalar y mudar piden destino; retirar pide a qué sitio va", () => {
     expect(
       MovimientoSchema.safeParse({ ...BASE, tipo: "instalacion" }).success,
     ).toBe(false);
@@ -72,7 +72,50 @@ describe("MovimientoSchema", () => {
     ).toBe(true);
     expect(
       MovimientoSchema.safeParse({ ...BASE, tipo: "retiro" }).success,
+    ).toBe(false);
+    expect(
+      MovimientoSchema.safeParse({
+        ...BASE,
+        tipo: "retiro",
+        sitio: "laboratorio",
+      }).success,
     ).toBe(true);
+  });
+
+  it("trasladar pide sitio; cambiar de estado, un estado; la baja, nada más", () => {
+    expect(
+      MovimientoSchema.safeParse({ ...BASE, tipo: "ubicacion" }).success,
+    ).toBe(false);
+    expect(
+      MovimientoSchema.safeParse({
+        ...BASE,
+        tipo: "ubicacion",
+        sitio: "deposito",
+      }).success,
+    ).toBe(true);
+    expect(
+      MovimientoSchema.safeParse({ ...BASE, tipo: "cambio_estado" }).success,
+    ).toBe(false);
+    expect(
+      MovimientoSchema.safeParse({
+        ...BASE,
+        tipo: "cambio_estado",
+        estado: "en_mantenimiento",
+      }).success,
+    ).toBe(true);
+    expect(MovimientoSchema.safeParse({ ...BASE, tipo: "baja" }).success).toBe(
+      true,
+    );
+  });
+
+  it("de baja no se llega cambiando el estado: es su propio movimiento", () => {
+    const r = MovimientoSchema.safeParse({
+      ...BASE,
+      tipo: "cambio_estado",
+      estado: "de_baja",
+    });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toContain("Dar de baja");
   });
 
   it("no hay otros tipos: el alta y la anulación tienen su propia ruta", () => {

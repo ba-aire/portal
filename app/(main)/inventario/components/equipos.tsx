@@ -11,17 +11,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { CatalogoInventario } from "@/lib/inventario/models";
+import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import {
-  FUERA_DE_CABINA,
+  CON_BAJAS,
+  dondeDesde,
+  dondeEsta,
   filtrarInstrumentos,
   formatearBuenosAires,
-  nombreLugar,
+  SIN_ESTADO,
+  SIN_UBICAR,
 } from "@/lib/inventario/presentacion";
+import { BadgeEstado } from "./badge-estado";
 import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
 import MarcoInventario from "./marco";
 import RegistrarMovimiento from "./registrar-movimiento";
 import { useInventario } from "./use-inventario";
+
+const fecha = (iso: string | null) => (iso ? formatearBuenosAires(iso) : "");
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({
@@ -34,9 +40,10 @@ export default function Equipos({
   const { instrumentos, error, cargando, recargar } = useInventario();
   const [texto, setTexto] = useState("");
   const [ubicacion, setUbicacion] = useState(TODAS);
+  const [estado, setEstado] = useState(TODAS);
+  const [clase, setClase] = useState(TODAS);
   const [modelo, setModelo] = useState(TODAS);
 
-  const estaciones = catalogo?.estaciones ?? [];
   // Solo los modelos que tienen algún equipo: el catálogo entero sería ruido.
   const modelos = useMemo(
     () =>
@@ -45,14 +52,18 @@ export default function Equipos({
         .map((m) => ({ valor: m, texto: m.replace("|", " ") })),
     [instrumentos],
   );
+  const nombreClase = (c: string) =>
+    catalogo?.clases.find((x) => x.clase === c)?.nombre ?? c;
   const visibles = useMemo(
     () =>
       filtrarInstrumentos(instrumentos ?? [], {
         texto,
         ubicacion: ubicacion === TODAS ? null : ubicacion,
+        estado: estado === TODAS ? null : estado,
+        clase: clase === TODAS ? null : clase,
         modelo: modelo === TODAS ? null : modelo,
       }),
-    [instrumentos, texto, ubicacion, modelo],
+    [instrumentos, texto, ubicacion, estado, clase, modelo],
   );
 
   return (
@@ -74,12 +85,37 @@ export default function Equipos({
           valor={ubicacion}
           onCambio={setUbicacion}
           opciones={[
-            ...estaciones.map((e) => ({
-              valor: e.station_code,
-              texto: e.station_name,
+            ...(catalogo?.sitios ?? []).map((s) => ({
+              valor: s.sitio_code,
+              texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
             })),
-            { valor: FUERA_DE_CABINA, texto: "Fuera de cabina" },
+            { valor: SIN_UBICAR, texto: "Sin ubicar" },
           ]}
+        />
+        <Selector
+          id="equipos-estado"
+          etiqueta="Estado"
+          valor={estado}
+          onCambio={setEstado}
+          todas="Todos, sin las bajas"
+          opciones={[
+            ...(catalogo?.estados ?? []).map((e) => ({
+              valor: e.estado,
+              texto: e.nombre,
+            })),
+            { valor: SIN_ESTADO, texto: "Sin estado" },
+            { valor: CON_BAJAS, texto: "Todos, con las bajas" },
+          ]}
+        />
+        <Selector
+          id="equipos-clase"
+          etiqueta="Clase"
+          valor={clase}
+          onCambio={setClase}
+          opciones={(catalogo?.clases ?? []).map((c) => ({
+            valor: c.clase,
+            texto: c.nombre,
+          }))}
         />
         <Selector
           id="equipos-modelo"
@@ -108,8 +144,10 @@ export default function Equipos({
               <TableRow>
                 <TableHead>Marca y modelo</TableHead>
                 <TableHead>Número de serie</TableHead>
+                <TableHead>Clase</TableHead>
                 <TableHead>Ubicación</TableHead>
                 <TableHead>Desde</TableHead>
+                <TableHead>Estado</TableHead>
                 {puedeEditar && <TableHead />}
               </TableRow>
             </TableHeader>
@@ -127,23 +165,22 @@ export default function Equipos({
                   <TableCell className="whitespace-nowrap font-mono text-xs">
                     {i.serie}
                   </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {nombreClase(i.clase)}
+                  </TableCell>
                   <TableCell>
-                    {i.station_code && i.measurement ? (
-                      nombreLugar(
-                        {
-                          station_code: i.station_code,
-                          measurement: i.measurement,
-                        },
-                        estaciones,
-                      )
-                    ) : (
-                      <Badge variant="outline">Fuera de cabina</Badge>
-                    )}
+                    {dondeEsta(i, catalogo ?? {}) ??
+                      (i.estado === ESTADO_BAJA ? (
+                        "—"
+                      ) : (
+                        <Badge variant="outline">Sin ubicar</Badge>
+                      ))}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    {i.instalado_desde
-                      ? formatearBuenosAires(i.instalado_desde)
-                      : ""}
+                    {fecha(dondeDesde(i))}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <BadgeEstado estado={i.estado} catalogo={catalogo} />
                   </TableCell>
                   {puedeEditar && (
                     <TableCell className="text-right">
