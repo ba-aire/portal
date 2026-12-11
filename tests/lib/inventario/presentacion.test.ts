@@ -3,10 +3,14 @@ import type { Instrumento, Movimiento } from "@/lib/inventario/models";
 import {
   ahoraBuenosAires,
   buenosAiresAIso,
+  CON_BAJAS,
   detalleMovimiento,
-  FUERA_DE_CABINA,
+  dondeEsta,
   filtrarInstrumentos,
   formatearBuenosAires,
+  movimientosPosibles,
+  SIN_ESTADO,
+  SIN_UBICAR,
 } from "@/lib/inventario/presentacion";
 
 describe("hora de Buenos Aires", () => {
@@ -49,6 +53,9 @@ describe("detalleMovimiento", () => {
     instante: "2026-10-01T18:00:00Z",
     origen: { station_code: "cordoba", measurement: "nox" },
     destino: { station_code: "catalinas", measurement: "nox" },
+    origen_sitio: "cordoba",
+    destino_sitio: "catalinas",
+    estado: null,
     cadencia_seg: null,
     rango_operativo: null,
     anula_a: null,
@@ -59,24 +66,105 @@ describe("detalleMovimiento", () => {
     anulado: false,
     anulable: true,
   };
-  const ESTACIONES = [
-    { station_code: "cordoba", station_name: "Córdoba" },
-    { station_code: "catalinas", station_name: "La Boca" },
-  ];
+  const NOMBRES = {
+    estaciones: [
+      { station_code: "cordoba", station_name: "Córdoba" },
+      { station_code: "catalinas", station_name: "La Boca" },
+    ],
+    sitios: [
+      { sitio_code: "cordoba", nombre: "Córdoba", tipo: "cabina" },
+      { sitio_code: "catalinas", nombre: "La Boca", tipo: "cabina" },
+      { sitio_code: "laboratorio", nombre: "Laboratorio", tipo: "laboratorio" },
+      { sitio_code: "deposito", nombre: "Depósito", tipo: "deposito" },
+    ],
+    estados: [
+      {
+        estado: "en_mantenimiento",
+        nombre: "En mantenimiento",
+        descripcion: "",
+        final: false,
+      },
+    ],
+  };
 
   it("una mudanza dice de dónde a dónde", () => {
-    expect(detalleMovimiento(M, ESTACIONES)).toBe(
-      "Córdoba · NOx → La Boca · NOx",
-    );
+    expect(detalleMovimiento(M, NOMBRES)).toBe("Córdoba · NOx → La Boca · NOx");
   });
 
   it("un alta dice su configuración", () => {
     expect(
       detalleMovimiento(
         { ...M, tipo: "alta", cadencia_seg: 5, rango_operativo: 1000 },
-        ESTACIONES,
+        NOMBRES,
       ),
     ).toBe("cadencia 5 s, rango 1000");
+  });
+
+  it("un retiro dice de dónde sale y a qué sitio va", () => {
+    const retiro = {
+      ...M,
+      tipo: "retiro" as const,
+      origen: M.origen,
+      destino: null,
+      destino_sitio: "laboratorio",
+    };
+    expect(detalleMovimiento(retiro, NOMBRES)).toBe(
+      "de Córdoba · NOx, a Laboratorio",
+    );
+    // Retirado del puesto pero queda en la cabina.
+    expect(
+      detalleMovimiento({ ...retiro, destino_sitio: "cordoba" }, NOMBRES),
+    ).toBe("de Córdoba · NOx, queda en la cabina, sin medir");
+    // Un retiro de antes de V23 no dijo a dónde fue.
+    expect(
+      detalleMovimiento(
+        { ...retiro, origen_sitio: null, destino_sitio: null },
+        NOMBRES,
+      ),
+    ).toBe("de Córdoba · NOx, sin destino registrado");
+  });
+
+  it("un traslado, un cambio de estado y una baja", () => {
+    const sinPuesto = { ...M, origen: null, destino: null };
+    expect(
+      detalleMovimiento(
+        {
+          ...sinPuesto,
+          tipo: "ubicacion",
+          origen_sitio: "laboratorio",
+          destino_sitio: "deposito",
+        },
+        NOMBRES,
+      ),
+    ).toBe("Laboratorio → Depósito");
+    expect(
+      detalleMovimiento(
+        {
+          ...sinPuesto,
+          tipo: "ubicacion",
+          origen_sitio: null,
+          destino_sitio: "deposito",
+        },
+        NOMBRES,
+      ),
+    ).toBe("a Depósito");
+    expect(
+      detalleMovimiento(
+        { ...sinPuesto, tipo: "cambio_estado", estado: "en_mantenimiento" },
+        NOMBRES,
+      ),
+    ).toBe("a En mantenimiento");
+    expect(
+      detalleMovimiento(
+        {
+          ...sinPuesto,
+          tipo: "baja",
+          origen_sitio: "deposito",
+          destino_sitio: null,
+        },
+        NOMBRES,
+      ),
+    ).toBe("estaba en Depósito");
   });
 
   it("una anulación dice a cuál anula", () => {
@@ -94,6 +182,7 @@ describe("vistas del inventario", () => {
     serie: string,
     station_code: string | null = null,
     measurement: string | null = null,
+    otros: Partial<Instrumento> = {},
   ): Instrumento => ({
     instrument_id: id,
     marca,
@@ -106,33 +195,93 @@ describe("vistas del inventario", () => {
     cadencia_seg: 5,
     rango_operativo: null,
     ultimo_movimiento_id: id * 10,
+    clase: "analizador",
+    mide: true,
+    sitio_code: station_code,
+    sitio_nombre: station_code ? `Nombre ${station_code}` : null,
+    sitio_tipo: station_code ? "cabina" : null,
+    ubicado_desde: station_code ? "2026-09-01T18:00:00.000Z" : null,
+    estado: station_code ? "operativo" : null,
+    estado_desde: station_code ? "2026-09-01T18:00:00.000Z" : null,
+    ...otros,
   });
   const EQUIPOS = [
     eq(1, "THERMO", "42i", "CM-1", "cifa", "nox"),
     eq(2, "THERMO", "48i", "CM-2", "cifa", "co"),
     eq(3, "ECOTECH", "Serinus 10", "S10-9", "cordoba", "o3"),
     eq(4, "MET ONE", "BAM 1020", "B-77"),
+    eq(5, "TELEDYNE", "T700", "T-5", null, null, {
+      clase: "calibrador",
+      mide: false,
+      sitio_code: "laboratorio",
+      sitio_nombre: "Laboratorio",
+      sitio_tipo: "laboratorio",
+      estado: "en_mantenimiento",
+    }),
+    eq(6, "THERMO", "49i", "CM-6", null, null, {
+      sitio_code: null,
+      estado: "de_baja",
+    }),
   ];
+  const ids = (f: Parameters<typeof filtrarInstrumentos>[1]) =>
+    filtrarInstrumentos(EQUIPOS, f).map((i) => i.instrument_id);
 
   it("filtra por texto en marca, modelo y serie, sin tildes ni mayúsculas, todas las palabras", () => {
-    const ids = (f: Parameters<typeof filtrarInstrumentos>[1]) =>
-      filtrarInstrumentos(EQUIPOS, f).map((i) => i.instrument_id);
     expect(ids({ texto: "thermo" })).toEqual([1, 2]);
     expect(ids({ texto: "thermo 48" })).toEqual([2]);
     expect(ids({ texto: "  b-77 " })).toEqual([4]);
     expect(ids({ texto: "sérinus" })).toEqual([3]);
-    expect(ids({ texto: "" })).toEqual([1, 2, 3, 4]);
+    expect(ids({ texto: "" })).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it("filtra por ubicación (una cabina o fuera de cabina) y modelo", () => {
-    const ids = (f: Parameters<typeof filtrarInstrumentos>[1]) =>
-      filtrarInstrumentos(EQUIPOS, f).map((i) => i.instrument_id);
+  it("filtra por sitio (mida o no) o sin ubicar, y por modelo", () => {
     expect(ids({ ubicacion: "cifa" })).toEqual([1, 2]);
-    expect(ids({ ubicacion: FUERA_DE_CABINA })).toEqual([4]);
-    expect(ids({ ubicacion: null })).toEqual([1, 2, 3, 4]);
+    expect(ids({ ubicacion: "laboratorio" })).toEqual([5]);
+    expect(ids({ ubicacion: SIN_UBICAR })).toEqual([4]);
+    expect(ids({ ubicacion: null })).toEqual([1, 2, 3, 4, 5]);
     expect(ids({ modelo: "THERMO|42i" })).toEqual([1]);
-    expect(ids({ ubicacion: FUERA_DE_CABINA, modelo: "THERMO|42i" })).toEqual(
-      [],
-    );
+    expect(ids({ ubicacion: SIN_UBICAR, modelo: "THERMO|42i" })).toEqual([]);
+  });
+
+  it("sin filtro de estado oculta las bajas; se piden con CON_BAJAS", () => {
+    expect(ids({ estado: null })).toEqual([1, 2, 3, 4, 5]);
+    expect(ids({ estado: CON_BAJAS })).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(ids({ estado: "de_baja" })).toEqual([6]);
+    expect(ids({ estado: "en_mantenimiento" })).toEqual([5]);
+    expect(ids({ estado: SIN_ESTADO })).toEqual([4]);
+  });
+
+  it("filtra por clase", () => {
+    expect(ids({ clase: "calibrador" })).toEqual([5]);
+    expect(ids({ clase: "analizador" })).toEqual([1, 2, 3, 4]);
+  });
+
+  it("dónde está: el puesto si mide, si no el sitio", () => {
+    const nombres = {
+      estaciones: [{ station_code: "cifa", station_name: "Parque Chacabuco" }],
+    };
+    expect(dondeEsta(EQUIPOS[0], nombres)).toBe("Parque Chacabuco · NOx");
+    expect(dondeEsta(EQUIPOS[4])).toBe("Laboratorio");
+    expect(dondeEsta(EQUIPOS[3])).toBeNull();
+    expect(
+      dondeEsta(
+        eq(7, "X", "Y", "Z", null, null, {
+          sitio_code: "cifa",
+          sitio_nombre: "Parque Chacabuco",
+          sitio_tipo: "cabina",
+        }),
+      ),
+    ).toBe("Parque Chacabuco (sin medir)");
+  });
+
+  it("qué movimientos admite cada equipo", () => {
+    expect(movimientosPosibles(EQUIPOS[0])).toEqual(["mudanza", "retiro"]);
+    expect(movimientosPosibles(EQUIPOS[3])).toEqual([
+      "instalacion",
+      "ubicacion",
+    ]);
+    // Un calibrador no mide: no se instala en un puesto, solo se traslada.
+    expect(movimientosPosibles(EQUIPOS[4])).toEqual(["ubicacion"]);
+    expect(movimientosPosibles(EQUIPOS[5])).toEqual([]);
   });
 });

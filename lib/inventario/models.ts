@@ -1,12 +1,14 @@
 import { z } from "zod";
 
-// El inventario de instrumentos (schema `inventario` de airedb, V22 en
-// ba-aire/data, ADR 0018 de infra). Qué aparato estuvo en qué cabina y desde
-// cuándo: de eso sale a qué instrumento se atribuye cada minuto de silver.
+// El inventario de equipos (schema `inventario` de airedb, V22 y V23 en
+// ba-aire/data, ADR 0018 y 0019 de infra). Qué equipo estuvo en qué cabina
+// midiendo qué, y desde cuándo: de eso sale a qué instrumento se atribuye cada
+// minuto de silver. Desde V23, además, en qué sitio está (una cabina, el
+// depósito, el laboratorio, el service externo) y en qué estado.
 //
-// El portal LEE las vistas y ESCRIBE solo por las cinco funciones de V22
-// (alta_instrumento, instalar, retirar, mudar, anular), que dejan cada cambio
-// en el log append-only `inventario.movimiento`. Acá se valida la FORMA del
+// El portal LEE las vistas y ESCRIBE solo por las funciones de `inventario`
+// (alta_instrumento, instalar, mudar, retirar, ubicar, cambiar_estado, baja,
+// anular), que dejan cada cambio en el log append-only `inventario.movimiento`. Acá se valida la FORMA del
 // pedido; la base vuelve a validar todo (orden de los movimientos, cabina
 // libre, cadencia, nada futuro) y su mensaje es el que ve el usuario.
 
@@ -72,31 +74,46 @@ export const AltaSchema = z.object({
 export type AltaPedido = z.infer<typeof AltaSchema>;
 
 // ---- Movimiento de un aparato que ya existe -----------------------------------
+//   instalacion    empieza a medir en una cabina (y queda ubicado ahí)
+//   mudanza        pasa a medir en otra cabina o measurement, en el mismo instante
+//   retiro         deja de medir y va a un sitio (depósito, laboratorio, service,
+//                  o la misma cabina, sin medir)
+//   ubicacion      pasa de un sitio a otro sin medir (un traslado)
+//   cambio_estado  el estado que declara quien registra
+//   baja           sale del inventario para siempre; tiene que estar retirado
 
-export const TIPOS_MOVIMIENTO = ["instalacion", "mudanza", "retiro"] as const;
+export const TIPOS_MOVIMIENTO = [
+  "instalacion",
+  "mudanza",
+  "retiro",
+  "ubicacion",
+  "cambio_estado",
+  "baja",
+] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 
+const base = { instrument_id: InstrumentId, instante, motivo };
+
+/** El estado final: lo deja `baja` y no admite otro movimiento. */
+export const ESTADO_BAJA = "de_baja";
+
 export const MovimientoSchema = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("instalacion"), destino: Lugar, ...base }),
+  z.object({ tipo: z.literal("mudanza"), destino: Lugar, ...base }),
+  // Un retiro sin destino ya no existe desde el portal (ADR 0019).
+  z.object({ tipo: z.literal("retiro"), sitio: codigo, ...base }),
+  z.object({ tipo: z.literal("ubicacion"), sitio: codigo, ...base }),
+  // de_baja no es un estado que se elige: es el movimiento `baja`. La base
+  // también lo rechaza.
   z.object({
-    tipo: z.literal("instalacion"),
-    instrument_id: InstrumentId,
-    destino: Lugar,
-    instante,
-    motivo,
+    tipo: z.literal("cambio_estado"),
+    estado: codigo.refine(
+      (e) => e !== ESTADO_BAJA,
+      "Para dar de baja un equipo, usar «Dar de baja»",
+    ),
+    ...base,
   }),
-  z.object({
-    tipo: z.literal("mudanza"),
-    instrument_id: InstrumentId,
-    destino: Lugar,
-    instante,
-    motivo,
-  }),
-  z.object({
-    tipo: z.literal("retiro"),
-    instrument_id: InstrumentId,
-    instante,
-    motivo,
-  }),
+  z.object({ tipo: z.literal("baja"), ...base }),
 ]);
 export type MovimientoPedido = z.infer<typeof MovimientoSchema>;
 
@@ -115,28 +132,38 @@ export const LIMITE_LISTADO = 500;
 
 // ---- Respuestas ------------------------------------------------------------------
 
-/** Un aparato del inventario y dónde está HOY (null: dado de alta, sin instalar). */
+/**
+ * Un equipo del inventario, como está HOY. Puesto (station_code, measurement),
+ * sitio y estado son independientes: null es "no mide", "sin ubicar" o "sin
+ * estado", que son casos reales (lo retirado antes de V23 no tiene lugar
+ * conocido).
+ */
 export type Instrumento = {
   instrument_id: number;
   marca: string;
   modelo: string;
   serie: string;
+  /** dim.clases_equipo: analizador, meteorologia, calibrador, generador_cero. */
+  clase: string;
+  /** Si su clase tiene puesto de medición: solo esas se instalan. */
+  mide: boolean;
   station_code: string | null;
   station_name: string | null;
   measurement: string | null;
   instalado_desde: string | null;
+  sitio_code: string | null;
+  sitio_nombre: string | null;
+  sitio_tipo: string | null;
+  ubicado_desde: string | null;
+  estado: string | null;
+  estado_desde: string | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   /** El último movimiento vigente: el único que se puede anular. */
   ultimo_movimiento_id: number | null;
 };
 
-export type TipoEnLog =
-  | "alta"
-  | "instalacion"
-  | "retiro"
-  | "mudanza"
-  | "anulacion";
+export type TipoEnLog = TipoMovimiento | "alta" | "anulacion";
 
 /** Una fila del log (inventario.v_movimiento). */
 export type Movimiento = {
@@ -148,8 +175,14 @@ export type Movimiento = {
   serie: string | null;
   /** Cuándo pasó en la cabina. Null en una anulación: no pasó, se registró. */
   instante: string | null;
+  /** El puesto de medición de donde sale y al que va. */
   origen: { station_code: string; measurement: string } | null;
   destino: { station_code: string; measurement: string } | null;
+  /** Los sitios (V23). En los movimientos de V22, el de la cabina. */
+  origen_sitio: string | null;
+  destino_sitio: string | null;
+  /** El estado en que queda: en un cambio de estado y en una baja. */
+  estado: string | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   anula_a: number | null;
@@ -161,9 +194,33 @@ export type Movimiento = {
   anulable: boolean;
 };
 
+/** Un período en un sitio o en un estado, para la historia de la ficha. */
+export type Periodo = {
+  desde: string;
+  /** Null: el vigente. */
+  hasta: string | null;
+};
+export type HistoriaEquipo = {
+  ubicaciones: (Periodo & { sitio_code: string; sitio_nombre: string })[];
+  estados: (Periodo & { estado: string; estado_nombre: string })[];
+};
+
+export type Sitio = { sitio_code: string; nombre: string; tipo: string };
+export type Estado = {
+  estado: string;
+  nombre: string;
+  descripcion: string;
+  final: boolean;
+};
+export type Clase = { clase: string; nombre: string; mide: boolean };
+
 export type CatalogoInventario = {
   estaciones: { station_code: string; station_name: string }[];
   /** Las tablas de bronze: un equipo por measurement (co, nox, meteo...). */
   measurements: string[];
-  modelos: { marca: string; modelo: string }[];
+  modelos: { marca: string; modelo: string; clase: string }[];
+  /** Los vocabularios de V23, en su orden (cabinas primero). */
+  sitios: Sitio[];
+  estados: Estado[];
+  clases: Clase[];
 };

@@ -4,16 +4,34 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import type { CatalogoInventario } from "@/lib/inventario/models";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  type CatalogoInventario,
+  ESTADO_BAJA,
+  type Periodo,
+} from "@/lib/inventario/models";
+import {
+  dondeDesde,
+  dondeEsta,
   formatearBuenosAires,
   nombreAparato,
-  nombreLugar,
 } from "@/lib/inventario/presentacion";
+import { BadgeEstado } from "./badge-estado";
+import CambiarEstado from "./cambiar-estado";
+import DarDeBaja from "./dar-de-baja";
 import MarcoInventario from "./marco";
 import RegistrarMovimiento from "./registrar-movimiento";
 import TablaMovimientos from "./tabla-movimientos";
 import { useInventario } from "./use-inventario";
+
+const fecha = (iso: string | null) => (iso ? formatearBuenosAires(iso) : "—");
 
 function Dato({ termino, children }: { termino: string; children: ReactNode }) {
   return (
@@ -21,6 +39,53 @@ function Dato({ termino, children }: { termino: string; children: ReactNode }) {
       <dt className="text-muted-foreground">{termino}</dt>
       <dd>{children}</dd>
     </div>
+  );
+}
+
+/** Un período de una historia (ubicaciones o estados), del más nuevo al más viejo. */
+function TablaPeriodos<T extends Periodo>({
+  titulo,
+  columna,
+  periodos,
+  valor,
+}: {
+  titulo: string;
+  columna: string;
+  periodos: T[];
+  valor: (p: T) => ReactNode;
+}) {
+  return (
+    <section className="rounded-lg border bg-white px-4 py-3 shadow-sm">
+      <h3 className="mb-2 font-semibold text-primary">{titulo}</h3>
+      {periodos.length === 0 ? (
+        <p className="py-1.5 text-sm text-muted-foreground">
+          Nada registrado todavía.
+        </p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{columna}</TableHead>
+              <TableHead>Desde</TableHead>
+              <TableHead>Hasta</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {periodos.map((p) => (
+              <TableRow key={p.desde}>
+                <TableCell>{valor(p)}</TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {formatearBuenosAires(p.desde)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {p.hasta ? formatearBuenosAires(p.hasta) : "Vigente"}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </section>
   );
 }
 
@@ -38,10 +103,11 @@ export default function FichaEquipo({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { instrumentos, movimientos, error, cargando, recargar } =
+  const { instrumentos, movimientos, historia, error, cargando, recargar } =
     useInventario({ instrument_id: id });
   const equipo = instrumentos?.find((i) => i.instrument_id === id) ?? null;
-  const estaciones = catalogo?.estaciones ?? [];
+  const nombres = catalogo ?? {};
+  const deBaja = equipo?.estado === ESTADO_BAJA;
   const nombre = equipo
     ? nombreAparato(equipo)
     : movimientos?.[0]
@@ -84,6 +150,16 @@ export default function FichaEquipo({
               <Dato termino="Número de serie">
                 <span className="font-mono">{equipo.serie}</span>
               </Dato>
+              <Dato termino="Clase">
+                {catalogo?.clases.find((c) => c.clase === equipo.clase)
+                  ?.nombre ?? equipo.clase}
+                {!equipo.mide && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · no mide: no se instala en un puesto
+                  </span>
+                )}
+              </Dato>
               <Dato termino="Cadencia">
                 {equipo.cadencia_seg != null
                   ? `${equipo.cadencia_seg} s entre lecturas`
@@ -97,42 +173,69 @@ export default function FichaEquipo({
           </section>
 
           <section className="rounded-lg border bg-white px-4 py-3 shadow-sm">
-            <h2 className="mb-2 font-semibold text-primary">Dónde está</h2>
-            {equipo.station_code && equipo.measurement ? (
-              <dl className="divide-y">
-                <Dato termino="Cabina">
-                  {nombreLugar(
-                    {
-                      station_code: equipo.station_code,
-                      measurement: equipo.measurement,
-                    },
-                    estaciones,
-                  )}
-                </Dato>
-                <Dato termino="Desde">
-                  {equipo.instalado_desde
-                    ? formatearBuenosAires(equipo.instalado_desde)
-                    : "—"}
-                </Dato>
-              </dl>
-            ) : (
-              <p className="py-1.5 text-sm">
-                <Badge variant="outline">Fuera de cabina</Badge>{" "}
-                <span className="text-muted-foreground">
-                  Dado de alta y sin instalar, o retirado.
-                </span>
+            <h2 className="mb-2 font-semibold text-primary">
+              Dónde está y en qué estado
+            </h2>
+            <dl className="divide-y">
+              <Dato termino="Dónde está">
+                {dondeEsta(equipo, nombres) ??
+                  (deBaja ? (
+                    "Fuera del inventario"
+                  ) : (
+                    <Badge variant="outline">Sin ubicar</Badge>
+                  ))}
+              </Dato>
+              <Dato termino="Desde">{fecha(dondeDesde(equipo))}</Dato>
+              <Dato termino="Estado">
+                <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
+              </Dato>
+              <Dato termino="Desde">{fecha(equipo.estado_desde)}</Dato>
+            </dl>
+            {deBaja && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Dado de baja: no admite movimientos. Si fue un error, se anula
+                la baja desde la historia.
               </p>
             )}
-            {puedeEditar && catalogo && (
-              <div className="mt-3">
+            {!deBaja && !equipo.sitio_code && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Sin ubicar: se dio de alta o se retiró sin decir a dónde fue.
+                «Trasladar» registra dónde está.
+              </p>
+            )}
+            {puedeEditar && catalogo && !deBaja && (
+              <div className="mt-3 flex flex-wrap gap-2">
                 <RegistrarMovimiento
                   instrumento={equipo}
                   catalogo={catalogo}
                   onRegistrado={recargar}
                 />
+                <CambiarEstado
+                  instrumento={equipo}
+                  catalogo={catalogo}
+                  onRegistrado={recargar}
+                />
+                <DarDeBaja instrumento={equipo} onRegistrado={recargar} />
               </div>
             )}
           </section>
+        </div>
+      )}
+
+      {historia && equipo && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <TablaPeriodos
+            titulo="Por dónde pasó"
+            columna="Sitio"
+            periodos={historia.ubicaciones}
+            valor={(p) => p.sitio_nombre}
+          />
+          <TablaPeriodos
+            titulo="Sus estados"
+            columna="Estado"
+            periodos={historia.estados}
+            valor={(p) => p.estado_nombre}
+          />
         </div>
       )}
 
@@ -141,7 +244,7 @@ export default function FichaEquipo({
           <h2 className="text-lg font-semibold">Historia</h2>
           <TablaMovimientos
             movimientos={movimientos}
-            estaciones={estaciones}
+            nombres={nombres}
             puedeEditar={puedeEditar}
             conEquipo={false}
             onAnulado={recargar}

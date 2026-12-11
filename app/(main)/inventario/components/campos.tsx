@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { CatalogoInventario } from "@/lib/inventario/models";
+import type { CatalogoInventario, Sitio } from "@/lib/inventario/models";
 import { nombreEquipo } from "@/lib/revision/presentacion";
 
 // Los campos que comparten el alta y los movimientos.
@@ -63,6 +63,42 @@ export function CamposLugar({
         </Select>
       </div>
     </>
+  );
+}
+
+/**
+ * A qué sitio va: las cabinas, el depósito, el laboratorio, el service. Los
+ * agrupa por tipo, en el orden del catálogo.
+ */
+export function CampoSitio({
+  id,
+  sitios,
+  valor,
+  onCambio,
+  etiqueta = "A dónde va",
+}: {
+  id: string;
+  sitios: Sitio[];
+  valor: string;
+  onCambio: (v: string) => void;
+  etiqueta?: string;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{etiqueta}</Label>
+      <Select value={valor} onValueChange={onCambio}>
+        <SelectTrigger id={id}>
+          <SelectValue placeholder="Elegir" />
+        </SelectTrigger>
+        <SelectContent>
+          {sitios.map((s) => (
+            <SelectItem key={s.sitio_code} value={s.sitio_code}>
+              {s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 

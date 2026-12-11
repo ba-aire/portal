@@ -16,6 +16,7 @@ import {
   ETIQUETA_PROCEDENCIA,
   ETIQUETA_TIPO,
   formatearBuenosAires,
+  type Nombres,
   nombreAparato,
 } from "@/lib/inventario/presentacion";
 import AnularMovimiento from "./anular-movimiento";
@@ -27,13 +28,14 @@ import AnularMovimiento from "./anular-movimiento";
  */
 export default function TablaMovimientos({
   movimientos,
-  estaciones,
+  nombres,
   puedeEditar,
   conEquipo = true,
   onAnulado,
 }: {
   movimientos: Movimiento[];
-  estaciones: { station_code: string; station_name: string }[];
+  /** Los nombres de cabinas, sitios y estados: el catálogo, o lo que haya. */
+  nombres: Nombres;
   puedeEditar: boolean;
   conEquipo?: boolean;
   onAnulado: () => void;
@@ -85,7 +87,7 @@ export default function TablaMovimientos({
                   </Link>
                 </TableCell>
               )}
-              <TableCell>{detalleMovimiento(m, estaciones)}</TableCell>
+              <TableCell>{detalleMovimiento(m, nombres)}</TableCell>
               <TableCell className="max-w-xs whitespace-pre-wrap">
                 {m.motivo}
               </TableCell>
