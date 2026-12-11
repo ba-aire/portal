@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/table";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import {
-  type EstadoEquipo,
+  FUERA_DE_CABINA,
   filtrarInstrumentos,
   formatearBuenosAires,
   nombreLugar,
@@ -22,12 +22,6 @@ import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
 import MarcoInventario from "./marco";
 import RegistrarMovimiento from "./registrar-movimiento";
 import { useInventario } from "./use-inventario";
-
-const ESTADOS: { valor: EstadoEquipo; texto: string }[] = [
-  { valor: "todos", texto: "Todos" },
-  { valor: "instalados", texto: "Instalados" },
-  { valor: "sin_instalar", texto: "Fuera de cabina" },
-];
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({
@@ -39,8 +33,7 @@ export default function Equipos({
 }) {
   const { instrumentos, error, cargando, recargar } = useInventario();
   const [texto, setTexto] = useState("");
-  const [estado, setEstado] = useState<EstadoEquipo>("todos");
-  const [estacion, setEstacion] = useState(TODAS);
+  const [ubicacion, setUbicacion] = useState(TODAS);
   const [modelo, setModelo] = useState(TODAS);
 
   const estaciones = catalogo?.estaciones ?? [];
@@ -56,11 +49,10 @@ export default function Equipos({
     () =>
       filtrarInstrumentos(instrumentos ?? [], {
         texto,
-        estado,
-        estacion: estacion === TODAS ? null : estacion,
+        ubicacion: ubicacion === TODAS ? null : ubicacion,
         modelo: modelo === TODAS ? null : modelo,
       }),
-    [instrumentos, texto, estado, estacion, modelo],
+    [instrumentos, texto, ubicacion, modelo],
   );
 
   return (
@@ -76,23 +68,17 @@ export default function Equipos({
       <FilaFiltros>
         <Buscador id="equipos-buscar" valor={texto} onCambio={setTexto} />
         <Selector
-          id="equipos-estado"
-          etiqueta="Estado"
-          valor={estado}
-          onCambio={(v) => setEstado(v as EstadoEquipo)}
-          opciones={ESTADOS}
-          todas={null}
-          ancho="w-40"
-        />
-        <Selector
-          id="equipos-estacion"
-          etiqueta="Estación"
-          valor={estacion}
-          onCambio={setEstacion}
-          opciones={estaciones.map((e) => ({
-            valor: e.station_code,
-            texto: e.station_name,
-          }))}
+          id="equipos-ubicacion"
+          etiqueta="Ubicación"
+          valor={ubicacion}
+          onCambio={setUbicacion}
+          opciones={[
+            ...estaciones.map((e) => ({
+              valor: e.station_code,
+              texto: e.station_name,
+            })),
+            { valor: FUERA_DE_CABINA, texto: "Fuera de cabina" },
+          ]}
         />
         <Selector
           id="equipos-modelo"
@@ -119,10 +105,8 @@ export default function Equipos({
               <TableRow>
                 <TableHead>Marca y modelo</TableHead>
                 <TableHead>Número de serie</TableHead>
-                <TableHead>Dónde está</TableHead>
+                <TableHead>Ubicación</TableHead>
                 <TableHead>Desde</TableHead>
-                <TableHead className="text-right">Cadencia</TableHead>
-                <TableHead className="text-right">Rango</TableHead>
                 {puedeEditar && <TableHead />}
               </TableRow>
             </TableHeader>
@@ -157,12 +141,6 @@ export default function Equipos({
                     {i.instalado_desde
                       ? formatearBuenosAires(i.instalado_desde)
                       : ""}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {i.cadencia_seg != null ? `${i.cadencia_seg} s` : "—"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {i.rango_operativo ?? "—"}
                   </TableCell>
                   {puedeEditar && (
                     <TableCell className="text-right">

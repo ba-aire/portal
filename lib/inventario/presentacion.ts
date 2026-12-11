@@ -115,14 +115,14 @@ export function detalleMovimiento(
 
 // ---- Vistas ------------------------------------------------------------------------
 
-export type EstadoEquipo = "todos" | "instalados" | "sin_instalar";
+/** Valor del filtro de ubicación para los equipos que no están en ninguna cabina. */
+export const FUERA_DE_CABINA = "__fuera__";
 
 export type FiltroEquipos = {
   /** Busca en marca, modelo y número de serie, sin distinguir mayúsculas. */
   texto?: string;
-  /** Solo los instalados en esa estación. */
-  estacion?: string | null;
-  estado?: EstadoEquipo;
+  /** Un `station_code` (los instalados en esa cabina) o `FUERA_DE_CABINA`. */
+  ubicacion?: string | null;
   /** "MARCA|MODELO", como lo arma el select. */
   modelo?: string | null;
 };
@@ -142,10 +142,9 @@ export function filtrarInstrumentos<T extends Instrumento>(
     .split(/\s+/)
     .filter(Boolean);
   return instrumentos.filter((i) => {
-    const instalado = i.station_code !== null;
-    if (f.estado === "instalados" && !instalado) return false;
-    if (f.estado === "sin_instalar" && instalado) return false;
-    if (f.estacion && i.station_code !== f.estacion) return false;
+    if (f.ubicacion === FUERA_DE_CABINA) {
+      if (i.station_code !== null) return false;
+    } else if (f.ubicacion && i.station_code !== f.ubicacion) return false;
     if (f.modelo && `${i.marca}|${i.modelo}` !== f.modelo) return false;
     if (palabras.length === 0) return true;
     const pajar = normalizar(`${i.marca} ${i.modelo} ${i.serie}`);

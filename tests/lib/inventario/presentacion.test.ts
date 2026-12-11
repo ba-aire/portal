@@ -4,6 +4,7 @@ import {
   ahoraBuenosAires,
   buenosAiresAIso,
   detalleMovimiento,
+  FUERA_DE_CABINA,
   filtrarInstrumentos,
   formatearBuenosAires,
 } from "@/lib/inventario/presentacion";
@@ -123,13 +124,15 @@ describe("vistas del inventario", () => {
     expect(ids({ texto: "" })).toEqual([1, 2, 3, 4]);
   });
 
-  it("filtra por estado, estación y modelo", () => {
+  it("filtra por ubicación (una cabina o fuera de cabina) y modelo", () => {
     const ids = (f: Parameters<typeof filtrarInstrumentos>[1]) =>
       filtrarInstrumentos(EQUIPOS, f).map((i) => i.instrument_id);
-    expect(ids({ estado: "instalados" })).toEqual([1, 2, 3]);
-    expect(ids({ estado: "sin_instalar" })).toEqual([4]);
-    expect(ids({ estacion: "cifa" })).toEqual([1, 2]);
+    expect(ids({ ubicacion: "cifa" })).toEqual([1, 2]);
+    expect(ids({ ubicacion: FUERA_DE_CABINA })).toEqual([4]);
+    expect(ids({ ubicacion: null })).toEqual([1, 2, 3, 4]);
     expect(ids({ modelo: "THERMO|42i" })).toEqual([1]);
-    expect(ids({ estacion: "cifa", estado: "sin_instalar" })).toEqual([]);
+    expect(ids({ ubicacion: FUERA_DE_CABINA, modelo: "THERMO|42i" })).toEqual(
+      [],
+    );
   });
 });
