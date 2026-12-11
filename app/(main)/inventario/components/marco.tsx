@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertCircle, HardDrive, Loader2, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  Cylinder,
+  HardDrive,
+  Loader2,
+  Package,
+  RefreshCw,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -12,9 +19,9 @@ import { cn } from "@/lib/utils";
 import NuevoInstrumento from "./nuevo-instrumento";
 
 // Las vistas del inventario. El menú lateral tiene un solo ítem, Inventario:
-// se pasa de una vista a otra con estas pestañas, que se muestran cuando hay
-// más de una. Cilindros y Repuestos se suman acá. No hay vista del log
-// completo: cada ficha muestra el de su equipo.
+// se pasa de una vista a otra con estas pestañas (se muestran cuando hay más
+// de una). Los cilindros y los repuestos no son equipos (ADR 0019): tienen su
+// vista. No hay vista del log completo: cada ficha muestra el de su equipo.
 const VISTAS = [
   {
     title: "Equipos",
@@ -23,11 +30,14 @@ const VISTAS = [
     // La ficha de cada equipo (/inventario/equipos/12) marca esta pestaña.
     subrutas: true,
   },
+  { title: "Cilindros", url: "/inventario/cilindros", icon: Cylinder },
+  { title: "Repuestos", url: "/inventario/repuestos", icon: Package },
 ];
 
 /**
  * Lo común a todas las pantallas del inventario: el título, las pestañas de
- * las vistas, el alta como acción secundaria y el error.
+ * las vistas y el error. Las pantallas de equipos pasan además el catálogo
+ * (el alta de un equipo es su acción secundaria) y `onRecargar` (Actualizar).
  */
 export default function MarcoInventario({
   titulo,
@@ -41,11 +51,12 @@ export default function MarcoInventario({
 }: {
   titulo: string;
   descripcion: ReactNode;
-  catalogo: CatalogoInventario | null;
-  puedeEditar: boolean;
-  cargando: boolean;
-  error: string | null;
-  onRecargar: () => void;
+  /** Solo en las pantallas de equipos. `null`: no se pudo leer. */
+  catalogo?: CatalogoInventario | null;
+  puedeEditar?: boolean;
+  cargando?: boolean;
+  error?: string | null;
+  onRecargar?: () => void;
   children: ReactNode;
 }) {
   const ruta = usePathname();
@@ -61,20 +72,22 @@ export default function MarcoInventario({
         description={descripcion}
         acciones={
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onRecargar}
-              disabled={cargando}
-              title="Volver a leer el inventario"
-            >
-              {cargando ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
-              )}
-              <span className="sr-only sm:not-sr-only">Actualizar</span>
-            </Button>
+            {onRecargar && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onRecargar}
+                disabled={cargando}
+                title="Volver a leer el inventario"
+              >
+                {cargando ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-4 w-4" />
+                )}
+                <span className="sr-only sm:not-sr-only">Actualizar</span>
+              </Button>
+            )}
             {puedeEditar && catalogo && (
               <NuevoInstrumento
                 catalogo={catalogo}
@@ -109,7 +122,7 @@ export default function MarcoInventario({
         </nav>
       )}
 
-      {!catalogo && (
+      {catalogo === null && (
         <p className="flex items-center gap-2 text-sm text-red-600">
           <AlertCircle className="h-4 w-4" />
           No se pudo leer el catálogo de estaciones y modelos.
