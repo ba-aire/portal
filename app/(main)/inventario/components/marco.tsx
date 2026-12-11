@@ -1,21 +1,41 @@
 "use client";
 
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  HardDrive,
+  History,
+  Loader2,
+  RefreshCw,
+  Warehouse,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
-import { inventario } from "@/components/sidebar/items";
 import SonnerToaster from "@/components/sonner-toaster";
 import { Button } from "@/components/ui/button";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { cn } from "@/lib/utils";
 import NuevoInstrumento from "./nuevo-instrumento";
 
+// Las vistas del inventario. El menú lateral tiene un solo ítem, Inventario:
+// se pasa de una vista a otra con estas pestañas. Cilindros y Repuestos se
+// suman acá.
+const VISTAS = [
+  { title: "Por ubicación", url: "/inventario", icon: Warehouse },
+  {
+    title: "Equipos",
+    url: "/inventario/equipos",
+    icon: HardDrive,
+    // La ficha de cada equipo (/inventario/equipos/12) marca esta pestaña.
+    subrutas: true,
+  },
+  { title: "Movimientos", url: "/inventario/movimientos", icon: History },
+];
+
 /**
  * Lo común a todas las pantallas del inventario: el título, las pestañas de
- * las vistas (las mismas que el menú lateral, a mano cuando el menú está
- * plegado o en el celular), el alta como acción secundaria y el error.
+ * las vistas, el alta como acción secundaria y el error.
  */
 export default function MarcoInventario({
   titulo,
@@ -75,7 +95,7 @@ export default function MarcoInventario({
 
       <nav aria-label="Vistas del inventario" className="border-b">
         <ul className="-mb-px flex flex-wrap gap-1">
-          {inventario.map((v) => (
+          {VISTAS.map((v) => (
             <li key={v.url}>
               <Link
                 href={v.url}

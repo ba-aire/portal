@@ -11,6 +11,8 @@ describe("etiquetaSegmento", () => {
   it("las etiquetas fijas y el resto con mayúscula inicial", () => {
     expect(etiquetaSegmento("ica")).toBe("ICA");
     expect(etiquetaSegmento("validacion")).toBe("Validación");
+    expect(etiquetaSegmento("cargas")).toBe("Importar datos");
+    expect(etiquetaSegmento("descargas")).toBe("Exportar datos");
     expect(etiquetaSegmento("estaciones")).toBe("Estaciones");
     expect(etiquetaSegmento("reporte-mensual")).toBe("Reporte Mensual");
   });

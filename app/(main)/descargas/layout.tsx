@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "BA Aire - Descargas",
+  title: "BA Aire - Exportar datos",
 };
 
 export default function DescargasLayout({

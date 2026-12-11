@@ -149,7 +149,7 @@ export default function Filtros({
       <PageHeader
         centrado
         className="mb-10"
-        title="Descargas"
+        title="Exportar datos"
         description="Seleccioná estación, integración y rango de fechas para descargar los datos. Los datos minutales se descargan de a un día, con la franja horaria que elijas."
       />
       <div className="flex flex-col flex-wrap md:flex-row gap-4 items-center justify-center text-primary">

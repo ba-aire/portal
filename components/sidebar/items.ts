@@ -1,29 +1,30 @@
 import {
-  ChartLine,
-  Download,
+  Database,
   FileChartLine,
-  HardDrive,
-  History,
   MapPinned,
-  SquareCheck,
-  Upload,
   Warehouse,
   Wind,
 } from "lucide-react";
 import { CODIGOS_ESTACION, ESTACIONES, urlEstacion } from "@/lib/estaciones";
 
-// ICA = índice de calidad del aire.
+// El menú lateral: un ítem por módulo (BAIRE-118). Los que tienen varias
+// pantallas (Estaciones, Datos) se despliegan en subítems; Reportes e
+// Inventario son un solo ítem, y las vistas del inventario son pestañas dentro
+// de su página.
+
+// ICA = índice de calidad del aire. Es un mapa: lleva el ícono del mapa, y
+// Estaciones el del viento.
 export const ica = [
   {
     title: "ICA",
     url: "/ica",
-    icon: Wind,
+    icon: MapPinned,
   },
 ];
 
 export const estaciones = {
   title: "Estaciones",
-  icon: MapPinned,
+  icon: Wind,
   url: "/estaciones",
   // Una por estación, en el orden de lib/estaciones.ts.
   items: CODIGOS_ESTACION.map((codigo) => ({
@@ -32,13 +33,23 @@ export const estaciones = {
   })),
 };
 
-export const datos = [
-  {
-    title: "Explorar Datos",
-    url: "/datos/contaminante",
-    icon: ChartLine,
-  },
-];
+// Los datos medidos, en el orden en que se trabajan. Las urls son las de
+// siempre (/cargas, /descargas): cambian los nombres, no las rutas.
+// - Importar: carga manual de promedios horarios ya validados (cortes de
+//   telemetría). La ven todos; cargar y anular, un EDITOR o un ADMIN.
+// - Validar: revisión manual (invalidar minutos, reincorporar alarmas). La ven
+//   todos; registrar y anular, un EDITOR o un ADMIN.
+export const datos = {
+  title: "Datos",
+  icon: Database,
+  url: "/datos",
+  items: [
+    { title: "Explorar", url: "/datos/contaminante" },
+    { title: "Importar", url: "/cargas" },
+    { title: "Validar", url: "/validacion" },
+    { title: "Exportar", url: "/descargas" },
+  ],
+};
 
 export const reportes = [
   {
@@ -48,54 +59,15 @@ export const reportes = [
   },
 ];
 
-export const descargas = [
-  {
-    title: "Descargas",
-    url: "/descargas",
-    icon: Download,
-  },
-];
-
-// Revisión manual de los datos: invalidar minutos, reincorporar alarmas. La ven
-// todos (el listado es parte de leer los datos); registrar y anular, un EDITOR o un ADMIN.
-export const validacion = [
-  {
-    title: "Validación",
-    url: "/validacion",
-    icon: SquareCheck,
-  },
-];
-
-// Carga manual de promedios horarios ya validados (cortes de telemetría). La
-// ven todos; cargar y anular, un EDITOR o un ADMIN.
-export const cargas = [
-  {
-    title: "Carga de datos",
-    url: "/cargas",
-    icon: Upload,
-  },
-];
-
 // El inventario (data V22, ADR 0018 y 0019 de infra): dónde está cada equipo,
-// qué hay en cada cabina y la bitácora de movimientos. Lo ven todos; dar de
-// alta, mover y anular, un EDITOR o un ADMIN. Cilindros y repuestos se suman
-// acá como vistas nuevas; Mantenimiento es otro módulo del menú.
+// qué hay en cada cabina y la bitácora de movimientos. Un solo ítem, marcado en
+// todas sus pantallas (por ubicación, equipos, fichas, movimientos). Lo ven
+// todos; dar de alta, mover y anular, un EDITOR o un ADMIN.
 export const inventario = [
   {
-    title: "Por ubicación",
+    title: "Inventario",
     url: "/inventario",
     icon: Warehouse,
-  },
-  {
-    title: "Equipos",
-    url: "/inventario/equipos",
-    icon: HardDrive,
-    // La ficha de cada equipo (/inventario/equipos/12) marca este ítem.
     subrutas: true,
-  },
-  {
-    title: "Movimientos",
-    url: "/inventario/movimientos",
-    icon: History,
   },
 ];
