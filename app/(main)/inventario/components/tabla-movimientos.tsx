@@ -1,0 +1,115 @@
+"use client";
+
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type { Movimiento } from "@/lib/inventario/models";
+import {
+  detalleMovimiento,
+  ETIQUETA_PROCEDENCIA,
+  ETIQUETA_TIPO,
+  formatearBuenosAires,
+  nombreAparato,
+} from "@/lib/inventario/presentacion";
+import AnularMovimiento from "./anular-movimiento";
+
+/**
+ * El log, del más nuevo al más viejo. Una anulación es su propia fila; la
+ * anulada queda en gris con su marca. `conEquipo` agrega la columna del equipo
+ * (en la ficha sobra: es siempre el mismo).
+ */
+export default function TablaMovimientos({
+  movimientos,
+  estaciones,
+  puedeEditar,
+  conEquipo = true,
+  onAnulado,
+}: {
+  movimientos: Movimiento[];
+  estaciones: { station_code: string; station_name: string }[];
+  puedeEditar: boolean;
+  conEquipo?: boolean;
+  onAnulado: () => void;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-md border bg-white">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>#</TableHead>
+            <TableHead>Cuándo pasó</TableHead>
+            <TableHead>Movimiento</TableHead>
+            {conEquipo && <TableHead>Equipo</TableHead>}
+            <TableHead>Detalle</TableHead>
+            <TableHead>Motivo</TableHead>
+            <TableHead>Registrado</TableHead>
+            {puedeEditar && <TableHead />}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {movimientos.map((m) => (
+            <TableRow
+              key={m.movimiento_id}
+              className={
+                m.anulado || m.tipo === "anulacion"
+                  ? "text-muted-foreground"
+                  : undefined
+              }
+            >
+              <TableCell>{m.movimiento_id}</TableCell>
+              <TableCell className="whitespace-nowrap">
+                {m.instante ? formatearBuenosAires(m.instante) : "—"}
+              </TableCell>
+              <TableCell className="whitespace-nowrap">
+                {ETIQUETA_TIPO[m.tipo]}
+                {m.anulado && (
+                  <Badge variant="outline" className="ml-2">
+                    Anulado
+                  </Badge>
+                )}
+              </TableCell>
+              {conEquipo && (
+                <TableCell className="whitespace-nowrap">
+                  <Link
+                    href={`/inventario/equipos/${m.instrument_id}`}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {nombreAparato(m)}
+                  </Link>
+                </TableCell>
+              )}
+              <TableCell>{detalleMovimiento(m, estaciones)}</TableCell>
+              <TableCell className="max-w-xs whitespace-pre-wrap">
+                {m.motivo}
+              </TableCell>
+              <TableCell className="whitespace-nowrap text-xs">
+                {formatearBuenosAires(m.registrado_en)}
+                <br />
+                {m.registrado_por}
+                {m.procedencia !== "portal" && (
+                  <Badge variant="secondary" className="ml-2">
+                    {ETIQUETA_PROCEDENCIA[m.procedencia]}
+                  </Badge>
+                )}
+              </TableCell>
+              {puedeEditar && (
+                <TableCell>
+                  {m.anulable && (
+                    <AnularMovimiento movimiento={m} onAnulado={onAnulado} />
+                  )}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}

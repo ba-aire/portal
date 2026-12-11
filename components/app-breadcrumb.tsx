@@ -15,7 +15,8 @@ import { cn, splitPathName } from "@/lib/utils";
 // Segmentos de la URL que no se muestran con la mayúscula inicial de siempre:
 // "ica" es una sigla.
 const ETIQUETAS: Record<string, string> = {
-  cargas: "Carga de datos",
+  cargas: "Importar datos",
+  descargas: "Exportar datos",
   ica: "ICA",
   validacion: "Validación",
 };
@@ -25,7 +26,9 @@ const ETIQUETAS: Record<string, string> = {
  * ("catalinas" → "La Boca"), una etiqueta fija si la tiene, y si no el
  * segmento con mayúscula inicial ("reporte-mensual" → "Reporte Mensual").
  */
-export function etiquetaSegmento(parte: string): string {
+export function etiquetaSegmento(parte: string, anterior?: string): string {
+  // La ficha de un equipo del inventario: /inventario/equipos/12.
+  if (anterior === "equipos" && /^\d+$/.test(parte)) return `Equipo ${parte}`;
   if (esEstacion(parte)) return nombreEstacion(parte);
   if (ETIQUETAS[parte]) return ETIQUETAS[parte];
   return parte
@@ -48,11 +51,11 @@ export function AppBreadCrumb() {
             <BreadcrumbItem>
               {index === partesRuta.length - 1 ? (
                 <BreadcrumbPage className="font-medium text-primary">
-                  {etiquetaSegmento(parte)}
+                  {etiquetaSegmento(parte, partesRuta[index - 1])}
                 </BreadcrumbPage>
               ) : (
                 <span className="font-medium text-primary/70">
-                  {etiquetaSegmento(parte)}
+                  {etiquetaSegmento(parte, partesRuta[index - 1])}
                 </span>
               )}
             </BreadcrumbItem>

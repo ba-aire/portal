@@ -11,7 +11,14 @@ describe("etiquetaSegmento", () => {
   it("las etiquetas fijas y el resto con mayúscula inicial", () => {
     expect(etiquetaSegmento("ica")).toBe("ICA");
     expect(etiquetaSegmento("validacion")).toBe("Validación");
+    expect(etiquetaSegmento("cargas")).toBe("Importar datos");
+    expect(etiquetaSegmento("descargas")).toBe("Exportar datos");
     expect(etiquetaSegmento("estaciones")).toBe("Estaciones");
     expect(etiquetaSegmento("reporte-mensual")).toBe("Reporte Mensual");
+  });
+
+  it("la ficha de un equipo del inventario dice qué equipo es", () => {
+    expect(etiquetaSegmento("12", "equipos")).toBe("Equipo 12");
+    expect(etiquetaSegmento("12", "otra")).toBe("12");
   });
 });

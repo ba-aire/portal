@@ -1,39 +1,33 @@
 "use client";
 
 import {
-  cargas,
   datos,
-  descargas,
   estaciones,
   ica,
+  inventario,
   reportes,
-  validacion,
 } from "@/components/sidebar/items";
-import {
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupLabel,
-} from "@/components/ui/sidebar";
+import { SidebarContent, SidebarGroup } from "@/components/ui/sidebar";
 import { Menu } from "./sidebar-menu";
 import { MenuSub } from "./sidebar-menu-sub";
 
+// Un ítem por módulo, sin títulos de grupo ni separadores entre ellos
+// (BAIRE-118): las únicas líneas del menú son las que lo separan del encabezado
+// y del usuario (app-sidebar.tsx). Mantenimiento entra como otro ítem, debajo de
+// Inventario.
 export function Content() {
   return (
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel>Tiempo Real</SidebarGroupLabel>
         <Menu items={ica} />
         <MenuSub
           title={estaciones.title}
           items={estaciones.items}
           icon={estaciones.icon}
         />
-        <SidebarGroupLabel>Datos Históricos</SidebarGroupLabel>
-        <Menu items={datos} />
+        <MenuSub title={datos.title} items={datos.items} icon={datos.icon} />
         <Menu items={reportes} />
-        <Menu items={descargas} />
-        <Menu items={validacion} />
-        <Menu items={cargas} />
+        <Menu items={inventario} />
       </SidebarGroup>
     </SidebarContent>
   );

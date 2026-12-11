@@ -18,6 +18,7 @@ const protectedRoutes = [
   "/descargas",
   "/estaciones",
   "/ica",
+  "/inventario",
   "/reportes",
   "/validacion",
 ];
