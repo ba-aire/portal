@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  avisoSinEfecto,
   etiquetaSerie,
   formatearInstante,
   localAIso,
+  minutosQueCambia,
   nombreEquipo,
   opcionesDeSerie,
   serieDeOpcion,
@@ -77,5 +79,57 @@ describe("localAIso y formatearInstante", () => {
   });
   it.each(["", "no-es-fecha"])("%j es null", (v) => {
     expect(localAIso(v)).toBeNull();
+  });
+});
+
+describe("minutosQueCambia y avisoSinEfecto (BAIRE-121)", () => {
+  type Minutos = { minutos: Record<string, number> }[];
+
+  // El caso que lo motivó: el equipo quedó en mantenimiento de más, midiendo bien.
+  const soloMantenimiento: Minutos = [{ minutos: { service: 12, ok: 0 } }];
+
+  it("reincorporar no toca el mantenimiento", () => {
+    expect(minutosQueCambia("reincorporar", soloMantenimiento)).toBe(0);
+    expect(avisoSinEfecto("reincorporar", soloMantenimiento)).toBe(
+      "«Reincorporar alarmas» no cambiaría ningún minuto de este período: solo cambia minutos con estado Alarma, y no hay ninguno.",
+    );
+  });
+
+  it("invalidar no toca el mantenimiento ni lo ya invalidado", () => {
+    const p: Minutos = [{ minutos: { service: 5, invalidado: 30, zero: 10 } }];
+    expect(minutosQueCambia("invalidar", p)).toBe(0);
+    expect(avisoSinEfecto("invalidar", p)).toBe(
+      "«Invalidar» no cambiaría ningún minuto de este período: solo cambia minutos con estado OK o Alarma, y no hay ninguno.",
+    );
+  });
+
+  it("suma todos los parámetros de un equipo", () => {
+    const nox: Minutos = [
+      { minutos: { alarm: 2, ok: 10 } },
+      { minutos: { service: 4 } },
+      { minutos: { alarm: 1 } },
+    ];
+    expect(minutosQueCambia("reincorporar", nox)).toBe(3);
+    expect(minutosQueCambia("invalidar", nox)).toBe(13);
+    expect(avisoSinEfecto("reincorporar", nox)).toBeNull();
+  });
+
+  it("basta un minuto de un parámetro para no avisar", () => {
+    expect(
+      avisoSinEfecto("reincorporar", [
+        { minutos: { service: 59 } },
+        { minutos: { alarm: 1 } },
+      ]),
+    ).toBeNull();
+  });
+
+  it("sin minutos en la serie, otro aviso", () => {
+    const vacio: Minutos = [{ minutos: {} }, { minutos: {} }];
+    expect(avisoSinEfecto("invalidar", vacio)).toBe(
+      "No hay minutos de esta serie en el período: la revisión no cambiaría nada.",
+    );
+    expect(avisoSinEfecto("reincorporar", [])).toBe(
+      "No hay minutos de esta serie en el período: la revisión no cambiaría nada.",
+    );
   });
 });
