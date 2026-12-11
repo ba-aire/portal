@@ -126,9 +126,9 @@ export default function NuevoInstrumento({
           <DialogTitle>Alta de un equipo</DialogTitle>
           <DialogDescription>
             Un equipo que entra a la red: queda en el inventario sin instalar, y
-            se instala después desde la vista por ubicación. Si el modelo no
-            está en la lista, hay que agregarlo antes al catálogo de modelos (lo
-            administra el área de datos).
+            se instala después desde su ficha. Si el modelo no está en la lista,
+            hay que agregarlo antes al catálogo de modelos (lo administra el
+            área de datos).
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">

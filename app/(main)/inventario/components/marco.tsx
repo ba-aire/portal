@@ -6,7 +6,6 @@ import {
   History,
   Loader2,
   RefreshCw,
-  Warehouse,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,7 +21,6 @@ import NuevoInstrumento from "./nuevo-instrumento";
 // se pasa de una vista a otra con estas pestañas. Cilindros y Repuestos se
 // suman acá.
 const VISTAS = [
-  { title: "Por ubicación", url: "/inventario", icon: Warehouse },
   {
     title: "Equipos",
     url: "/inventario/equipos",

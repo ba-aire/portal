@@ -115,8 +115,6 @@ export function detalleMovimiento(
 
 // ---- Vistas ------------------------------------------------------------------------
 
-type Estacion = { station_code: string; station_name: string };
-
 export type EstadoEquipo = "todos" | "instalados" | "sin_instalar";
 
 export type FiltroEquipos = {
@@ -153,63 +151,4 @@ export function filtrarInstrumentos<T extends Instrumento>(
     const pajar = normalizar(`${i.marca} ${i.modelo} ${i.serie}`);
     return palabras.every((p) => pajar.includes(p));
   });
-}
-
-export type GrupoUbicacion = {
-  /** station_code, o null para lo que no está en ninguna cabina. */
-  station_code: string | null;
-  nombre: string;
-  instrumentos: Instrumento[];
-};
-
-/**
- * Los equipos agrupados por dónde están: una cabina por estación, en el orden
- * del catálogo (con las que no tienen nada instalado también, para que se vea
- * que están vacías), y al final lo que no está en ninguna cabina. Dentro de
- * cada cabina, por equipo (co, meteo, nox...).
- */
-export function agruparPorUbicacion(
-  instrumentos: Instrumento[],
-  estaciones: Estacion[],
-): GrupoUbicacion[] {
-  const porEstacion = new Map<string, Instrumento[]>();
-  const fuera: Instrumento[] = [];
-  for (const i of instrumentos) {
-    if (i.station_code === null) {
-      fuera.push(i);
-      continue;
-    }
-    const lista = porEstacion.get(i.station_code) ?? [];
-    lista.push(i);
-    porEstacion.set(i.station_code, lista);
-  }
-  const ordenar = (l: Instrumento[]) =>
-    [...l].sort(
-      (a, b) =>
-        (a.measurement ?? "").localeCompare(b.measurement ?? "") ||
-        nombreAparato(a).localeCompare(nombreAparato(b)),
-    );
-  const grupos: GrupoUbicacion[] = estaciones.map((e) => ({
-    station_code: e.station_code,
-    nombre: e.station_name,
-    instrumentos: ordenar(porEstacion.get(e.station_code) ?? []),
-  }));
-  // Una estación que no está en el catálogo no se esconde.
-  for (const [code, lista] of porEstacion) {
-    if (!estaciones.some((e) => e.station_code === code)) {
-      grupos.push({
-        station_code: code,
-        nombre: lista[0].station_name ?? code,
-        instrumentos: ordenar(lista),
-      });
-    }
-  }
-  grupos.push({
-    station_code: null,
-    nombre: "Fuera de cabina",
-    instrumentos: [...fuera].sort((a, b) =>
-      nombreAparato(a).localeCompare(nombreAparato(b)),
-    ),
-  });
-  return grupos;
 }

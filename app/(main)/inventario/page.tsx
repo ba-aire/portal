@@ -1,14 +1,7 @@
-import type { Metadata } from "next";
-import PorUbicacion from "./components/por-ubicacion";
-import { contextoInventario } from "./contexto";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "BA Aire - Inventario",
-  description: "Qué equipo hay en cada cabina y qué está fuera de ellas",
-};
-
-export const dynamic = "force-dynamic";
-
-export default async function InventarioPage() {
-  return <PorUbicacion {...(await contextoInventario())} />;
+// El inventario arranca en Equipos: el menú lleva a /inventario, que queda
+// marcado en todas sus pantallas.
+export default function InventarioPage() {
+  redirect("/inventario/equipos");
 }

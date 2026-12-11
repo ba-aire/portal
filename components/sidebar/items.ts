@@ -61,7 +61,7 @@ export const reportes = [
 
 // El inventario (data V22, ADR 0018 y 0019 de infra): dónde está cada equipo,
 // qué hay en cada cabina y la bitácora de movimientos. Un solo ítem, marcado en
-// todas sus pantallas (por ubicación, equipos, fichas, movimientos). Lo ven
+// todas sus pantallas (equipos, fichas, movimientos). Lo ven
 // todos; dar de alta, mover y anular, un EDITOR o un ADMIN.
 export const inventario = [
   {
