@@ -1,4 +1,10 @@
-import type { Catalogo, Revision } from "./models";
+import {
+  type Accion,
+  type Catalogo,
+  ETIQUETA_ACCION,
+  type Revision,
+  type VistaPreviaParametro,
+} from "./models";
 
 // Lo que la pantalla de Validación necesita para mostrar y armar pedidos, sin
 // React: se prueba aparte.
@@ -112,3 +118,49 @@ export const STATUS: Array<{ value: string; label: string }> = [
   { value: "unknown", label: "Desconocido" },
   { value: "invalidado", label: "Ya invalidado" },
 ];
+
+/**
+ * Los status de minuto que cambia cada acción, como los aplica la horaria de
+ * data (V18): invalidar saca minutos OK o con alarma; reincorporar devuelve
+ * las alarmas. Un minuto que ya invalida otra revisión vigente llega como
+ * "invalidado" y no lo cambia ninguna de las dos (la invalidación gana).
+ * Cuando data sume una acción, es una entrada más acá.
+ */
+export const STATUS_QUE_CAMBIA: Record<Accion, readonly string[]> = {
+  invalidar: ["ok", "alarm"],
+  reincorporar: ["alarm"],
+};
+
+/** Cuántos minutos del período cambiaría la acción, sumando toda la serie. */
+export function minutosQueCambia(
+  accion: Accion,
+  parametros: Pick<VistaPreviaParametro, "minutos">[],
+) {
+  return parametros.reduce(
+    (total, p) =>
+      total +
+      STATUS_QUE_CAMBIA[accion].reduce((n, s) => n + (p.minutos[s] ?? 0), 0),
+    0,
+  );
+}
+
+/**
+ * El aviso de la vista previa cuando la revisión no cambiaría ningún minuto
+ * (BAIRE-121), o null si cambia alguno. No impide registrarla: solo avisa.
+ */
+export function avisoSinEfecto(
+  accion: Accion,
+  parametros: Pick<VistaPreviaParametro, "minutos">[],
+): string | null {
+  if (minutosQueCambia(accion, parametros) > 0) return null;
+  const hayMinutos = parametros.some((p) =>
+    Object.values(p.minutos).some((n) => n > 0),
+  );
+  if (!hayMinutos) {
+    return "No hay minutos de esta serie en el período: la revisión no cambiaría nada.";
+  }
+  const estados = STATUS_QUE_CAMBIA[accion]
+    .map((s) => STATUS.find((x) => x.value === s)?.label ?? s)
+    .join(" o ");
+  return `«${ETIQUETA_ACCION[accion]}» no cambiaría ningún minuto de este período: solo cambia minutos con estado ${estados}, y no hay ninguno.`;
+}

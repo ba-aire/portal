@@ -33,6 +33,7 @@ import {
   type VistaPrevia,
 } from "@/lib/revision/models";
 import {
+  avisoSinEfecto,
   formatearInstante,
   localAIso,
   opcionesDeSerie,
@@ -254,7 +255,9 @@ export default function NuevaRevision({
           </div>
         </div>
 
-        {vistaVigente && <TablaVistaPrevia vista={vistaVigente} />}
+        {vistaVigente && (
+          <TablaVistaPrevia vista={vistaVigente} accion={accion} />
+        )}
 
         <DialogFooter className="gap-2">
           <Button
@@ -282,7 +285,16 @@ export default function NuevaRevision({
   );
 }
 
-function TablaVistaPrevia({ vista }: { vista: VistaPrevia }) {
+function TablaVistaPrevia({
+  vista,
+  accion,
+}: {
+  vista: VistaPrevia;
+  accion: Accion;
+}) {
+  // Depende de la acción, que no es parte de la clave de la vista previa:
+  // cambiar de acción actualiza el aviso sin volver a pedirla.
+  const sinEfecto = avisoSinEfecto(accion, vista.parametros);
   const statusPresentes = STATUS.filter((s) =>
     vista.parametros.some((p) => p.minutos[s.value]),
   );
@@ -319,10 +331,14 @@ function TablaVistaPrevia({ vista }: { vista: VistaPrevia }) {
           </tbody>
         </table>
       </div>
-      {vista.parametros.every((p) => Object.keys(p.minutos).length === 0) && (
-        <p className="text-muted-foreground">
-          No hay minutos de esta serie en el período.
-        </p>
+      {sinEfecto && (
+        <div
+          role="status"
+          className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>{sinEfecto} Se puede registrar igual.</div>
+        </div>
       )}
       {vista.superpuestas.length > 0 && (
         <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">
