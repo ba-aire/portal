@@ -64,6 +64,7 @@ export default function Equipos({
       cargando={cargando}
       error={error}
       onRecargar={recargar}
+      llenarAlto
     >
       <FilaFiltros>
         <Buscador id="equipos-buscar" valor={texto} onCambio={setTexto} />
@@ -99,7 +100,9 @@ export default function Equipos({
         </p>
       )}
       {visibles.length > 0 && (
-        <div className="overflow-x-auto rounded-md border bg-white">
+        // Scrollea la tabla, no la página (el encabezado de la tabla es
+        // sticky). Se achica hasta el alto que deja el marco.
+        <div className="overflow-x-auto rounded-md border bg-white md:min-h-0 md:overflow-y-auto">
           <Table>
             <TableHeader>
               <TableRow>

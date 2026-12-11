@@ -47,6 +47,7 @@ export default function MarcoInventario({
   cargando,
   error,
   onRecargar,
+  llenarAlto = false,
   children,
 }: {
   titulo: string;
@@ -57,6 +58,13 @@ export default function MarcoInventario({
   cargando?: boolean;
   error?: string | null;
   onRecargar?: () => void;
+  /**
+   * Ocupa el alto que queda en la pantalla, para que scrollee solo el hijo que
+   * lleve `min-h-0 overflow-auto` (la tabla de Equipos) y no toda la página.
+   * Desde `md`: en un teléfono, con los filtros apilados, a la tabla le
+   * quedaría muy poco alto.
+   */
+  llenarAlto?: boolean;
   children: ReactNode;
 }) {
   const ruta = usePathname();
@@ -65,7 +73,12 @@ export default function MarcoInventario({
     ruta === url || (subrutas === true && ruta.startsWith(`${url}/`));
 
   return (
-    <div className="space-y-5 p-4 md:p-6">
+    <div
+      className={cn(
+        "flex flex-col gap-5 p-4 md:p-6",
+        llenarAlto && "md:min-h-0 md:flex-1",
+      )}
+    >
       <SonnerToaster />
       <PageHeader
         title={titulo}
