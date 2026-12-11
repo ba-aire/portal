@@ -117,18 +117,22 @@ export const STATUS: Array<{ value: string; label: string }> = [
   { value: "no_link", label: "Sin conexión" },
   { value: "unknown", label: "Desconocido" },
   { value: "invalidado", label: "Ya invalidado" },
+  { value: "reincorporado", label: "Ya reincorporado" },
 ];
 
 /**
  * Los status de minuto que cambia cada acción, como los aplica la horaria de
- * data (V18): invalidar saca minutos OK o con alarma; reincorporar devuelve
- * las alarmas. Un minuto que ya invalida otra revisión vigente llega como
- * "invalidado" y no lo cambia ninguna de las dos (la invalidación gana).
+ * data (V18, V24): invalidar saca minutos OK o con alarma; reincorporar
+ * devuelve las alarmas; reincorporar mantenimiento, los minutos en
+ * mantenimiento. Un minuto que ya cambió otra revisión vigente llega como
+ * "invalidado" o "reincorporado" (lib/revision/status-efectivo) y no cuenta.
  * Cuando data sume una acción, es una entrada más acá.
  */
 export const STATUS_QUE_CAMBIA: Record<Accion, readonly string[]> = {
-  invalidar: ["ok", "alarm"],
+  // Un minuto ya reincorporado también: la invalidación gana y lo vuelve a sacar.
+  invalidar: ["ok", "alarm", "reincorporado"],
   reincorporar: ["alarm"],
+  reincorporar_mantenimiento: ["service"],
 };
 
 /** Cuántos minutos del período cambiaría la acción, sumando toda la serie. */
@@ -159,8 +163,17 @@ export function avisoSinEfecto(
   if (!hayMinutos) {
     return "No hay minutos de esta serie en el período: la revisión no cambiaría nada.";
   }
-  const estados = STATUS_QUE_CAMBIA[accion]
-    .map((s) => STATUS.find((x) => x.value === s)?.label ?? s)
-    .join(" o ");
+  const estados = enumerar(
+    STATUS_QUE_CAMBIA[accion].map(
+      (s) => STATUS.find((x) => x.value === s)?.label ?? s,
+    ),
+  );
   return `«${ETIQUETA_ACCION[accion]}» no cambiaría ningún minuto de este período: solo cambia minutos con estado ${estados}, y no hay ninguno.`;
+}
+
+/** ["a", "b", "c"] → "a, b o c". */
+function enumerar(xs: string[]) {
+  return xs.length <= 1
+    ? (xs[0] ?? "")
+    : `${xs.slice(0, -1).join(", ")} o ${xs[xs.length - 1]}`;
 }

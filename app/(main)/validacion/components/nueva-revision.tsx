@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { withBasePath } from "@/lib/base-path";
 import {
+  ACCIONES,
   type Accion,
   type Catalogo,
   ETIQUETA_ACCION,
@@ -46,6 +47,8 @@ const AYUDA: Record<Accion, string> = {
     "Los minutos OK o con alarma del período dejan de entrar al promedio horario. Una hora con menos de 45 minutos válidos deja de publicarse en gold.",
   reincorporar:
     "Las alarmas del equipo en el período vuelven a contar como minutos válidos (por defecto quedan afuera).",
+  reincorporar_mantenimiento:
+    "Los minutos en mantenimiento del período vuelven a contar como válidos: para cuando el equipo quedó marcado en mantenimiento después de terminar, midiendo bien. Las calibraciones (cero, span) no se reincorporan.",
 };
 
 export default function NuevaRevision({
@@ -168,12 +171,11 @@ export default function NuevaRevision({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="invalidar">
-                  {ETIQUETA_ACCION.invalidar}
-                </SelectItem>
-                <SelectItem value="reincorporar">
-                  {ETIQUETA_ACCION.reincorporar}
-                </SelectItem>
+                {ACCIONES.map((a) => (
+                  <SelectItem key={a} value={a}>
+                    {ETIQUETA_ACCION[a]}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
