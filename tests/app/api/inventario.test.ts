@@ -14,12 +14,14 @@ vi.mock("@/lib/inventario/repository", () => ({
   listarMovimientos: vi.fn(),
   registrarMovimiento: vi.fn(),
   anularMovimiento: vi.fn(),
+  historiaDeEquipo: vi.fn(),
 }));
 vi.mock("@/lib/revision/service", async (original) => ({
   ...(await original<typeof import("@/lib/revision/service")>()),
   puedeRevisar: vi.fn(),
 }));
 
+import { GET as historia } from "@/app/api/inventario/historia/route";
 import {
   POST as alta,
   GET as instrumentos,
@@ -33,6 +35,7 @@ import { getSession } from "@/lib/auth-session";
 import {
   anularMovimiento,
   darDeAlta,
+  historiaDeEquipo,
   listarInstrumentos,
   listarMovimientos,
   registrarMovimiento,
@@ -140,6 +143,33 @@ describe("GET /api/inventario/movimientos", () => {
     expect(
       (await movimientos(get("/movimientos?instrument_id=3"))).status,
     ).toBe(500);
+  });
+});
+
+describe("GET /api/inventario/historia", () => {
+  it("401 sin sesión", async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    expect((await historia(get("/historia?instrument_id=3"))).status).toBe(401);
+    expect(historiaDeEquipo).not.toHaveBeenCalled();
+  });
+
+  it("400 sin equipo", async () => {
+    expect((await historia(get("/historia"))).status).toBe(400);
+    expect(historiaDeEquipo).not.toHaveBeenCalled();
+  });
+
+  it("200 con los sitios y estados del equipo pedido", async () => {
+    const h = { ubicaciones: [], estados: [] };
+    vi.mocked(historiaDeEquipo).mockResolvedValue(h);
+    const res = await historia(get("/historia?instrument_id=3"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(h);
+    expect(historiaDeEquipo).toHaveBeenCalledWith(3);
+  });
+
+  it("500 genérico si la base falla", async () => {
+    vi.mocked(historiaDeEquipo).mockRejectedValue(new Error("se cayó"));
+    expect((await historia(get("/historia?instrument_id=3"))).status).toBe(500);
   });
 });
 
