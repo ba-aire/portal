@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { AltaSchema, MovimientoSchema } from "@/lib/inventario/models";
+import {
+  AltaSchema,
+  ListarMovimientosSchema,
+  MovimientoSchema,
+} from "@/lib/inventario/models";
 
 const ALTA = {
   marca: "THERMO",
@@ -87,6 +91,18 @@ describe("MovimientoSchema", () => {
         tipo: "mudanza",
         destino: { station_code: "cifa'; drop", measurement: "o3" },
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe("ListarMovimientosSchema", () => {
+  it("exige un equipo: el log completo no se lista", () => {
+    expect(ListarMovimientosSchema.safeParse({}).success).toBe(false);
+    expect(
+      ListarMovimientosSchema.safeParse({ instrument_id: "14" }).success,
+    ).toBe(true);
+    expect(
+      ListarMovimientosSchema.safeParse({ instrument_id: "abc" }).success,
     ).toBe(false);
   });
 });

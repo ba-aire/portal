@@ -39,7 +39,7 @@ export default function FichaEquipo({
   puedeEditar: boolean;
 }) {
   const { instrumentos, movimientos, error, cargando, recargar } =
-    useInventario({ movimientos: true, instrument_id: id });
+    useInventario({ instrument_id: id });
   const equipo = instrumentos?.find((i) => i.instrument_id === id) ?? null;
   const estaciones = catalogo?.estaciones ?? [];
   const nombre = equipo

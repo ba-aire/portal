@@ -12,18 +12,15 @@ async function leer<T>(url: string): Promise<T> {
 }
 
 /**
- * Lo que necesita una vista del inventario: los equipos y, si se pide, el log
- * (filtrado por equipo o por estación en la base). `recargar` se llama
+ * Lo que necesita una vista del inventario: los equipos y, si se pide un
+ * equipo, su log. `recargar` se llama
  * después de cada escritura.
  */
 export function useInventario({
-  movimientos: conMovimientos = false,
   instrument_id,
-  station_code,
 }: {
-  movimientos?: boolean;
+  /** El equipo cuyo log se lee. Sin él, solo los equipos. */
   instrument_id?: number;
-  station_code?: string | null;
 } = {}) {
   const [instrumentos, setInstrumentos] = useState<Instrumento[] | null>(null);
   const [movimientos, setMovimientos] = useState<Movimiento[] | null>(null);
@@ -32,14 +29,13 @@ export function useInventario({
 
   const recargar = useCallback(async () => {
     setCargando(true);
-    const q = new URLSearchParams();
-    if (instrument_id) q.set("instrument_id", String(instrument_id));
-    if (station_code) q.set("station_code", station_code);
     try {
       const [i, m] = await Promise.all([
         leer<Instrumento[]>("/api/inventario/instrumentos"),
-        conMovimientos
-          ? leer<Movimiento[]>(`/api/inventario/movimientos?${q}`)
+        instrument_id
+          ? leer<Movimiento[]>(
+              `/api/inventario/movimientos?instrument_id=${instrument_id}`,
+            )
           : Promise.resolve(null),
       ]);
       setInstrumentos(i);
@@ -50,7 +46,7 @@ export function useInventario({
     } finally {
       setCargando(false);
     }
-  }, [conMovimientos, instrument_id, station_code]);
+  }, [instrument_id]);
 
   useEffect(() => {
     recargar();

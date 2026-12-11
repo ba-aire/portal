@@ -108,14 +108,11 @@ describe("lectura", () => {
         anulable: true,
       },
     ];
-    const r = await listarMovimientos({
-      instrument_id: 14,
-      station_code: "catalinas'; --",
-    });
+    const r = await listarMovimientos({ instrument_id: 14 });
     const [sql, params] = queryAiredb.mock.calls[0];
     expect(plano(sql)).toContain("FROM inventario.v_movimiento");
-    expect(sql).not.toContain("catalinas");
-    expect(params).toEqual([14, "catalinas'; --"]);
+    expect(plano(sql)).toContain("m.instrument_id = $1");
+    expect(params).toEqual([14]);
     expect(r[0].origen).toEqual({
       station_code: "cordoba",
       measurement: "nox",
@@ -152,14 +149,9 @@ describe("lectura", () => {
         anulable: false,
       },
     ];
-    const [m] = await listarMovimientos({});
+    const [m] = await listarMovimientos({ instrument_id: 14 });
     expect(m.instante).toBeNull();
     expect(m.anula_a).toBe(36);
-  });
-
-  it("sin filtros manda NULL", async () => {
-    await listarMovimientos({});
-    expect(queryAiredb.mock.calls[0][1]).toEqual([null, null]);
   });
 });
 

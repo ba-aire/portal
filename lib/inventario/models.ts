@@ -104,9 +104,10 @@ export const AnularSchema = z.object({ motivo });
 
 // ---- Listado ---------------------------------------------------------------------
 
+// Siempre de un equipo: el log completo del inventario no se lista en el
+// portal (se sacó la vista Movimientos). Cada ficha muestra el suyo.
 export const ListarMovimientosSchema = z.object({
-  instrument_id: InstrumentId.optional(),
-  station_code: codigo.optional(),
+  instrument_id: InstrumentId,
 });
 export type ListarMovimientosFiltros = z.infer<typeof ListarMovimientosSchema>;
 

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  AlertCircle,
-  HardDrive,
-  History,
-  Loader2,
-  RefreshCw,
-} from "lucide-react";
+import { AlertCircle, HardDrive, Loader2, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -18,8 +12,9 @@ import { cn } from "@/lib/utils";
 import NuevoInstrumento from "./nuevo-instrumento";
 
 // Las vistas del inventario. El menú lateral tiene un solo ítem, Inventario:
-// se pasa de una vista a otra con estas pestañas. Cilindros y Repuestos se
-// suman acá.
+// se pasa de una vista a otra con estas pestañas, que se muestran cuando hay
+// más de una. Cilindros y Repuestos se suman acá. No hay vista del log
+// completo: cada ficha muestra el de su equipo.
 const VISTAS = [
   {
     title: "Equipos",
@@ -28,7 +23,6 @@ const VISTAS = [
     // La ficha de cada equipo (/inventario/equipos/12) marca esta pestaña.
     subrutas: true,
   },
-  { title: "Movimientos", url: "/inventario/movimientos", icon: History },
 ];
 
 /**
@@ -91,27 +85,29 @@ export default function MarcoInventario({
         }
       />
 
-      <nav aria-label="Vistas del inventario" className="border-b">
-        <ul className="-mb-px flex flex-wrap gap-1">
-          {VISTAS.map((v) => (
-            <li key={v.url}>
-              <Link
-                href={v.url}
-                aria-current={activa(v.url, v.subrutas) ? "page" : undefined}
-                className={cn(
-                  "inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-                  activa(v.url, v.subrutas)
-                    ? "border-secondary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-primary",
-                )}
-              >
-                <v.icon className="h-4 w-4" />
-                {v.title}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {VISTAS.length > 1 && (
+        <nav aria-label="Vistas del inventario" className="border-b">
+          <ul className="-mb-px flex flex-wrap gap-1">
+            {VISTAS.map((v) => (
+              <li key={v.url}>
+                <Link
+                  href={v.url}
+                  aria-current={activa(v.url, v.subrutas) ? "page" : undefined}
+                  className={cn(
+                    "inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                    activa(v.url, v.subrutas)
+                      ? "border-secondary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-primary",
+                  )}
+                >
+                  <v.icon className="h-4 w-4" />
+                  {v.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       {!catalogo && (
         <p className="flex items-center gap-2 text-sm text-red-600">

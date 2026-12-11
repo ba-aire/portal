@@ -14,8 +14,9 @@ import { rechazoDePermiso } from "@/lib/revision/permiso";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/inventario/movimientos?instrument_id=&station_code=
-// El log del inventario, del más nuevo al más viejo. Lo ve cualquiera con sesión.
+// GET /api/inventario/movimientos?instrument_id=
+// El log de UN equipo, del más nuevo al más viejo: lo que muestra su ficha. Lo ve
+// cualquiera con sesión. El log completo no se lista.
 export async function GET(request: NextRequest) {
   if (!(await getSession())) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });

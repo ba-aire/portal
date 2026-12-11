@@ -46,7 +46,7 @@ export async function listarInstrumentos(): Promise<Instrumento[]> {
 
 // ---- Movimientos -------------------------------------------------------------------
 
-// El log, del más nuevo al más viejo. Una anulación se lista como su propia
+// El log de un equipo, del más nuevo al más viejo. Una anulación se lista como su propia
 // fila (es un movimiento más), y la anulada lleva `anulado`.
 const MOVIMIENTOS = `
   SELECT m.movimiento_id::int AS movimiento_id, m.tipo, m.instrument_id,
@@ -60,8 +60,7 @@ const MOVIMIENTOS = `
          m.motivo, m.registrado_por, m.registrado_en, m.procedencia,
          m.anulado, m.anulable
   FROM inventario.v_movimiento m
-  WHERE ($1::int IS NULL OR m.instrument_id = $1)
-    AND ($2::text IS NULL OR $2 IN (m.origen_station_code, m.destino_station_code))
+  WHERE m.instrument_id = $1
   ORDER BY m.movimiento_id DESC
   LIMIT ${LIMITE_LISTADO}`;
 
@@ -95,8 +94,7 @@ export async function listarMovimientos(
   f: ListarMovimientosFiltros,
 ): Promise<Movimiento[]> {
   const filas = await queryAiredb<FilaMovimiento>(MOVIMIENTOS, [
-    f.instrument_id ?? null,
-    f.station_code ?? null,
+    f.instrument_id,
   ]);
   return filas.map((m) => ({
     movimiento_id: m.movimiento_id,
