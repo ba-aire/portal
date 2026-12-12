@@ -12,6 +12,7 @@ import {
   SIN_ESTADO,
   SIN_UBICAR,
   sitiosActivos,
+  textoLimiteDeteccion,
 } from "@/lib/inventario/presentacion";
 
 describe("hora de Buenos Aires", () => {
@@ -215,6 +216,9 @@ describe("vistas del inventario", () => {
     instalado_desde: station_code ? "2026-10-01T18:00:00.000Z" : null,
     cadencia_seg: 5,
     rango_operativo: null,
+    limite_deteccion: null,
+    limite_deteccion_unidad: null,
+    limite_deteccion_fuente: null,
     ultimo_movimiento_id: id * 10,
     clase: "analizador",
     mide: true,
@@ -474,5 +478,31 @@ describe("recorridoDelEquipo", () => {
       cambiaLugar: true,
       cambiaEstado: true,
     });
+  });
+});
+
+describe("textoLimiteDeteccion", () => {
+  it("el valor con coma decimal y la unidad como se lee", () => {
+    expect(
+      textoLimiteDeteccion({
+        limite_deteccion: 0.5,
+        limite_deteccion_unidad: "ppb",
+      }),
+    ).toBe("0,5 ppb");
+    expect(
+      textoLimiteDeteccion({
+        limite_deteccion: 4.8,
+        limite_deteccion_unidad: "ug/m3",
+      }),
+    ).toBe("4,8 µg/m³");
+  });
+
+  it("null si el modelo no tiene el dato", () => {
+    expect(
+      textoLimiteDeteccion({
+        limite_deteccion: null,
+        limite_deteccion_unidad: null,
+      }),
+    ).toBeNull();
   });
 });

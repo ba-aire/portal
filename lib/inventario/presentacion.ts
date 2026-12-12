@@ -181,6 +181,20 @@ export function dondeEsta(i: Instrumento, nombres: Nombres = {}) {
   return i.sitio_tipo === "cabina" ? `${nombre} (sin medir)` : nombre;
 }
 
+const UNIDADES: Record<string, string> = { "ug/m3": "µg/m³" };
+
+/** "0,5 ppb", "4,8 µg/m³", o null si el modelo no tiene el dato. */
+export function textoLimiteDeteccion(
+  i: Pick<Instrumento, "limite_deteccion" | "limite_deteccion_unidad">,
+) {
+  if (i.limite_deteccion == null) return null;
+  const valor = i.limite_deteccion.toLocaleString("es-AR", {
+    maximumFractionDigits: 3,
+  });
+  const unidad = i.limite_deteccion_unidad ?? "";
+  return `${valor} ${UNIDADES[unidad] ?? unidad}`.trim();
+}
+
 /** Desde cuándo está donde está: el puesto si mide, si no el sitio. */
 export function dondeDesde(i: Instrumento) {
   return i.instalado_desde ?? i.ubicado_desde;

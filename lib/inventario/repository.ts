@@ -17,8 +17,8 @@ import { LIMITE_LISTADO } from "./models";
 
 // ---- Instrumentos ----------------------------------------------------------------
 
-// Todos los aparatos, con su puesto, sitio y estado de hoy, y su último
-// movimiento vigente (el único que se anula: v_movimiento.anulable). Los
+// Todos los aparatos, con su puesto, sitio y estado de hoy, el límite de
+// detección de su modelo (dim.models, data V20) y su último movimiento vigente (el único que se anula: v_movimiento.anulable). Los
 // sitios salen en el orden de dim.site_types (las cabinas primero); los sin
 // ubicar, al final.
 const INSTRUMENTOS = `
@@ -30,9 +30,13 @@ const INSTRUMENTOS = `
          v.estado, v.estado_desde,
          v.cadencia_seg::float8 AS cadencia_seg,
          v.rango_operativo::float8 AS rango_operativo,
+         md.limite_deteccion::float8 AS limite_deteccion,
+         md.limite_deteccion_unidad, md.limite_deteccion_fuente,
          u.movimiento_id::int AS ultimo_movimiento_id
   FROM inventario.v_instrumentos v
   JOIN dim.clases_equipo c ON c.clase = v.clase
+  JOIN dim.models md
+    ON md.brand_name = v.brand_name AND md.model_name = v.model_name
   LEFT JOIN dim.site_types t ON t.site_type = v.sitio_tipo
   LEFT JOIN inventario.v_movimiento u
     ON u.instrument_id = v.instrument_id AND u.anulable

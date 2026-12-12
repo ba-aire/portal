@@ -159,6 +159,14 @@ export type Instrumento = {
   estado_desde: string | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
+  /**
+   * El límite inferior de detección del modelo para el promedio de 1 hora, del
+   * manual (dim.models, data V20), en la unidad del parámetro que mide, con la
+   * cita del manual. Null en los modelos que nadie relevó todavía.
+   */
+  limite_deteccion: number | null;
+  limite_deteccion_unidad: string | null;
+  limite_deteccion_fuente: string | null;
   /** El último movimiento vigente: el único que se puede anular. */
   ultimo_movimiento_id: number | null;
 };

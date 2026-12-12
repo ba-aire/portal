@@ -18,6 +18,7 @@ import {
   dondeEsta,
   formatearBuenosAires,
   recorridoDelEquipo,
+  textoLimiteDeteccion,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
@@ -100,6 +101,7 @@ export default function FichaEquipo({
   const equipo = instrumentos?.find((i) => i.instrument_id === id) ?? null;
   const nombres = catalogo ?? {};
   const deBaja = equipo?.estado === ESTADO_BAJA;
+  const limite = equipo ? textoLimiteDeteccion(equipo) : null;
   const nombreClase = equipo
     ? (catalogo?.clases.find((c) => c.clase === equipo.clase)?.nombre ??
       equipo.clase)
@@ -218,18 +220,24 @@ export default function FichaEquipo({
                   </span>
                 )}
               </Dato>
-              <Dato termino="Cadencia">
-                {equipo.cadencia_seg != null
-                  ? `${equipo.cadencia_seg} s entre lecturas`
-                  : "Sin cadencia: no se puede instalar"}
+              <Dato termino="Límite de detección">
+                {limite ? (
+                  <div className="space-y-0.5">
+                    <div>{limite}</div>
+                    {equipo.limite_deteccion_fuente && (
+                      <div className="text-xs font-normal text-muted-foreground">
+                        {equipo.limite_deteccion_fuente}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <span className="font-normal text-muted-foreground">
+                    Sin dato del manual
+                  </span>
+                )}
               </Dato>
               <Dato termino="Rango operativo">
                 {equipo.rango_operativo ?? "—"}
-              </Dato>
-              <Dato termino="Id en la base">
-                <span className="font-normal text-muted-foreground">
-                  {equipo.instrument_id}
-                </span>
               </Dato>
             </dl>
           </Tarjeta>
