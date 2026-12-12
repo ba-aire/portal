@@ -216,6 +216,13 @@ describe("GET /api/inventario/documentos/:id", () => {
     expect((await documento(get("/documentos/5"), ctx("5"))).status).toBe(404);
     expect((await documento(get("/documentos/x"), ctx("x"))).status).toBe(404);
   });
+
+  it("500 genérico si la base falla", async () => {
+    vi.mocked(leerDocumento).mockRejectedValue(new Error("se cayó"));
+    const res = await documento(get("/documentos/5"), ctx("5"));
+    expect(res.status).toBe(500);
+    expect((await cuerpo(res)).error).not.toContain("se cayó");
+  });
 });
 
 describe.each(ESCRITURAS)("permiso para %s", (_, llamar) => {
@@ -392,6 +399,19 @@ describe("movimientos y anulaciones", () => {
     );
     expect(sinPdf.status).toBe(400);
   });
+
+  it("el certificado: 404 con un id que no es número, sin tocar la base", async () => {
+    const res = await certificado(
+      formulario(
+        "/cilindros/x/certificado",
+        { motivo: MOTIVO },
+        { contenido: PDF, nombre: "c.pdf" },
+      ),
+      ctx("x"),
+    );
+    expect(res.status).toBe(404);
+    expect(adjuntarCertificado).not.toHaveBeenCalled();
+  });
 });
 
 describe("proveedores", () => {
@@ -425,5 +445,14 @@ describe("proveedores", () => {
     );
     const res = await altaProv(json("/proveedores", PROVEEDOR));
     expect((await cuerpo(res)).error).toBe("Ya existe el proveedor Gases S.A.");
+  });
+
+  it("edición: 404 con un id que no es número, sin tocar la base", async () => {
+    const res = await editarProv(
+      json("/proveedores/x", PROVEEDOR, "PUT"),
+      ctx("x"),
+    );
+    expect(res.status).toBe(404);
+    expect(editarProveedor).not.toHaveBeenCalled();
   });
 });
