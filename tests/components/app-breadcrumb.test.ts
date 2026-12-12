@@ -12,7 +12,7 @@ describe("etiquetaSegmento", () => {
     expect(etiquetaSegmento("ica")).toBe("ICA");
     expect(etiquetaSegmento("validacion")).toBe("Validación");
     expect(etiquetaSegmento("cargas")).toBe("Carga manual");
-    expect(etiquetaSegmento("contaminante")).toBe("Consulta");
+    expect(etiquetaSegmento("contaminante")).toBe("Explorador");
     expect(etiquetaSegmento("descargas")).toBe("Descarga");
     expect(etiquetaSegmento("estaciones")).toBe("Estaciones");
     expect(etiquetaSegmento("reporte-mensual")).toBe("Reporte Mensual");

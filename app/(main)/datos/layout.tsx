@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "BA Aire - Consulta de datos",
+  title: "BA Aire - Explorador de datos",
 };
 
 export default function DatosLayout({

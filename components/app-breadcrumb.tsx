@@ -16,7 +16,7 @@ import { cn, splitPathName } from "@/lib/utils";
 // "ica" es una sigla, y las pantallas de Datos se llaman como en el menú.
 const ETIQUETAS: Record<string, string> = {
   cargas: "Carga manual",
-  contaminante: "Consulta",
+  contaminante: "Explorador",
   descargas: "Descarga",
   ica: "ICA",
   validacion: "Validación",

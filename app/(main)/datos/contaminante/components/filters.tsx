@@ -183,7 +183,7 @@ export default function Filtros({
     <div className="p-2">
       <PageHeader
         className="mb-6"
-        title="Consulta de datos"
+        title="Explorador de datos"
         description="Seleccioná el contaminante, el tipo de integración y el rango de fechas para consultar los datos. Los datos minutales se consultan de a un día, con la franja horaria que elijas."
       />
       <div className="flex flex-col flex-wrap gap-4 text-primary md:flex-row md:items-end">

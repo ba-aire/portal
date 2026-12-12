@@ -38,6 +38,8 @@ export const estaciones = {
 // igual que el título de su página y su miga (los verbos quedan para los
 // botones: "Nueva carga", "Descargar"). Las urls son las de siempre
 // (/datos/contaminante, /cargas, /descargas): cambian los nombres, no las rutas.
+// - Explorador: series en gráfico y tabla (el nombre que usan las herramientas
+//   de datos: Grafana, OpenAQ). "Consulta" y "Gráficos" no cerraban.
 // - Carga manual: promedios horarios ya validados (cortes de telemetría). La
 //   ven todos; cargar y anular, un EDITOR o un ADMIN.
 // - Validación: revisión manual (invalidar minutos, reincorporar alarmas o
@@ -47,7 +49,7 @@ export const datos = {
   icon: Database,
   url: "/datos",
   items: [
-    { title: "Consulta", url: "/datos/contaminante" },
+    { title: "Explorador", url: "/datos/contaminante" },
     { title: "Carga manual", url: "/cargas" },
     { title: "Validación", url: "/validacion" },
     { title: "Descarga", url: "/descargas" },
