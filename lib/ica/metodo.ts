@@ -66,14 +66,22 @@ export const CONTAMINANTES: {
       nombre: "Tránsito",
       minimo: "NO₂ y PM (PM₂.₅ o PM₁₀)",
     },
+    // Una fila por tipo, aunque fondo e industrial pidan lo mismo: agrupados
+    // en "Fondo e industrial", con "CIFA, La Boca" al lado, se leía como si
+    // las dos estaciones fueran de los dos tipos (BAIRE-144).
     {
-      tipos: ["fondo", "industrial"],
-      nombre: "Fondo e industrial",
+      tipos: ["industrial"],
+      nombre: "Industrial",
+      minimo: "NO₂, O₃ y PM (PM₂.₅ o PM₁₀)",
+    },
+    {
+      tipos: ["fondo"],
+      nombre: "Fondo",
       minimo: "NO₂, O₃ y PM (PM₂.₅ o PM₁₀)",
     },
   ],
   notas: [
-    "La regla es la del índice europeo (informe ETC HE 2024/17, cap. 2); el AQI de la EPA no define una, y se le aplica la misma.",
+    "El mínimo es la regla del índice europeo (informe ETC HE 2024/17, cap. 2). La EPA no define ninguno para el AQI: aplicarle el mismo es una decisión nuestra, para que los dos índices se puedan comparar.",
     "El tipo de cada estación es una clasificación nuestra, con la taxonomía europea, a partir de lo que publica el GCBA de cada sitio: no es un dato oficial.",
   ],
 };
@@ -189,7 +197,7 @@ export const METODO: Record<Indice, TextoMetodo> = {
       },
       {
         texto:
-          "Las bandas son las de la revisión de 2024 y siguen las guías de la OMS de 2021: Buena y Aceptable son sus niveles guía de largo y de corto plazo, y las siguientes se fijaron con el mismo aumento de riesgo para la salud que las metas intermedias de PM₂.₅. Por eso es mucho más estricto que el AQI de la EPA.",
+          "Las bandas son las de la revisión de 2024 y siguen las guías de la OMS de 2021: Buena y Aceptable son sus niveles guía de largo y de corto plazo, y las siguientes se fijaron con el mismo aumento de riesgo para la salud que las metas intermedias de PM₂.₅. Sus cortes son más bajos que los del AQI de la EPA en los cinco contaminantes, pero no se comparan uno a uno: el europeo mira la media de la última hora y el AQI ventanas más largas (NowCast de 12 h para PM, 8 h para O₃ y CO).",
       },
       {
         texto:
