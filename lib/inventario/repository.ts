@@ -2,7 +2,6 @@ import { queryAiredb, transaccionDeEscritura } from "@/db/airedb";
 import type {
   AltaPedido,
   CatalogoInventario,
-  HistoriaEquipo,
   Instrumento,
   ListarMovimientosFiltros,
   Movimiento,
@@ -53,48 +52,6 @@ export async function listarInstrumentos(): Promise<Instrumento[]> {
     ubicado_desde: iso(f.ubicado_desde),
     estado_desde: iso(f.estado_desde),
   }));
-}
-
-// ---- Historia de un equipo -------------------------------------------------------
-// Por dónde pasó y cómo estuvo, del período más nuevo al más viejo. El log
-// (listarMovimientos) dice además quién lo registró y por qué.
-
-const UBICACIONES = `
-  SELECT u.sitio_code, u.sitio_nombre, u.vigente_desde AS desde, u.vigente_hasta AS hasta
-  FROM inventario.v_ubicacion u
-  WHERE u.instrument_id = $1
-  ORDER BY u.vigente_desde DESC`;
-
-const ESTADOS = `
-  SELECT e.estado, e.estado_nombre, e.vigente_desde AS desde, e.vigente_hasta AS hasta
-  FROM inventario.v_estado e
-  WHERE e.instrument_id = $1
-  ORDER BY e.vigente_desde DESC`;
-
-type FilaPeriodo = { desde: Date; hasta: Date | null };
-
-export async function historiaDeEquipo(
-  instrumentId: number,
-): Promise<HistoriaEquipo> {
-  const [ubicaciones, estados] = await Promise.all([
-    queryAiredb<FilaPeriodo & { sitio_code: string; sitio_nombre: string }>(
-      UBICACIONES,
-      [instrumentId],
-    ),
-    queryAiredb<FilaPeriodo & { estado: string; estado_nombre: string }>(
-      ESTADOS,
-      [instrumentId],
-    ),
-  ]);
-  const periodo = <T extends FilaPeriodo>(f: T) => ({
-    ...f,
-    desde: f.desde.toISOString(),
-    hasta: iso(f.hasta),
-  });
-  return {
-    ubicaciones: ubicaciones.map(periodo),
-    estados: estados.map(periodo),
-  };
 }
 
 // ---- Movimientos -------------------------------------------------------------------

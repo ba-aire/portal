@@ -194,17 +194,6 @@ export type Movimiento = {
   anulable: boolean;
 };
 
-/** Un período en un sitio o en un estado, para la historia de la ficha. */
-export type Periodo = {
-  desde: string;
-  /** Null: el vigente. */
-  hasta: string | null;
-};
-export type HistoriaEquipo = {
-  ubicaciones: (Periodo & { sitio_code: string; sitio_nombre: string })[];
-  estados: (Periodo & { estado: string; estado_nombre: string })[];
-};
-
 /**
  * Un sitio de dim.sites (data V27). `activo` false: ya no se usa como destino
  * (el depósito y el laboratorio, que están en el predio de CIFA), pero la

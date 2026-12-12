@@ -1,36 +1,23 @@
 "use client";
 
 import {
-  Activity,
   ArrowLeft,
   HardDrive,
   History,
   Info,
   type LucideIcon,
   MapPin,
-  Route,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  type CatalogoInventario,
-  ESTADO_BAJA,
-  type Periodo,
-} from "@/lib/inventario/models";
+import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import {
   dondeDesde,
   dondeEsta,
   formatearBuenosAires,
+  recorridoDelEquipo,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
@@ -94,65 +81,6 @@ function ConDesde({
   );
 }
 
-/** Un período de una historia (ubicaciones o estados), del más nuevo al más viejo. */
-function TablaPeriodos<T extends Periodo>({
-  titulo,
-  icono,
-  columna,
-  periodos,
-  valor,
-}: {
-  titulo: string;
-  icono: LucideIcon;
-  columna: string;
-  periodos: T[];
-  valor: (p: T) => ReactNode;
-}) {
-  return (
-    <Tarjeta titulo={titulo} icono={icono}>
-      {periodos.length === 0 ? (
-        <p className="py-1.5 text-sm text-muted-foreground">
-          Nada registrado todavía.
-        </p>
-      ) : (
-        <Table>
-          <TableHeader className="bg-white">
-            <TableRow className="hover:bg-transparent">
-              <TableHead>{columna}</TableHead>
-              <TableHead>Desde</TableHead>
-              <TableHead>Hasta</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {periodos.map((p) => (
-              <TableRow key={p.desde}>
-                <TableCell className="font-medium text-primary">
-                  {valor(p)}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {formatearBuenosAires(p.desde)}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {p.hasta ? (
-                    formatearBuenosAires(p.hasta)
-                  ) : (
-                    <Badge
-                      variant="outline"
-                      className="border-secondary bg-secondary/25 text-primary"
-                    >
-                      Vigente
-                    </Badge>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </Tarjeta>
-  );
-}
-
 /**
  * La ficha de un equipo: qué es, dónde está y su historia. Es el lugar donde
  * se van a sumar el mantenimiento y las alarmas (ADR 0019 de infra). Los
@@ -167,7 +95,7 @@ export default function FichaEquipo({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { instrumentos, movimientos, historia, error, cargando, recargar } =
+  const { instrumentos, movimientos, error, cargando, recargar } =
     useInventario({ instrument_id: id });
   const equipo = instrumentos?.find((i) => i.instrument_id === id) ?? null;
   const nombres = catalogo ?? {};
@@ -308,25 +236,6 @@ export default function FichaEquipo({
         </div>
       )}
 
-      {historia && equipo && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <TablaPeriodos
-            titulo="Por dónde pasó"
-            icono={Route}
-            columna="Sitio"
-            periodos={historia.ubicaciones}
-            valor={(p) => p.sitio_nombre}
-          />
-          <TablaPeriodos
-            titulo="Sus estados"
-            icono={Activity}
-            columna="Estado"
-            periodos={historia.estados}
-            valor={(p) => p.estado_nombre}
-          />
-        </div>
-      )}
-
       {movimientos && movimientos.length > 0 && (
         <section className="space-y-2">
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
@@ -338,6 +247,7 @@ export default function FichaEquipo({
             nombres={nombres}
             puedeEditar={puedeEditar}
             conEquipo={false}
+            recorrido={recorridoDelEquipo(movimientos, nombres)}
             onAnulado={recargar}
           />
         </section>

@@ -8,6 +8,7 @@ import {
   filtrarInstrumentos,
   formatearBuenosAires,
   movimientosPosibles,
+  recorridoDelEquipo,
   SIN_ESTADO,
   SIN_UBICAR,
   sitiosActivos,
@@ -329,5 +330,149 @@ describe("sitiosActivos", () => {
     // los nombra, pero no se ofrecen como destino ni en el filtro.
     expect(codigos()).toEqual(["cordoba", "cifa"]);
     expect(codigos("cordoba")).toEqual(["cifa"]);
+  });
+});
+
+describe("recorridoDelEquipo", () => {
+  const base: Movimiento = {
+    movimiento_id: 0,
+    tipo: "alta",
+    instrument_id: 6,
+    marca: "THERMO",
+    modelo: "48i",
+    serie: "1212",
+    instante: null,
+    origen: null,
+    destino: null,
+    origen_sitio: null,
+    destino_sitio: null,
+    estado: null,
+    cadencia_seg: 5,
+    rango_operativo: 50,
+    anula_a: null,
+    motivo: "m",
+    registrado_por: "a@x",
+    registrado_en: "2026-12-01T00:00:00Z",
+    procedencia: "portal",
+    anulado: false,
+    anulable: false,
+  };
+  const mov = (m: Partial<Movimiento>): Movimiento => ({ ...base, ...m });
+  const NOMBRES = {
+    estaciones: [{ station_code: "cordoba", station_name: "Córdoba" }],
+    sitios: [
+      {
+        sitio_code: "cordoba",
+        nombre: "Córdoba",
+        tipo: "cabina",
+        activo: true,
+      },
+      { sitio_code: "cifa", nombre: "CIFA", tipo: "cabina", activo: true },
+      {
+        sitio_code: "service",
+        nombre: "Service",
+        tipo: "service",
+        activo: true,
+      },
+    ],
+  };
+  // Como lo devuelve la API: del más nuevo al más viejo.
+  const log = [
+    mov({ movimiento_id: 7, tipo: "anulacion", anula_a: 6 }),
+    mov({
+      movimiento_id: 6,
+      tipo: "ubicacion",
+      instante: "2026-11-01T12:00:00Z",
+      origen_sitio: "cifa",
+      destino_sitio: "service",
+      anulado: true,
+    }),
+    mov({
+      movimiento_id: 5,
+      tipo: "cambio_estado",
+      instante: "2026-10-01T18:00:01Z",
+      estado: "en_mantenimiento",
+    }),
+    mov({
+      movimiento_id: 4,
+      tipo: "retiro",
+      instante: "2026-10-01T18:00:00Z",
+      origen: { station_code: "cordoba", measurement: "co" },
+      origen_sitio: "cordoba",
+      destino_sitio: "cifa",
+    }),
+    mov({
+      movimiento_id: 3,
+      tipo: "cambio_estado",
+      instante: "2026-08-29T03:00:00Z",
+      estado: "operativo",
+    }),
+    mov({
+      movimiento_id: 2,
+      tipo: "instalacion",
+      instante: "2026-08-29T03:00:00Z",
+      destino: { station_code: "cordoba", measurement: "co" },
+      destino_sitio: "cordoba",
+    }),
+    mov({ movimiento_id: 1, tipo: "alta", instante: "2026-08-29T03:00:00Z" }),
+  ];
+  const r = recorridoDelEquipo(log, NOMBRES);
+
+  it("aplica el log en orden y arrastra lo que un movimiento no toca", () => {
+    expect(r.get(1)).toEqual({
+      lugar: null,
+      estado: null,
+      cambiaLugar: false,
+      cambiaEstado: false,
+    });
+    expect(r.get(2)).toMatchObject({
+      lugar: "Córdoba · CO",
+      cambiaLugar: true,
+    });
+    expect(r.get(3)).toEqual({
+      lugar: "Córdoba · CO",
+      estado: "operativo",
+      cambiaLugar: false,
+      cambiaEstado: true,
+    });
+    // Retirado a una cabina: queda ahí sin medir.
+    expect(r.get(4)).toMatchObject({
+      lugar: "CIFA (sin medir)",
+      estado: "operativo",
+      cambiaLugar: true,
+      cambiaEstado: false,
+    });
+    expect(r.get(5)).toMatchObject({
+      lugar: "CIFA (sin medir)",
+      estado: "en_mantenimiento",
+    });
+  });
+
+  it("las anulaciones y lo anulado no cuentan ni tienen entrada", () => {
+    expect(r.has(6)).toBe(false);
+    expect(r.has(7)).toBe(false);
+    expect(r.size).toBe(5);
+  });
+
+  it("una baja deja al equipo sin lugar y de baja", () => {
+    const conBaja = recorridoDelEquipo(
+      [
+        mov({
+          movimiento_id: 8,
+          tipo: "baja",
+          instante: "2026-12-01T12:00:00Z",
+          origen_sitio: "cifa",
+          estado: "de_baja",
+        }),
+        ...log,
+      ],
+      NOMBRES,
+    );
+    expect(conBaja.get(8)).toEqual({
+      lugar: null,
+      estado: "de_baja",
+      cambiaLugar: true,
+      cambiaEstado: true,
+    });
   });
 });
