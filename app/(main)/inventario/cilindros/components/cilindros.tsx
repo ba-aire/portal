@@ -35,7 +35,6 @@ import {
   TODAS,
 } from "../../components/filtros";
 import MarcoInventario from "../../components/marco";
-import { Proveedores } from "../../components/proveedores";
 import { BadgeConectado, BadgeVigencia } from "./badges";
 import NuevoCilindro from "./nuevo-cilindro";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
@@ -105,17 +104,13 @@ export default function Cilindros({
       onRecargar={recargar}
       llenarAlto
       acciones={
-        puedeEditar && (
-          <>
-            <Proveedores proveedores={proveedores} onCambio={recargar} />
-            {catalogo && (
-              <NuevoCilindro
-                catalogo={catalogo}
-                proveedores={proveedores}
-                onProveedores={recargar}
-              />
-            )}
-          </>
+        puedeEditar &&
+        catalogo && (
+          <NuevoCilindro
+            catalogo={catalogo}
+            proveedores={proveedores}
+            onProveedores={recargar}
+          />
         )
       }
     >

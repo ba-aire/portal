@@ -11,7 +11,6 @@ import {
 } from "@/lib/inventario/repuestos/presentacion";
 import { Dato, Tarjeta } from "../../components/ficha";
 import MarcoInventario from "../../components/marco";
-import { Proveedores } from "../../components/proveedores";
 import EditarRepuesto from "./editar-repuesto";
 import RegistrarMovimientoRepuesto from "./registrar-movimiento";
 import { marcasDe } from "./repuestos";
@@ -45,16 +44,9 @@ export default function FichaRepuesto({
       error={error}
       onRecargar={recargar}
       acciones={
-        puedeEditar && (
-          <>
-            <Proveedores proveedores={proveedores} onCambio={recargar} />
-            {catalogo && (
-              <EditarRepuesto
-                catalogo={catalogo}
-                marcas={marcasDe(repuestos)}
-              />
-            )}
-          </>
+        puedeEditar &&
+        catalogo && (
+          <EditarRepuesto catalogo={catalogo} marcas={marcasDe(repuestos)} />
         )
       }
     >

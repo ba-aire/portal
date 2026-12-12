@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Loader2, Pencil, Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -218,106 +218,5 @@ export function CampoProveedor({
         />
       </div>
     </div>
-  );
-}
-
-const Marca = ({ si }: { si: boolean }) => (
-  <span className={si ? "text-primary" : "text-muted-foreground"}>
-    {si ? "Sí" : "No"}
-  </span>
-);
-
-/** La lista de proveedores, con su alta y su edición. Solo para quien edita. */
-export function Proveedores({
-  proveedores,
-  onCambio,
-}: {
-  proveedores: Proveedor[];
-  onCambio: () => void;
-}) {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Building2 className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">Proveedores</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Proveedores</DialogTitle>
-          <DialogDescription>
-            Los de cilindros y los de repuestos, en una sola lista. Un proveedor
-            no se borra: lo nombran los cilindros y los repuestos que se le
-            compraron.
-          </DialogDescription>
-        </DialogHeader>
-        {proveedores.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Todavía no hay proveedores.
-          </p>
-        ) : (
-          <div className="max-h-80 overflow-y-auto rounded-md border border-border">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-white text-left text-muted-foreground">
-                <tr className="border-b border-border">
-                  <th className="px-3 py-2 font-medium">Nombre</th>
-                  <th className="px-3 py-2 font-medium">Cilindros</th>
-                  <th className="px-3 py-2 font-medium">Repuestos</th>
-                  <th className="px-3 py-2">
-                    <span className="sr-only">Editar</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {proveedores.map((p) => (
-                  <tr
-                    key={p.proveedor_id}
-                    className="border-b border-border last:border-0"
-                  >
-                    <td className="px-3 py-1.5 font-medium text-primary">
-                      {p.nombre}
-                    </td>
-                    <td className="px-3 py-1.5">
-                      <Marca si={p.provee_cilindros} />
-                    </td>
-                    <td className="px-3 py-1.5">
-                      <Marca si={p.provee_repuestos} />
-                    </td>
-                    <td className="px-3 py-1.5 text-right">
-                      <EditarProveedor
-                        proveedor={p}
-                        onGuardado={onCambio}
-                        disparador={
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Editar ${p.nombre}`}
-                            title="Editar"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        }
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <DialogFooter>
-          <EditarProveedor
-            onGuardado={onCambio}
-            disparador={
-              <Button variant="outline">
-                <Plus className="h-4 w-4" />
-                Nuevo proveedor
-              </Button>
-            }
-          />
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

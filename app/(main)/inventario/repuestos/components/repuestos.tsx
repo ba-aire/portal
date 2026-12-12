@@ -27,7 +27,6 @@ import {
   TODAS,
 } from "../../components/filtros";
 import MarcoInventario from "../../components/marco";
-import { Proveedores } from "../../components/proveedores";
 import EditarRepuesto from "./editar-repuesto";
 import RegistrarMovimientoRepuesto from "./registrar-movimiento";
 import { SirvePara, StockResumido } from "./stock";
@@ -103,16 +102,9 @@ export default function Repuestos({
       onRecargar={recargar}
       llenarAlto
       acciones={
-        puedeEditar && (
-          <>
-            <Proveedores proveedores={proveedores} onCambio={recargar} />
-            {catalogo && (
-              <EditarRepuesto
-                catalogo={catalogo}
-                marcas={marcasDe(repuestos)}
-              />
-            )}
-          </>
+        puedeEditar &&
+        catalogo && (
+          <EditarRepuesto catalogo={catalogo} marcas={marcasDe(repuestos)} />
         )
       }
     >

@@ -21,7 +21,6 @@ import {
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { ConDesde, Dato, Tarjeta } from "../../components/ficha";
 import MarcoInventario from "../../components/marco";
-import { Proveedores } from "../../components/proveedores";
 import AdjuntarCertificado from "./adjuntar-certificado";
 import { BadgeConectado, BadgeVigencia } from "./badges";
 import NuevoCilindro from "./nuevo-cilindro";
@@ -55,17 +54,13 @@ export default function FichaCilindro({
       error={error}
       onRecargar={recargar}
       acciones={
-        puedeEditar && (
-          <>
-            <Proveedores proveedores={proveedores} onCambio={recargar} />
-            {catalogo && (
-              <NuevoCilindro
-                catalogo={catalogo}
-                proveedores={proveedores}
-                onProveedores={recargar}
-              />
-            )}
-          </>
+        puedeEditar &&
+        catalogo && (
+          <NuevoCilindro
+            catalogo={catalogo}
+            proveedores={proveedores}
+            onProveedores={recargar}
+          />
         )
       }
     >
