@@ -6,18 +6,16 @@ import {
   HardDrive,
   Loader2,
   Package,
-  Plus,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import SonnerToaster from "@/components/sonner-toaster";
 import { Button } from "@/components/ui/button";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { cn } from "@/lib/utils";
-import NuevoInstrumento from "./nuevo-instrumento";
 
 // Las vistas del inventario. El menú lateral tiene un solo ítem, Inventario:
 // se pasa de una vista a otra con estas pestañas (se muestran cuando hay más
@@ -31,34 +29,40 @@ const VISTAS = [
     // La ficha de cada equipo (/inventario/equipos/12) marca esta pestaña.
     subrutas: true,
   },
-  { title: "Cilindros", url: "/inventario/cilindros", icon: Cylinder },
-  { title: "Repuestos", url: "/inventario/repuestos", icon: Package },
+  {
+    title: "Cilindros",
+    url: "/inventario/cilindros",
+    icon: Cylinder,
+    subrutas: true,
+  },
+  {
+    title: "Repuestos",
+    url: "/inventario/repuestos",
+    icon: Package,
+    subrutas: true,
+  },
 ];
 
 /**
  * Lo común a todas las pantallas del inventario: el título, las pestañas de
- * las vistas y el error. Las pantallas de equipos pasan además el catálogo
- * (el alta de un equipo es su acción secundaria) y `onRecargar` (Actualizar).
- * Las vistas que todavía no tienen registros (Cilindros, Repuestos) pasan
- * `pendiente`: muestran los mismos botones, deshabilitados, con ese motivo.
+ * las vistas y el error. Cada pantalla pasa `onRecargar` (Actualizar) y sus
+ * `acciones` (el alta de lo que lista), a la derecha del título.
  */
 export default function MarcoInventario({
   titulo,
   descripcion,
   catalogo,
-  puedeEditar,
   cargando,
   error,
   onRecargar,
   llenarAlto = false,
-  pendiente,
+  acciones,
   children,
 }: {
   titulo: string;
   descripcion: ReactNode;
-  /** Solo en las pantallas de equipos. `null`: no se pudo leer. */
+  /** `null`: no se pudo leer, y se avisa. */
   catalogo?: CatalogoInventario | null;
-  puedeEditar?: boolean;
   cargando?: boolean;
   error?: string | null;
   onRecargar?: () => void;
@@ -69,15 +73,11 @@ export default function MarcoInventario({
    * quedaría muy poco alto.
    */
   llenarAlto?: boolean;
-  /**
-   * La vista todavía no tiene registros en la base: Actualizar y Dar de alta
-   * se muestran deshabilitados, con este texto al pasar el mouse.
-   */
-  pendiente?: string;
+  /** Los botones de la vista (el alta), después de Actualizar. */
+  acciones?: ReactNode;
   children: ReactNode;
 }) {
   const ruta = usePathname();
-  const router = useRouter();
   const activa = (url: string, subrutas?: boolean) =>
     ruta === url || (subrutas === true && ruta.startsWith(`${url}/`));
 
@@ -110,33 +110,16 @@ export default function MarcoInventario({
                 <span className="sr-only sm:not-sr-only">Actualizar</span>
               </Button>
             )}
-            {pendiente && (
-              // Un botón deshabilitado no recibe el mouse: el title va en el span.
-              <span title={pendiente} className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" disabled>
-                  <RefreshCw className="h-4 w-4" />
-                  <span className="sr-only sm:not-sr-only">Actualizar</span>
-                </Button>
-                {puedeEditar && (
-                  <Button variant="outline" disabled>
-                    <Plus className="h-4 w-4" />
-                    Dar de alta
-                  </Button>
-                )}
-              </span>
-            )}
-            {puedeEditar && catalogo && (
-              <NuevoInstrumento
-                catalogo={catalogo}
-                onRegistrado={(id) => router.push(`/inventario/equipos/${id}`)}
-              />
-            )}
+            {acciones}
           </div>
         }
       />
 
       {VISTAS.length > 1 && (
-        <nav aria-label="Vistas del inventario" className="border-b">
+        <nav
+          aria-label="Vistas del inventario"
+          className="border-b border-border"
+        >
           <ul className="-mb-px flex flex-wrap gap-1">
             {VISTAS.map((v) => (
               <li key={v.url}>

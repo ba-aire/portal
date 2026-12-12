@@ -283,7 +283,7 @@ export default function NuevaCarga({
           <Label htmlFor="motivo">Motivo</Label>
           <textarea
             id="motivo"
-            className="min-h-20 rounded-md border px-3 py-2 text-sm"
+            className="min-h-20 rounded-md border border-input px-3 py-2 text-sm"
             placeholder="De dónde salen los datos y por qué se cargan (al menos 10 caracteres)"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
@@ -346,7 +346,7 @@ function TablaVistaPrevia({ vista }: { vista: VistaPrevia }) {
   return (
     <div className="space-y-2 text-sm">
       <p className="font-medium">Lo que se va a cargar</p>
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full text-xs">
           <thead className="bg-muted/50">
             <tr>
@@ -360,7 +360,7 @@ function TablaVistaPrevia({ vista }: { vista: VistaPrevia }) {
           </thead>
           <tbody>
             {vista.parametros.map((p) => (
-              <tr key={p.parameter_code} className="border-t">
+              <tr key={p.parameter_code} className="border-t border-border">
                 <td className="p-2">
                   {p.display_name}
                   {p.unit && (

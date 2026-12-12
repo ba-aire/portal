@@ -145,7 +145,7 @@ export function CampoMotivo({
       <Label htmlFor={id}>Motivo</Label>
       <textarea
         id={id}
-        className="min-h-20 rounded-md border px-3 py-2 text-sm"
+        className="min-h-20 rounded-md border border-input px-3 py-2 text-sm"
         placeholder={ayuda}
         value={valor}
         onChange={(e) => onCambio(e.target.value)}

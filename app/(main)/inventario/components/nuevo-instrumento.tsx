@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -50,9 +51,10 @@ export default function NuevoInstrumento({
   onRegistrado,
 }: {
   catalogo: CatalogoInventario;
-  /** Con el id del equipo nuevo: la pantalla lleva a su ficha. */
-  onRegistrado: (instrument_id: number) => void;
+  /** Con el id del equipo nuevo. Sin él, se abre su ficha. */
+  onRegistrado?: (instrument_id: number) => void;
 }) {
+  const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [modelo, setModelo] = useState("");
   const [serie, setSerie] = useState("");
@@ -105,7 +107,8 @@ export default function NuevoInstrumento({
         "Equipo dado de alta. Para que mida, falta instalarlo en una cabina.",
       );
       setAbierto(false);
-      onRegistrado(cuerpo.instrument_id);
+      if (onRegistrado) onRegistrado(cuerpo.instrument_id);
+      else router.push(`/inventario/equipos/${cuerpo.instrument_id}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error inesperado");
     } finally {

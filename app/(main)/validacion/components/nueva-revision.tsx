@@ -250,7 +250,7 @@ export default function NuevaRevision({
             <Label htmlFor="motivo">Motivo</Label>
             <textarea
               id="motivo"
-              className="min-h-20 rounded-md border px-3 py-2 text-sm"
+              className="min-h-20 rounded-md border border-input px-3 py-2 text-sm"
               placeholder="Qué pasó y cómo se constató (al menos 10 caracteres)"
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
@@ -304,7 +304,7 @@ function TablaVistaPrevia({
   return (
     <div className="space-y-2 text-sm">
       <p className="font-medium">Lo que hay hoy en el período</p>
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full text-xs">
           <thead className="bg-muted/50">
             <tr>
@@ -319,7 +319,7 @@ function TablaVistaPrevia({
           </thead>
           <tbody>
             {vista.parametros.map((p) => (
-              <tr key={p.parameter_code} className="border-t">
+              <tr key={p.parameter_code} className="border-t border-border">
                 <td className="p-2">{p.display_name}</td>
                 {statusPresentes.map((s) => (
                   <td key={s.value} className="p-2 text-right">

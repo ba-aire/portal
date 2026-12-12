@@ -181,9 +181,102 @@ export function dondeEsta(i: Instrumento, nombres: Nombres = {}) {
   return i.sitio_tipo === "cabina" ? `${nombre} (sin medir)` : nombre;
 }
 
+const UNIDADES: Record<string, string> = { "ug/m3": "µg/m³" };
+
+/** "0,5 ppb", "4,8 µg/m³": coma decimal y la unidad como se lee. */
+function conUnidad(valor: number, unidad: string | null) {
+  const numero = valor.toLocaleString("es-AR", { maximumFractionDigits: 3 });
+  const u = unidad ?? "";
+  return `${numero} ${UNIDADES[u] ?? u}`.trim();
+}
+
+/** "0,5 ppb", "4,8 µg/m³", o null si el modelo no tiene el dato. */
+export function textoLimiteDeteccion(
+  i: Pick<Instrumento, "limite_deteccion" | "limite_deteccion_unidad">,
+) {
+  if (i.limite_deteccion == null) return null;
+  return conUnidad(i.limite_deteccion, i.limite_deteccion_unidad);
+}
+
+/** "50 ppm", "20.000 ppb", o null si no tiene rango configurado. */
+export function textoRango(
+  i: Pick<Instrumento, "rango_operativo" | "rango_unidad">,
+) {
+  if (i.rango_operativo == null) return null;
+  return conUnidad(i.rango_operativo, i.rango_unidad);
+}
+
 /** Desde cuándo está donde está: el puesto si mide, si no el sitio. */
 export function dondeDesde(i: Instrumento) {
   return i.instalado_desde ?? i.ubicado_desde;
+}
+
+/** Dónde quedó y en qué estado un equipo después de un movimiento. */
+export type TrasMovimiento = {
+  /** "La Boca · NOx", "CIFA (sin medir)", o null si quedó sin ubicar. */
+  lugar: string | null;
+  /** El código del estado, o null si todavía no tenía. */
+  estado: string | null;
+  /** Si este movimiento cambió el lugar o el estado (los demás se arrastran). */
+  cambiaLugar: boolean;
+  cambiaEstado: boolean;
+};
+
+/**
+ * El recorrido de un equipo: aplica su log en orden y dice, para cada
+ * movimiento vigente, dónde quedó y en qué estado. Las anulaciones y los
+ * movimientos anulados no cuentan y no tienen entrada. Es la misma regla con
+ * la que data arma v_estadia, v_ubicacion y v_estado desde el log
+ * (`inventario.diferencias()` verifica que coincidan), así que la ficha no
+ * necesita leer esas vistas aparte.
+ */
+export function recorridoDelEquipo(
+  movimientos: Movimiento[],
+  nombres: Nombres = {},
+): Map<number, TrasMovimiento> {
+  const enSitio = (codigo: string | null) => {
+    if (!codigo) return null;
+    const sitio = nombres.sitios?.find((s) => s.sitio_code === codigo);
+    const nombre = sitio?.nombre ?? codigo;
+    return sitio?.tipo === "cabina" ? `${nombre} (sin medir)` : nombre;
+  };
+  const vigentes = movimientos
+    .filter((m) => m.tipo !== "anulacion" && !m.anulado && m.instante)
+    .sort(
+      (a, b) =>
+        Date.parse(a.instante as string) - Date.parse(b.instante as string) ||
+        a.movimiento_id - b.movimiento_id,
+    );
+  const recorrido = new Map<number, TrasMovimiento>();
+  let lugar: string | null = null;
+  let estado: string | null = null;
+  for (const m of vigentes) {
+    const antes = { lugar, estado };
+    switch (m.tipo) {
+      case "instalacion":
+      case "mudanza":
+        lugar = m.destino ? nombreLugar(m.destino, nombres.estaciones) : null;
+        break;
+      case "retiro":
+      case "ubicacion":
+        lugar = enSitio(m.destino_sitio);
+        break;
+      case "cambio_estado":
+        estado = m.estado;
+        break;
+      case "baja":
+        lugar = null;
+        estado = m.estado ?? ESTADO_BAJA;
+        break;
+    }
+    recorrido.set(m.movimiento_id, {
+      lugar,
+      estado,
+      cambiaLugar: lugar !== antes.lugar,
+      cambiaEstado: estado !== antes.estado,
+    });
+  }
+  return recorrido;
 }
 
 // ---- Vistas ------------------------------------------------------------------------

@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Movimiento } from "@/lib/inventario/models";
+import { ESTADO_BAJA, type Movimiento } from "@/lib/inventario/models";
 import {
   detalleMovimiento,
   ETIQUETA_PROCEDENCIA,
@@ -18,19 +18,70 @@ import {
   formatearBuenosAires,
   type Nombres,
   nombreAparato,
+  nombreEstado,
+  type TrasMovimiento,
 } from "@/lib/inventario/presentacion";
+import { cn } from "@/lib/utils";
 import AnularMovimiento from "./anular-movimiento";
+
+const DESTACADO = "font-medium text-primary";
+const ARRASTRADO = "text-muted-foreground";
+
+/**
+ * Dónde quedó y en qué estado, después de un movimiento. Sin entrada (una
+ * anulación o un movimiento anulado): no cambió nada, va una raya.
+ */
+function CeldasRecorrido({
+  tras,
+  nombres,
+}: {
+  tras: TrasMovimiento | undefined;
+  nombres: Nombres;
+}) {
+  if (!tras) {
+    return (
+      <>
+        <TableCell>—</TableCell>
+        <TableCell>—</TableCell>
+      </>
+    );
+  }
+  return (
+    <>
+      <TableCell
+        className={cn(
+          "whitespace-nowrap",
+          tras.cambiaLugar ? DESTACADO : ARRASTRADO,
+        )}
+      >
+        {tras.lugar ?? (tras.estado === ESTADO_BAJA ? "—" : "Sin ubicar")}
+      </TableCell>
+      <TableCell
+        className={cn(
+          "whitespace-nowrap",
+          tras.cambiaEstado ? DESTACADO : ARRASTRADO,
+        )}
+      >
+        {tras.estado ? nombreEstado(tras.estado, nombres) : "Sin estado"}
+      </TableCell>
+    </>
+  );
+}
 
 /**
  * El log, del más nuevo al más viejo. Una anulación es su propia fila; la
  * anulada queda en gris con su marca. `conEquipo` agrega la columna del equipo
- * (en la ficha sobra: es siempre el mismo).
+ * (en la ficha sobra: es siempre el mismo). Con `recorrido` (la ficha), cada
+ * movimiento dice además dónde quedó el equipo y en qué estado: así la misma
+ * tabla es el recorrido y la bitácora. Lo que cambió en esa fila va
+ * destacado; lo que se arrastra de antes, en gris.
  */
 export default function TablaMovimientos({
   movimientos,
   nombres,
   puedeEditar,
   conEquipo = true,
+  recorrido,
   onAnulado,
 }: {
   movimientos: Movimiento[];
@@ -38,18 +89,26 @@ export default function TablaMovimientos({
   nombres: Nombres;
   puedeEditar: boolean;
   conEquipo?: boolean;
+  recorrido?: Map<number, TrasMovimiento>;
   onAnulado: () => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border bg-white">
+    <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm">
       <Table>
-        <TableHeader>
-          <TableRow>
+        <TableHeader className="bg-white">
+          <TableRow className="hover:bg-transparent">
             <TableHead>#</TableHead>
             <TableHead>Cuándo pasó</TableHead>
             <TableHead>Movimiento</TableHead>
             {conEquipo && <TableHead>Equipo</TableHead>}
-            <TableHead>Detalle</TableHead>
+            {recorrido ? (
+              <>
+                <TableHead>Dónde quedó</TableHead>
+                <TableHead>Estado</TableHead>
+              </>
+            ) : (
+              <TableHead>Detalle</TableHead>
+            )}
             <TableHead>Motivo</TableHead>
             <TableHead>Registrado</TableHead>
             {puedeEditar && <TableHead />}
@@ -65,16 +124,25 @@ export default function TablaMovimientos({
                   : undefined
               }
             >
-              <TableCell>{m.movimiento_id}</TableCell>
+              <TableCell className="text-xs text-muted-foreground tabular-nums">
+                {m.movimiento_id}
+              </TableCell>
               <TableCell className="whitespace-nowrap">
                 {m.instante ? formatearBuenosAires(m.instante) : "—"}
               </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {ETIQUETA_TIPO[m.tipo]}
-                {m.anulado && (
-                  <Badge variant="outline" className="ml-2">
-                    Anulado
-                  </Badge>
+              <TableCell>
+                <div className="whitespace-nowrap font-medium text-primary">
+                  {ETIQUETA_TIPO[m.tipo]}
+                  {m.anulado && (
+                    <Badge variant="outline" className="ml-2">
+                      Anulado
+                    </Badge>
+                  )}
+                </div>
+                {recorrido && (
+                  <div className="text-xs text-muted-foreground">
+                    {detalleMovimiento(m, nombres)}
+                  </div>
                 )}
               </TableCell>
               {conEquipo && (
@@ -87,14 +155,21 @@ export default function TablaMovimientos({
                   </Link>
                 </TableCell>
               )}
-              <TableCell>{detalleMovimiento(m, nombres)}</TableCell>
+              {recorrido ? (
+                <CeldasRecorrido
+                  tras={recorrido.get(m.movimiento_id)}
+                  nombres={nombres}
+                />
+              ) : (
+                <TableCell>{detalleMovimiento(m, nombres)}</TableCell>
+              )}
               <TableCell className="max-w-xs whitespace-pre-wrap">
                 {m.motivo}
               </TableCell>
-              <TableCell className="whitespace-nowrap text-xs">
+              <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                 {formatearBuenosAires(m.registrado_en)}
                 <br />
-                {m.registrado_por}
+                <span className="text-foreground">{m.registrado_por}</span>
                 {m.procedencia !== "portal" && (
                   <Badge variant="secondary" className="ml-2">
                     {ETIQUETA_PROCEDENCIA[m.procedencia]}

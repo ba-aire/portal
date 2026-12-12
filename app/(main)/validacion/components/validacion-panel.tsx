@@ -149,7 +149,7 @@ export default function ValidacionPanel({
       )}
 
       {revisiones && revisiones.length > 0 && (
-        <div className="rounded-md border bg-white">
+        <div className="rounded-md border border-border bg-white">
           <Table>
             <TableHeader>
               <TableRow>

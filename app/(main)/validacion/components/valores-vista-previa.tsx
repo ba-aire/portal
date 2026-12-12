@@ -67,7 +67,7 @@ export default function TablaValores({
           : `Hora a hora, con ${VALORES_CONTEXTO_HORAS} horas antes y después. «Validado» es el promedio publicado hoy; «crudo», el de todos los minutos. `}
         Las filas marcadas caen en el período.
       </p>
-      <div className="max-h-72 overflow-auto rounded-md border">
+      <div className="max-h-72 overflow-auto rounded-md border border-border">
         <table className={TABLA}>
           <thead className="sticky top-0 z-10">
             {valores.resolucion === "minuto" ? (

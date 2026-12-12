@@ -1,0 +1,197 @@
+import type { Sitio } from "../models";
+import {
+  type Cilindro,
+  type MovimientoCilindro,
+  type TipoEnLogCilindro,
+  type TipoMovimientoCilindro,
+  VENCE_PRONTO_DIAS,
+} from "./models";
+
+// Lo que la vista de Cilindros necesita para mostrar y armar pedidos, sin
+// React: se prueba aparte.
+
+export const ETIQUETA_TIPO_CILINDRO: Record<TipoEnLogCilindro, string> = {
+  alta: "Alta",
+  traslado: "Traslado",
+  conexion: "Conexión",
+  desconexion: "Desconexión",
+  baja: "Baja",
+  anulacion: "Anulación",
+};
+
+/** "01/03/2027": una fecha del certificado (AAAA-MM-DD), sin hora ni zona. */
+export function formatearFecha(fecha: string) {
+  const [a, m, d] = fecha.split("-");
+  return `${d}/${m}/${a}`;
+}
+
+/** "40,1 ppm": coma decimal, sin ceros de más. */
+export function textoConcentracion(
+  c: Pick<Cilindro, "concentracion" | "unidad">,
+) {
+  const n = c.concentracion.toLocaleString("es-AR", {
+    maximumFractionDigits: 3,
+  });
+  return `${n} ${c.unidad}`;
+}
+
+export type Vigencia = "vencido" | "vence_pronto" | "vigente";
+
+/**
+ * Cómo está el certificado hoy: vencido, por vencer (dentro de
+ * VENCE_PRONTO_DIAS) o vigente. El día de vencimiento todavía vale (la base
+ * deja conectarlo ese día).
+ */
+export function vigencia(c: Pick<Cilindro, "dias_para_vencer">): Vigencia {
+  if (c.dias_para_vencer < 0) return "vencido";
+  if (c.dias_para_vencer <= VENCE_PRONTO_DIAS) return "vence_pronto";
+  return "vigente";
+}
+
+const dias = (n: number) => (n === 1 ? "1 día" : `${n} días`);
+
+/** "Vence hoy", "Vence en 45 días", "Venció hace 3 días", "Vence el 01/03/2028". */
+export function textoVigencia(
+  c: Pick<Cilindro, "dias_para_vencer" | "vence_el">,
+) {
+  const n = c.dias_para_vencer;
+  if (n < 0) return `Venció hace ${dias(-n)}`;
+  if (n === 0) return "Vence hoy";
+  if (n <= VENCE_PRONTO_DIAS) return `Vence en ${dias(n)}`;
+  return `Vence el ${formatearFecha(c.vence_el)}`;
+}
+
+/** "La Boca", "Service externo", o null si está de baja. */
+export function dondeEstaCilindro(c: Pick<Cilindro, "sitio_nombre">) {
+  return c.sitio_nombre;
+}
+
+/**
+ * Qué se le puede registrar hoy a un cilindro. Uno de baja, nada (se anula la
+ * baja desde su historia). Conectar, solo en una cabina y si no está
+ * conectado; la base decide además si el certificado vale ese día.
+ */
+export function movimientosPosiblesCilindro(
+  c: Pick<Cilindro, "de_baja" | "en_uso" | "sitio_tipo">,
+): TipoMovimientoCilindro[] {
+  if (c.de_baja) return [];
+  const tipos: TipoMovimientoCilindro[] = [];
+  if (c.en_uso) tipos.push("desconexion");
+  else if (c.sitio_tipo === "cabina") tipos.push("conexion");
+  tipos.push("traslado", "baja");
+  return tipos;
+}
+
+/** "Cabina La Boca", "Service externo": como se elige un destino. */
+export function nombreDestino(s: Pick<Sitio, "nombre" | "tipo">) {
+  return s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre;
+}
+
+/**
+ * Qué hizo un movimiento, en una línea: "La Boca → CIFA, se desconectó",
+ * "en La Boca, desconectó al DEV-CO-0001".
+ */
+export function detalleMovimientoCilindro(m: MovimientoCilindro) {
+  const origen = m.origen_sitio_nombre ?? m.origen_sitio_code;
+  const destino = m.destino_sitio_nombre ?? m.destino_sitio_code;
+  const desconecto = m.desconecta ? "se desconectó" : null;
+  const partes = (...p: (string | null)[]) => p.filter(Boolean).join(", ");
+  switch (m.tipo) {
+    case "alta":
+      return destino ? `en ${destino}` : "";
+    case "traslado":
+      return partes(`${origen ?? "?"} → ${destino ?? "?"}`, desconecto);
+    case "conexion":
+      return partes(
+        destino ? `en ${destino}` : null,
+        m.reemplaza_a ? `desconectó al ${m.reemplaza_a}` : null,
+      );
+    case "desconexion":
+      return partes(
+        destino ? `en ${destino}` : null,
+        m.reemplazado_por ? `lo reemplazó el ${m.reemplazado_por}` : null,
+      );
+    case "baja":
+      return partes(origen ? `estaba en ${origen}` : null, desconecto);
+    case "anulacion":
+      return `anula el #${m.anula_a}`;
+  }
+}
+
+/** Lo que dice el efecto de anular cada movimiento, antes de confirmar. */
+export const EFECTO_ANULAR_CILINDRO: Partial<
+  Record<TipoEnLogCilindro, string>
+> = {
+  alta: "El cilindro deja de estar en el inventario; su historia lo sigue nombrando.",
+  traslado:
+    "El cilindro vuelve al sitio de donde salió (y, si lo desconectó, vuelve a quedar conectado).",
+  conexion:
+    "El cilindro queda desconectado y, si había desconectado a otro del mismo gas, ese vuelve a quedar conectado.",
+  desconexion: "El cilindro vuelve a quedar conectado.",
+  baja: "El cilindro vuelve al inventario, en el sitio donde estaba.",
+};
+
+// ---- Filtros ---------------------------------------------------------------------
+
+/** Los estados del filtro. Por defecto, los que siguen en el inventario. */
+export const ESTADOS_FILTRO = [
+  { valor: "activos", texto: "En el inventario" },
+  { valor: "conectados", texto: "Conectados" },
+  { valor: "vencidos", texto: "Vencidos" },
+  { valor: "vence_pronto", texto: `Vencen en ${VENCE_PRONTO_DIAS} días` },
+  { valor: "de_baja", texto: "De baja" },
+  { valor: "todos", texto: "Todos" },
+] as const;
+export type EstadoFiltro = (typeof ESTADOS_FILTRO)[number]["valor"];
+
+export type FiltroCilindros = {
+  texto: string;
+  /** Un sitio_code, o null para todos. */
+  sitio: string | null;
+  /** co, no, so2, o null. */
+  gas: string | null;
+  estado: EstadoFiltro;
+};
+
+function cumpleEstado(c: Cilindro, estado: EstadoFiltro) {
+  switch (estado) {
+    case "activos":
+      return !c.de_baja;
+    case "conectados":
+      return c.en_uso;
+    case "vencidos":
+      return !c.de_baja && vigencia(c) === "vencido";
+    case "vence_pronto":
+      return !c.de_baja && vigencia(c) === "vence_pronto";
+    case "de_baja":
+      return c.de_baja;
+    case "todos":
+      return true;
+  }
+}
+
+/**
+ * Filtra en el navegador (son decenas de cilindros). El texto busca en el
+ * número de cilindro, el certificado y el proveedor, sin mayúsculas ni tildes.
+ */
+export function filtrarCilindros<T extends Cilindro>(
+  cilindros: T[],
+  f: FiltroCilindros,
+): T[] {
+  const plano = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase();
+  const texto = plano(f.texto.trim());
+  return cilindros.filter(
+    (c) =>
+      cumpleEstado(c, f.estado) &&
+      (f.sitio === null || c.sitio_code === f.sitio) &&
+      (f.gas === null || c.parameter_code === f.gas) &&
+      (texto === "" ||
+        plano(
+          `${c.numero_cilindro} ${c.certificado} ${c.proveedor ?? ""}`,
+        ).includes(texto)),
+  );
+}

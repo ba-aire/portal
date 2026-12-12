@@ -185,7 +185,7 @@ export function DetalleEstacion({
 
       {/* Al final: el índice DIARIO de las últimas semanas, que no depende de
           la hora elegida en el selector. */}
-      <div className="border-t pt-2">
+      <div className="border-t border-border pt-2">
         <CalendarioEstacion indice={indice} estacion={estacion.station_code} />
       </div>
     </div>

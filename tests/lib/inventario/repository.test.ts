@@ -28,7 +28,6 @@ vi.mock("@/db/airedb", () => ({ queryAiredb, transaccionDeEscritura }));
 import {
   anularMovimiento,
   darDeAlta,
-  historiaDeEquipo,
   listarInstrumentos,
   listarMovimientos,
   registrarMovimiento,
@@ -103,22 +102,6 @@ describe("lectura", () => {
     expect(r[1].instalado_desde).toBeNull();
     expect(r[1].ubicado_desde).toBeNull();
     expect(r[1].estado).toBeNull();
-  });
-
-  it("la historia de un equipo lee v_ubicacion y v_estado con el id como $1", async () => {
-    state.filas = [];
-    await historiaDeEquipo(14);
-    const sqlsLectura = queryAiredb.mock.calls.map((c) => plano(c[0]));
-    expect(
-      sqlsLectura.some((q) => q.includes("FROM inventario.v_ubicacion")),
-    ).toBe(true);
-    expect(
-      sqlsLectura.some((q) => q.includes("FROM inventario.v_estado")),
-    ).toBe(true);
-    for (const [sql, params] of queryAiredb.mock.calls) {
-      expect(plano(sql)).toContain("$1");
-      expect(params).toEqual([14]);
-    }
   });
 
   it("lista el log con los filtros como $1 y $2, nunca interpolados", async () => {

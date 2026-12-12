@@ -2,7 +2,6 @@ import { queryAiredb, transaccionDeEscritura } from "@/db/airedb";
 import type {
   AltaPedido,
   CatalogoInventario,
-  HistoriaEquipo,
   Instrumento,
   ListarMovimientosFiltros,
   Movimiento,
@@ -18,8 +17,8 @@ import { LIMITE_LISTADO } from "./models";
 
 // ---- Instrumentos ----------------------------------------------------------------
 
-// Todos los aparatos, con su puesto, sitio y estado de hoy, y su último
-// movimiento vigente (el único que se anula: v_movimiento.anulable). Los
+// Todos los aparatos, con su puesto, sitio y estado de hoy, el límite de
+// detección de su modelo (dim.models, data V20) y su último movimiento vigente (el único que se anula: v_movimiento.anulable). Los
 // sitios salen en el orden de dim.site_types (las cabinas primero); los sin
 // ubicar, al final.
 const INSTRUMENTOS = `
@@ -31,9 +30,23 @@ const INSTRUMENTOS = `
          v.estado, v.estado_desde,
          v.cadencia_seg::float8 AS cadencia_seg,
          v.rango_operativo::float8 AS rango_operativo,
+         md.limite_deteccion::float8 AS limite_deteccion,
+         md.limite_deteccion_unidad, md.limite_deteccion_fuente,
+         COALESCE(pu.unidad, md.limite_deteccion_unidad) AS rango_unidad,
          u.movimiento_id::int AS ultimo_movimiento_id
   FROM inventario.v_instrumentos v
   JOIN dim.clases_equipo c ON c.clase = v.clase
+  JOIN dim.models md
+    ON md.brand_name = v.brand_name AND md.model_name = v.model_name
+  -- La unidad del rango: la de los parámetros que mide en su puesto, si es
+  -- una sola (meteo tiene varias: sin unidad). Sin puesto, la del límite de
+  -- detección, que está en la unidad del parámetro que mide el modelo.
+  LEFT JOIN LATERAL (
+    SELECT min(p.display_unit) AS unidad
+    FROM dim.parameters p
+    WHERE p.measurement = v.measurement
+    HAVING count(DISTINCT p.display_unit) = 1
+  ) pu ON true
   LEFT JOIN dim.site_types t ON t.site_type = v.sitio_tipo
   LEFT JOIN inventario.v_movimiento u
     ON u.instrument_id = v.instrument_id AND u.anulable
@@ -53,48 +66,6 @@ export async function listarInstrumentos(): Promise<Instrumento[]> {
     ubicado_desde: iso(f.ubicado_desde),
     estado_desde: iso(f.estado_desde),
   }));
-}
-
-// ---- Historia de un equipo -------------------------------------------------------
-// Por dónde pasó y cómo estuvo, del período más nuevo al más viejo. El log
-// (listarMovimientos) dice además quién lo registró y por qué.
-
-const UBICACIONES = `
-  SELECT u.sitio_code, u.sitio_nombre, u.vigente_desde AS desde, u.vigente_hasta AS hasta
-  FROM inventario.v_ubicacion u
-  WHERE u.instrument_id = $1
-  ORDER BY u.vigente_desde DESC`;
-
-const ESTADOS = `
-  SELECT e.estado, e.estado_nombre, e.vigente_desde AS desde, e.vigente_hasta AS hasta
-  FROM inventario.v_estado e
-  WHERE e.instrument_id = $1
-  ORDER BY e.vigente_desde DESC`;
-
-type FilaPeriodo = { desde: Date; hasta: Date | null };
-
-export async function historiaDeEquipo(
-  instrumentId: number,
-): Promise<HistoriaEquipo> {
-  const [ubicaciones, estados] = await Promise.all([
-    queryAiredb<FilaPeriodo & { sitio_code: string; sitio_nombre: string }>(
-      UBICACIONES,
-      [instrumentId],
-    ),
-    queryAiredb<FilaPeriodo & { estado: string; estado_nombre: string }>(
-      ESTADOS,
-      [instrumentId],
-    ),
-  ]);
-  const periodo = <T extends FilaPeriodo>(f: T) => ({
-    ...f,
-    desde: f.desde.toISOString(),
-    hasta: iso(f.hasta),
-  });
-  return {
-    ubicaciones: ubicaciones.map(periodo),
-    estados: estados.map(periodo),
-  };
 }
 
 // ---- Movimientos -------------------------------------------------------------------
@@ -193,7 +164,7 @@ export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
         "SELECT DISTINCT measurement FROM dim.parameters ORDER BY measurement",
       ),
       queryAiredb<CatalogoInventario["modelos"][number]>(
-        `SELECT brand_name AS marca, model_name AS modelo, clase
+        `SELECT model_id, brand_name AS marca, model_name AS modelo, clase
          FROM dim.models ORDER BY brand_name, model_name`,
       ),
       queryAiredb<CatalogoInventario["sitios"][number]>(
@@ -224,7 +195,7 @@ export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
 
 // ---- Escritura ---------------------------------------------------------------------------
 
-type Consulta = <F>(text: string, params?: unknown[]) => Promise<F[]>;
+export type Consulta = <F>(text: string, params?: unknown[]) => Promise<F[]>;
 
 /**
  * Una transacción de escritura con la zona de Buenos Aires: los mensajes de
@@ -232,7 +203,9 @@ type Consulta = <F>(text: string, params?: unknown[]) => Promise<F[]>;
  * del 2026-10-01 15:00:00-03)"), y el usuario los lee en hora local, no en UTC.
  * Los valores que se escriben no cambian: son timestamptz.
  */
-function escribir<T>(fn: (consulta: Consulta) => Promise<T>): Promise<T> {
+export function escribir<T>(
+  fn: (consulta: Consulta) => Promise<T>,
+): Promise<T> {
   return transaccionDeEscritura(async (consulta) => {
     await consulta("SET LOCAL TimeZone = 'America/Argentina/Buenos_Aires'");
     return fn(consulta);

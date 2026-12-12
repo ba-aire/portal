@@ -1,0 +1,181 @@
+// La forma de los pedidos de cilindros: lo que se rechaza antes de ir a la base.
+import { describe, expect, it } from "vitest";
+import {
+  AltaCilindroSchema,
+  ArchivoPdfSchema,
+  CertificadoSchema,
+  MAX_PDF_BYTES,
+  MovimientoCilindroSchema,
+} from "@/lib/inventario/cilindros/models";
+import { ProveedorSchema } from "@/lib/inventario/proveedores/models";
+
+const PDF = new TextEncoder().encode("%PDF-1.4\n...");
+const ALTA = {
+  numero_cilindro: " CC-123 ",
+  gas: "co",
+  concentracion: 40.1,
+  unidad: "ppm",
+  certificado: "CERT-9",
+  certificado_el: "2026-11-01",
+  vence_el: "2028-11-01",
+  proveedor_id: 3,
+  sitio: "catalinas",
+  instante: "2026-12-01T10:00:00-03:00",
+  motivo: "Llega del proveedor con su certificado",
+};
+const error = (r: {
+  success: boolean;
+  error?: { issues: { message: string }[] };
+}) => r.error?.issues[0].message;
+
+describe("alta de un cilindro", () => {
+  it("acepta un alta completa, sin PDF y sin proveedor", () => {
+    const r = AltaCilindroSchema.safeParse({ ...ALTA, proveedor_id: null });
+    expect(r.success).toBe(true);
+    expect(r.data?.numero_cilindro).toBe("CC-123");
+  });
+
+  it("acepta el PDF del certificado", () => {
+    const r = AltaCilindroSchema.safeParse({
+      ...ALTA,
+      pdf: { nombre: "cert.pdf", contenido: PDF },
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it("solo co, no o so2, en ppm o ppb", () => {
+    expect(AltaCilindroSchema.safeParse({ ...ALTA, gas: "o3" }).success).toBe(
+      false,
+    );
+    expect(
+      AltaCilindroSchema.safeParse({ ...ALTA, unidad: "ug/m3" }).success,
+    ).toBe(false);
+  });
+
+  it("el vencimiento después de la certificación", () => {
+    const r = AltaCilindroSchema.safeParse({
+      ...ALTA,
+      vence_el: "2026-11-01",
+    });
+    expect(error(r)).toBe(
+      "El vencimiento tiene que ser posterior a la certificación",
+    );
+  });
+
+  it("número, certificado, concentración y motivo", () => {
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, numero_cilindro: " " })),
+    ).toBe("Falta el número de cilindro");
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, concentracion: 0 })),
+    ).toBe("La concentración tiene que ser positiva");
+    expect(
+      AltaCilindroSchema.safeParse({ ...ALTA, motivo: "corto" }).success,
+    ).toBe(false);
+    expect(
+      AltaCilindroSchema.safeParse({ ...ALTA, certificado_el: "1/11/2026" })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("el PDF", () => {
+  it("rechaza lo que no empieza con %PDF-", () => {
+    const r = ArchivoPdfSchema.safeParse({
+      nombre: "cert.pdf",
+      contenido: new TextEncoder().encode("hola"),
+    });
+    expect(error(r)).toBe("El archivo no es un PDF");
+  });
+
+  it("rechaza más de 10 MB", () => {
+    const grande = new Uint8Array(MAX_PDF_BYTES + 1);
+    grande.set(PDF);
+    expect(
+      error(ArchivoPdfSchema.safeParse({ nombre: "x.pdf", contenido: grande })),
+    ).toBe("El PDF pesa más de 10 MB");
+  });
+
+  it("adjuntar un certificado pide el PDF y el motivo", () => {
+    expect(
+      CertificadoSchema.safeParse({
+        pdf: { nombre: "c.pdf", contenido: PDF },
+        motivo: "El certificado escaneado",
+      }).success,
+    ).toBe(true);
+    expect(
+      CertificadoSchema.safeParse({
+        pdf: null,
+        motivo: "El certificado escaneado",
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("movimientos", () => {
+  const base = {
+    cilindro_id: 2,
+    instante: "2026-12-01T10:00:00-03:00",
+    motivo: "Cambio de cilindro de CO",
+  };
+
+  it("un traslado necesita el sitio; los demás no", () => {
+    expect(
+      MovimientoCilindroSchema.safeParse({ tipo: "traslado", ...base }).success,
+    ).toBe(false);
+    expect(
+      MovimientoCilindroSchema.safeParse({
+        tipo: "traslado",
+        sitio: "cifa",
+        ...base,
+      }).success,
+    ).toBe(true);
+    for (const tipo of ["conexion", "desconexion", "baja"]) {
+      expect(
+        MovimientoCilindroSchema.safeParse({ tipo, ...base }).success,
+      ).toBe(true);
+    }
+  });
+
+  it("rechaza otro tipo y un instante sin zona", () => {
+    expect(
+      MovimientoCilindroSchema.safeParse({ tipo: "instalacion", ...base })
+        .success,
+    ).toBe(false);
+    expect(
+      MovimientoCilindroSchema.safeParse({
+        tipo: "conexion",
+        ...base,
+        instante: "2026-12-01T10:00",
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("proveedores", () => {
+  it("provee cilindros, repuestos o los dos", () => {
+    const p = { nombre: "Gases S.A.", provee_cilindros: true };
+    expect(
+      ProveedorSchema.safeParse({ ...p, provee_repuestos: false }).success,
+    ).toBe(true);
+    expect(
+      error(
+        ProveedorSchema.safeParse({
+          ...p,
+          provee_cilindros: false,
+          provee_repuestos: false,
+        }),
+      ),
+    ).toBe("Un proveedor provee cilindros, repuestos o los dos");
+  });
+
+  it("un nombre de al menos 2 caracteres", () => {
+    expect(
+      ProveedorSchema.safeParse({
+        nombre: " X ",
+        provee_cilindros: true,
+        provee_repuestos: false,
+      }).success,
+    ).toBe(false);
+  });
+});

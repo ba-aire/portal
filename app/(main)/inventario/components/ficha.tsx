@@ -1,0 +1,66 @@
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { formatearBuenosAires } from "@/lib/inventario/presentacion";
+
+// Las piezas de las fichas del inventario (equipos y cilindros): tarjetas con
+// título e ícono, y pares término/valor.
+
+/**
+ * Una tarjeta de la ficha: título con su ícono sobre una línea suave, y el
+ * contenido debajo. Los bordes llevan `border-border`: sin color explícito,
+ * Tailwind v4 los pinta del color del texto.
+ */
+export function Tarjeta({
+  titulo,
+  icono: Icono,
+  children,
+}: {
+  titulo: string;
+  icono: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-lg border border-border bg-white shadow-sm">
+      <h2 className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-sm font-semibold text-primary">
+        <Icono className="h-4 w-4 text-primary/60" aria-hidden />
+        {titulo}
+      </h2>
+      <div className="px-4 py-2">{children}</div>
+    </section>
+  );
+}
+
+export function Dato({
+  termino,
+  children,
+}: {
+  termino: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[9rem_1fr] items-baseline gap-3 py-2 text-sm">
+      <dt className="text-muted-foreground">{termino}</dt>
+      <dd className="font-medium text-primary">{children}</dd>
+    </div>
+  );
+}
+
+/** Un valor con su fecha de inicio debajo, más chica: «CIFA · O3 / desde …». */
+export function ConDesde({
+  children,
+  desde,
+}: {
+  children: ReactNode;
+  desde: string | null;
+}) {
+  return (
+    <div className="space-y-0.5">
+      <div>{children}</div>
+      {desde && (
+        <div className="text-xs font-normal text-muted-foreground">
+          desde {formatearBuenosAires(desde)}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -159,6 +159,20 @@ export type Instrumento = {
   estado_desde: string | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
+  /**
+   * La unidad del rango: la del parámetro que mide en su puesto o, sin
+   * puesto, la de su límite de detección. Null si no se sabe (meteo, o un
+   * modelo sin límite relevado que no está midiendo).
+   */
+  rango_unidad: string | null;
+  /**
+   * El límite inferior de detección del modelo para el promedio de 1 hora, del
+   * manual (dim.models, data V20), en la unidad del parámetro que mide, con la
+   * cita del manual. Null en los modelos que nadie relevó todavía.
+   */
+  limite_deteccion: number | null;
+  limite_deteccion_unidad: string | null;
+  limite_deteccion_fuente: string | null;
   /** El último movimiento vigente: el único que se puede anular. */
   ultimo_movimiento_id: number | null;
 };
@@ -194,17 +208,6 @@ export type Movimiento = {
   anulable: boolean;
 };
 
-/** Un período en un sitio o en un estado, para la historia de la ficha. */
-export type Periodo = {
-  desde: string;
-  /** Null: el vigente. */
-  hasta: string | null;
-};
-export type HistoriaEquipo = {
-  ubicaciones: (Periodo & { sitio_code: string; sitio_nombre: string })[];
-  estados: (Periodo & { estado: string; estado_nombre: string })[];
-};
-
 /**
  * Un sitio de dim.sites (data V27). `activo` false: ya no se usa como destino
  * (el depósito y el laboratorio, que están en el predio de CIFA), pero la
@@ -228,9 +231,18 @@ export type CatalogoInventario = {
   estaciones: { station_code: string; station_name: string }[];
   /** Las tablas de bronze: un equipo por measurement (co, nox, meteo...). */
   measurements: string[];
-  modelos: { marca: string; modelo: string; clase: string }[];
+  /** dim.models; el id lo usan los modelos compatibles de un repuesto (V31). */
+  modelos: { model_id: number; marca: string; modelo: string; clase: string }[];
   /** Los vocabularios de V23, en su orden (cabinas primero). */
   sitios: Sitio[];
   estados: Estado[];
   clases: Clase[];
+};
+
+// Los validadores de base, para los cilindros y los repuestos (V30, V31), que
+// tienen sus propios modelos en lib/inventario/cilindros y repuestos.
+export {
+  codigo as CodigoSchema,
+  instante as InstanteSchema,
+  motivo as MotivoSchema,
 };
