@@ -1,0 +1,232 @@
+// Lo que la vista de Cilindros muestra y ofrece, sin React.
+import { describe, expect, it } from "vitest";
+import type {
+  Cilindro,
+  MovimientoCilindro,
+} from "@/lib/inventario/cilindros/models";
+import {
+  detalleMovimientoCilindro,
+  filtrarCilindros,
+  formatearFecha,
+  movimientosPosiblesCilindro,
+  textoConcentracion,
+  textoVigencia,
+  vigencia,
+} from "@/lib/inventario/cilindros/presentacion";
+
+const CILINDRO: Cilindro = {
+  cilindro_id: 2,
+  numero_cilindro: "CC-123",
+  parameter_code: "co",
+  gas: "CO",
+  concentracion: 39.8,
+  unidad: "ppm",
+  certificado: "CERT-9",
+  certificado_el: "2026-11-12",
+  vence_el: "2028-11-11",
+  proveedor_id: 1,
+  proveedor: "Gases Patrón S.A.",
+  dias_para_vencer: 700,
+  vencido: false,
+  sitio_code: "catalinas",
+  sitio_nombre: "La Boca",
+  sitio_tipo: "cabina",
+  ubicado_desde: "2026-11-03T13:00:00.000Z",
+  en_uso: false,
+  en_uso_desde: null,
+  de_baja: false,
+  de_baja_desde: null,
+  alta_el: "2026-11-03T13:00:00.000Z",
+  certificado_documento_id: null,
+  certificado_archivo: null,
+};
+const c = (cambios: Partial<Cilindro>): Cilindro => ({
+  ...CILINDRO,
+  ...cambios,
+});
+
+const MOVIMIENTO: MovimientoCilindro = {
+  movimiento_id: 9,
+  tipo: "conexion",
+  cilindro_id: 2,
+  numero_cilindro: "CC-123",
+  instante: "2026-12-01T12:00:00.000Z",
+  origen_sitio_code: null,
+  origen_sitio_nombre: null,
+  destino_sitio_code: "catalinas",
+  destino_sitio_nombre: "La Boca",
+  desconecta: false,
+  reemplazado_por: null,
+  reemplaza_a: null,
+  anula_a: null,
+  motivo: "Cambio de cilindro",
+  registrado_por: "ana@example.com",
+  registrado_en: "2026-12-01T12:05:00.000Z",
+  procedencia: "portal",
+  anulado: false,
+  anulable: true,
+};
+const m = (cambios: Partial<MovimientoCilindro>): MovimientoCilindro => ({
+  ...MOVIMIENTO,
+  ...cambios,
+});
+
+describe("formatos", () => {
+  it("las fechas del certificado van dd/mm/aaaa, sin pasar por la zona", () => {
+    expect(formatearFecha("2028-01-01")).toBe("01/01/2028");
+  });
+
+  it("la concentración con coma decimal y su unidad", () => {
+    expect(textoConcentracion({ concentracion: 39.8, unidad: "ppm" })).toBe(
+      "39,8 ppm",
+    );
+    expect(textoConcentracion({ concentracion: 450, unidad: "ppb" })).toBe(
+      "450 ppb",
+    );
+  });
+});
+
+describe("vigencia del certificado", () => {
+  it("vencido, por vencer dentro de 90 días, o vigente", () => {
+    expect(vigencia({ dias_para_vencer: -1 })).toBe("vencido");
+    expect(vigencia({ dias_para_vencer: 0 })).toBe("vence_pronto");
+    expect(vigencia({ dias_para_vencer: 90 })).toBe("vence_pronto");
+    expect(vigencia({ dias_para_vencer: 91 })).toBe("vigente");
+  });
+
+  it("el texto cuenta los días cuando importan, y si no da la fecha", () => {
+    const t = (dias_para_vencer: number) =>
+      textoVigencia({ dias_para_vencer, vence_el: "2028-11-11" });
+    expect(t(-1)).toBe("Venció hace 1 día");
+    expect(t(-120)).toBe("Venció hace 120 días");
+    expect(t(0)).toBe("Vence hoy");
+    expect(t(45)).toBe("Vence en 45 días");
+    expect(t(700)).toBe("Vence el 11/11/2028");
+  });
+});
+
+describe("movimientos posibles", () => {
+  it("en una cabina sin conectar: conectar, trasladar o dar de baja", () => {
+    expect(movimientosPosiblesCilindro(CILINDRO)).toEqual([
+      "conexion",
+      "traslado",
+      "baja",
+    ]);
+  });
+
+  it("conectado: desconectar en vez de conectar", () => {
+    expect(movimientosPosiblesCilindro(c({ en_uso: true }))).toEqual([
+      "desconexion",
+      "traslado",
+      "baja",
+    ]);
+  });
+
+  it("fuera de una cabina no se conecta", () => {
+    expect(
+      movimientosPosiblesCilindro(c({ sitio_tipo: "service_externo" })),
+    ).toEqual(["traslado", "baja"]);
+  });
+
+  it("de baja no admite nada", () => {
+    expect(movimientosPosiblesCilindro(c({ de_baja: true }))).toEqual([]);
+  });
+});
+
+describe("detalle de un movimiento", () => {
+  it("una conexión que reemplazó a otro cilindro lo nombra", () => {
+    expect(detalleMovimientoCilindro(m({ reemplaza_a: "CC-100" }))).toBe(
+      "en La Boca, desconectó al CC-100",
+    );
+  });
+
+  it("la desconexión provocada nombra al que lo reemplazó", () => {
+    expect(
+      detalleMovimientoCilindro(
+        m({ tipo: "desconexion", reemplazado_por: "CC-200" }),
+      ),
+    ).toBe("en La Boca, lo reemplazó el CC-200");
+  });
+
+  it("un traslado dice de dónde a dónde, y si lo desconectó", () => {
+    expect(
+      detalleMovimientoCilindro(
+        m({
+          tipo: "traslado",
+          origen_sitio_nombre: "La Boca",
+          destino_sitio_nombre: "CIFA",
+          desconecta: true,
+        }),
+      ),
+    ).toBe("La Boca → CIFA, se desconectó");
+  });
+
+  it("una baja dice dónde estaba; una anulación, a cuál anula", () => {
+    expect(
+      detalleMovimientoCilindro(
+        m({
+          tipo: "baja",
+          origen_sitio_nombre: "CIFA",
+          destino_sitio_nombre: null,
+        }),
+      ),
+    ).toBe("estaba en CIFA");
+    expect(
+      detalleMovimientoCilindro(
+        m({ tipo: "anulacion", anula_a: 7, instante: null }),
+      ),
+    ).toBe("anula el #7");
+  });
+});
+
+describe("filtros", () => {
+  const lista = [
+    c({ cilindro_id: 1, numero_cilindro: "A-1", en_uso: true }),
+    c({
+      cilindro_id: 2,
+      numero_cilindro: "A-2",
+      parameter_code: "so2",
+      dias_para_vencer: -3,
+      sitio_code: "cifa",
+    }),
+    c({ cilindro_id: 3, numero_cilindro: "A-3", dias_para_vencer: 30 }),
+    c({
+      cilindro_id: 4,
+      numero_cilindro: "A-4",
+      de_baja: true,
+      sitio_code: null,
+      dias_para_vencer: -400,
+    }),
+  ];
+  const ids = (f: Partial<Parameters<typeof filtrarCilindros>[1]>) =>
+    filtrarCilindros(lista, {
+      texto: "",
+      sitio: null,
+      gas: null,
+      estado: "activos",
+      ...f,
+    }).map((x) => x.cilindro_id);
+
+  it("por defecto oculta los de baja", () => {
+    expect(ids({})).toEqual([1, 2, 3]);
+    expect(ids({ estado: "todos" })).toEqual([1, 2, 3, 4]);
+    expect(ids({ estado: "de_baja" })).toEqual([4]);
+  });
+
+  it("conectados, vencidos y por vencer (los de baja no cuentan como vencidos)", () => {
+    expect(ids({ estado: "conectados" })).toEqual([1]);
+    expect(ids({ estado: "vencidos" })).toEqual([2]);
+    expect(ids({ estado: "vence_pronto" })).toEqual([3]);
+  });
+
+  it("por sitio y por gas", () => {
+    expect(ids({ sitio: "cifa" })).toEqual([2]);
+    expect(ids({ gas: "so2" })).toEqual([2]);
+  });
+
+  it("el texto busca en número, certificado y proveedor, sin tildes", () => {
+    expect(ids({ texto: "a-3" })).toEqual([3]);
+    expect(ids({ texto: "PATRON" })).toEqual([1, 2, 3]);
+    expect(ids({ texto: "cert-9" })).toEqual([1, 2, 3]);
+  });
+});

@@ -10,14 +10,13 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import SonnerToaster from "@/components/sonner-toaster";
 import { Button } from "@/components/ui/button";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { cn } from "@/lib/utils";
-import NuevoInstrumento from "./nuevo-instrumento";
 
 // Las vistas del inventario. El menú lateral tiene un solo ítem, Inventario:
 // se pasa de una vista a otra con estas pestañas (se muestran cuando hay más
@@ -31,16 +30,21 @@ const VISTAS = [
     // La ficha de cada equipo (/inventario/equipos/12) marca esta pestaña.
     subrutas: true,
   },
-  { title: "Cilindros", url: "/inventario/cilindros", icon: Cylinder },
+  {
+    title: "Cilindros",
+    url: "/inventario/cilindros",
+    icon: Cylinder,
+    subrutas: true,
+  },
   { title: "Repuestos", url: "/inventario/repuestos", icon: Package },
 ];
 
 /**
  * Lo común a todas las pantallas del inventario: el título, las pestañas de
- * las vistas y el error. Las pantallas de equipos pasan además el catálogo
- * (el alta de un equipo es su acción secundaria) y `onRecargar` (Actualizar).
- * Las vistas que todavía no tienen registros (Cilindros, Repuestos) pasan
- * `pendiente`: muestran los mismos botones, deshabilitados, con ese motivo.
+ * las vistas y el error. Cada pantalla pasa `onRecargar` (Actualizar) y sus
+ * `acciones` (el alta de lo que lista), a la derecha del título. Las vistas
+ * que todavía no tienen registros pasan `pendiente`: muestran los mismos
+ * botones, deshabilitados, con ese motivo.
  */
 export default function MarcoInventario({
   titulo,
@@ -52,11 +56,12 @@ export default function MarcoInventario({
   onRecargar,
   llenarAlto = false,
   pendiente,
+  acciones,
   children,
 }: {
   titulo: string;
   descripcion: ReactNode;
-  /** Solo en las pantallas de equipos. `null`: no se pudo leer. */
+  /** `null`: no se pudo leer, y se avisa. */
   catalogo?: CatalogoInventario | null;
   puedeEditar?: boolean;
   cargando?: boolean;
@@ -74,10 +79,11 @@ export default function MarcoInventario({
    * se muestran deshabilitados, con este texto al pasar el mouse.
    */
   pendiente?: string;
+  /** Los botones de la vista (el alta), después de Actualizar. */
+  acciones?: ReactNode;
   children: ReactNode;
 }) {
   const ruta = usePathname();
-  const router = useRouter();
   const activa = (url: string, subrutas?: boolean) =>
     ruta === url || (subrutas === true && ruta.startsWith(`${url}/`));
 
@@ -125,12 +131,7 @@ export default function MarcoInventario({
                 )}
               </span>
             )}
-            {puedeEditar && catalogo && (
-              <NuevoInstrumento
-                catalogo={catalogo}
-                onRegistrado={(id) => router.push(`/inventario/equipos/${id}`)}
-              />
-            )}
+            {acciones}
           </div>
         }
       />

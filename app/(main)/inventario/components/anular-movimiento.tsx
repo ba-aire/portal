@@ -96,7 +96,7 @@ export default function AnularMovimiento({
           <Label htmlFor="motivo-anulacion">Motivo</Label>
           <textarea
             id="motivo-anulacion"
-            className="min-h-20 rounded-md border px-3 py-2 text-sm"
+            className="min-h-20 rounded-md border border-input px-3 py-2 text-sm"
             placeholder="Por qué se anula (al menos 10 caracteres)"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}

@@ -237,3 +237,11 @@ export type CatalogoInventario = {
   estados: Estado[];
   clases: Clase[];
 };
+
+// Los validadores de base, para los cilindros y los repuestos (V30, V31), que
+// tienen sus propios modelos en lib/inventario/cilindros y repuestos.
+export {
+  codigo as CodigoSchema,
+  instante as InstanteSchema,
+  motivo as MotivoSchema,
+};

@@ -2,10 +2,36 @@
 // 400 con un mensaje para mostrar. Cualquier otro error sigue siendo un 500.
 export class InventarioRechazado extends Error {}
 
-// Mensajes de las CHECK de inventario.movimiento (V22), por nombre de constraint.
+// Mensajes de las CHECK de los logs del inventario (V22, V30, V31) y de sus
+// tablas, por nombre de constraint. Las funciones validan casi todo antes de
+// insertar, con su propio mensaje: estas quedan para lo que se escape.
+const MOTIVO_CORTO = "El motivo necesita al menos 10 caracteres";
+const SIN_USUARIO = "Falta el usuario que registra";
 const CHECKS: Record<string, string> = {
-  movimiento_motivo_ck: "El motivo necesita al menos 10 caracteres",
-  movimiento_registrado_por_ck: "Falta el usuario que registra",
+  movimiento_motivo_ck: MOTIVO_CORTO,
+  movimiento_registrado_por_ck: SIN_USUARIO,
+  cilindro_movimiento_motivo_ck: MOTIVO_CORTO,
+  cilindro_movimiento_registrado_por_ck: SIN_USUARIO,
+  certificado_cilindro_motivo_ck: MOTIVO_CORTO,
+  stock_movimiento_motivo_ck: MOTIVO_CORTO,
+  stock_movimiento_registrado_por_ck: SIN_USUARIO,
+  cilindros_numero_ck: "Falta el número de cilindro",
+  cilindros_certificado_ck: "Falta el número de certificado",
+  cilindros_concentracion_ck: "La concentración tiene que ser positiva",
+  cilindros_vencimiento_ck:
+    "El vencimiento tiene que ser posterior a la certificación",
+  documentos_es_pdf_ck: "El archivo no es un PDF",
+  documentos_tamano_ck: "El PDF pesa más de 10 MB",
+  documentos_nombre_ck: "Falta el nombre del archivo",
+  proveedores_nombre_ck: "El nombre necesita al menos 2 caracteres",
+  proveedores_provee_algo_ck:
+    "Un proveedor provee cilindros, repuestos o los dos",
+  repuestos_marca_ck: "Falta la marca",
+  repuestos_numero_parte_ck: "Falta el número de parte",
+  repuestos_descripcion_ck: "La descripción necesita al menos 3 caracteres",
+  repuestos_unidad_ck: "Falta la unidad",
+  stock_movimiento_proveedor_ck:
+    "El proveedor va solo en un ingreso de repuestos",
 };
 
 // Las funciones de V22 y V23 sugieren a quien las llama desde psql la función que

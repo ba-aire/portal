@@ -22,4 +22,8 @@ describe("etiquetaSegmento", () => {
     expect(etiquetaSegmento("12", "equipos")).toBe("Equipo 12");
     expect(etiquetaSegmento("12", "otra")).toBe("12");
   });
+
+  it("la de un cilindro dice «Ficha»: el id no es su número", () => {
+    expect(etiquetaSegmento("3", "cilindros")).toBe("Ficha");
+  });
 });

@@ -195,7 +195,7 @@ export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
 
 // ---- Escritura ---------------------------------------------------------------------------
 
-type Consulta = <F>(text: string, params?: unknown[]) => Promise<F[]>;
+export type Consulta = <F>(text: string, params?: unknown[]) => Promise<F[]>;
 
 /**
  * Una transacción de escritura con la zona de Buenos Aires: los mensajes de
@@ -203,7 +203,9 @@ type Consulta = <F>(text: string, params?: unknown[]) => Promise<F[]>;
  * del 2026-10-01 15:00:00-03)"), y el usuario los lee en hora local, no en UTC.
  * Los valores que se escriben no cambian: son timestamptz.
  */
-function escribir<T>(fn: (consulta: Consulta) => Promise<T>): Promise<T> {
+export function escribir<T>(
+  fn: (consulta: Consulta) => Promise<T>,
+): Promise<T> {
   return transaccionDeEscritura(async (consulta) => {
     await consulta("SET LOCAL TimeZone = 'America/Argentina/Buenos_Aires'");
     return fn(consulta);

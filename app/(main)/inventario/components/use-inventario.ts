@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { withBasePath } from "@/lib/base-path";
 import type { Instrumento, Movimiento } from "@/lib/inventario/models";
 
-async function leer<T>(url: string): Promise<T> {
+export async function leer<T>(url: string): Promise<T> {
   const res = await fetch(withBasePath(url));
   const cuerpo = await res.json().catch(() => null);
   if (!res.ok) throw new Error(cuerpo?.error ?? "Error al leer el inventario");

@@ -26,6 +26,7 @@ import {
 import { BadgeEstado } from "./badge-estado";
 import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
 import MarcoInventario from "./marco";
+import NuevoInstrumento from "./nuevo-instrumento";
 import RegistrarMovimiento from "./registrar-movimiento";
 import { useInventario } from "./use-inventario";
 
@@ -77,6 +78,9 @@ export default function Equipos({
       cargando={cargando}
       error={error}
       onRecargar={recargar}
+      acciones={
+        puedeEditar && catalogo && <NuevoInstrumento catalogo={catalogo} />
+      }
       llenarAlto
     >
       <FilaFiltros>

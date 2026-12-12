@@ -1,22 +1,13 @@
 "use client";
 
-import {
-  ArrowLeft,
-  HardDrive,
-  History,
-  Info,
-  type LucideIcon,
-  MapPin,
-} from "lucide-react";
+import { ArrowLeft, HardDrive, History, Info, MapPin } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import {
   dondeDesde,
   dondeEsta,
-  formatearBuenosAires,
   recorridoDelEquipo,
   textoLimiteDeteccion,
   textoRango,
@@ -24,64 +15,12 @@ import {
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
 import DarDeBaja from "./dar-de-baja";
+import { ConDesde, Dato, Tarjeta } from "./ficha";
 import MarcoInventario from "./marco";
+import NuevoInstrumento from "./nuevo-instrumento";
 import RegistrarMovimiento from "./registrar-movimiento";
 import TablaMovimientos from "./tabla-movimientos";
 import { useInventario } from "./use-inventario";
-
-/**
- * Una tarjeta de la ficha: título con su ícono sobre una línea suave, y el
- * contenido debajo. Los bordes llevan `border-border`: sin color explícito,
- * Tailwind v4 los pinta del color del texto.
- */
-function Tarjeta({
-  titulo,
-  icono: Icono,
-  children,
-}: {
-  titulo: string;
-  icono: LucideIcon;
-  children: ReactNode;
-}) {
-  return (
-    <section className="rounded-lg border border-border bg-white shadow-sm">
-      <h2 className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-sm font-semibold text-primary">
-        <Icono className="h-4 w-4 text-primary/60" aria-hidden />
-        {titulo}
-      </h2>
-      <div className="px-4 py-2">{children}</div>
-    </section>
-  );
-}
-
-function Dato({ termino, children }: { termino: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[9rem_1fr] items-baseline gap-3 py-2 text-sm">
-      <dt className="text-muted-foreground">{termino}</dt>
-      <dd className="font-medium text-primary">{children}</dd>
-    </div>
-  );
-}
-
-/** Un valor con su fecha de inicio debajo, más chica: «CIFA · O3 / desde …». */
-function ConDesde({
-  children,
-  desde,
-}: {
-  children: ReactNode;
-  desde: string | null;
-}) {
-  return (
-    <div className="space-y-0.5">
-      <div>{children}</div>
-      {desde && (
-        <div className="text-xs font-normal text-muted-foreground">
-          desde {formatearBuenosAires(desde)}
-        </div>
-      )}
-    </div>
-  );
-}
 
 /**
  * La ficha de un equipo: qué es, dónde está y su historia. Es el lugar donde
@@ -117,6 +56,9 @@ export default function FichaEquipo({
       cargando={cargando}
       error={error}
       onRecargar={recargar}
+      acciones={
+        puedeEditar && catalogo && <NuevoInstrumento catalogo={catalogo} />
+      }
     >
       <div>
         <Button variant="outline" size="sm" asChild>
