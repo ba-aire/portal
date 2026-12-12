@@ -6,7 +6,7 @@ import { ROLES_QUE_REVISAN } from "@/lib/revision/service";
 import ValidacionPanel from "./components/validacion-panel";
 
 export const metadata: Metadata = {
-  title: "BA Aire - Validación",
+  title: "BA Aire - Validación de datos",
   description:
     "Revisión manual de los datos: invalidar minutos, reincorporar alarmas o mantenimiento",
 };

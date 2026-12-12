@@ -58,13 +58,12 @@ export default function ReportesPanel({
   return (
     <div className="p-2">
       <PageHeader
-        centrado
-        className="mb-10"
+        className="mb-6"
         title="Reportes"
         description="Elegí la plantilla del reporte y completá sus filtros. Se arma con los datos validados; la vista previa es igual al PDF que se descarga."
       />
 
-      <div className="mx-auto mb-6 flex w-full max-w-sm justify-center text-primary md:max-w-none">
+      <div className="mb-6 flex w-full max-w-sm text-primary md:max-w-none">
         <div className="flex w-full flex-col gap-3 md:w-auto">
           <Label htmlFor="reporte" className="px-1">
             Plantilla del reporte

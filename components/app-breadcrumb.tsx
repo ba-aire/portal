@@ -13,10 +13,11 @@ import { esEstacion, nombreEstacion } from "@/lib/estaciones";
 import { cn, splitPathName } from "@/lib/utils";
 
 // Segmentos de la URL que no se muestran con la mayúscula inicial de siempre:
-// "ica" es una sigla.
+// "ica" es una sigla, y las pantallas de Datos se llaman como en el menú.
 const ETIQUETAS: Record<string, string> = {
-  cargas: "Importar datos",
-  descargas: "Exportar datos",
+  cargas: "Carga manual",
+  contaminante: "Explorador",
+  descargas: "Descarga",
   ica: "ICA",
   validacion: "Validación",
 };

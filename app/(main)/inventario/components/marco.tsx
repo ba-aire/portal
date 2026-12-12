@@ -6,6 +6,7 @@ import {
   HardDrive,
   Loader2,
   Package,
+  Plus,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
@@ -38,6 +39,8 @@ const VISTAS = [
  * Lo común a todas las pantallas del inventario: el título, las pestañas de
  * las vistas y el error. Las pantallas de equipos pasan además el catálogo
  * (el alta de un equipo es su acción secundaria) y `onRecargar` (Actualizar).
+ * Las vistas que todavía no tienen registros (Cilindros, Repuestos) pasan
+ * `pendiente`: muestran los mismos botones, deshabilitados, con ese motivo.
  */
 export default function MarcoInventario({
   titulo,
@@ -48,6 +51,7 @@ export default function MarcoInventario({
   error,
   onRecargar,
   llenarAlto = false,
+  pendiente,
   children,
 }: {
   titulo: string;
@@ -65,6 +69,11 @@ export default function MarcoInventario({
    * quedaría muy poco alto.
    */
   llenarAlto?: boolean;
+  /**
+   * La vista todavía no tiene registros en la base: Actualizar y Dar de alta
+   * se muestran deshabilitados, con este texto al pasar el mouse.
+   */
+  pendiente?: string;
   children: ReactNode;
 }) {
   const ruta = usePathname();
@@ -100,6 +109,21 @@ export default function MarcoInventario({
                 )}
                 <span className="sr-only sm:not-sr-only">Actualizar</span>
               </Button>
+            )}
+            {pendiente && (
+              // Un botón deshabilitado no recibe el mouse: el title va en el span.
+              <span title={pendiente} className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" disabled>
+                  <RefreshCw className="h-4 w-4" />
+                  <span className="sr-only sm:not-sr-only">Actualizar</span>
+                </Button>
+                {puedeEditar && (
+                  <Button variant="outline" disabled>
+                    <Plus className="h-4 w-4" />
+                    Dar de alta
+                  </Button>
+                )}
+              </span>
             )}
             {puedeEditar && catalogo && (
               <NuevoInstrumento

@@ -103,7 +103,7 @@ export default function DescargasPage() {
       )}
       {Array.isArray(data) && data.length > 0 && !isLoading && !error && (
         <>
-          <div className="flex flex-col sm:flex-row gap-4 items-center justify-center p-2">
+          <div className="flex flex-col sm:flex-row gap-4 sm:items-center p-2">
             <div className="flex gap-2 border border-primary/20 p-2 rounded-md">
               <Button
                 onClick={handleDownload}

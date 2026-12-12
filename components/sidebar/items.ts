@@ -33,21 +33,26 @@ export const estaciones = {
   })),
 };
 
-// Los datos medidos, en el orden en que se trabajan. Las urls son las de
-// siempre (/cargas, /descargas): cambian los nombres, no las rutas.
-// - Importar: carga manual de promedios horarios ya validados (cortes de
-//   telemetría). La ven todos; cargar y anular, un EDITOR o un ADMIN.
-// - Validar: revisión manual (invalidar minutos, reincorporar alarmas o
+// Los datos medidos, en el orden en que se trabajan. Los ítems son lugares, no
+// acciones: van como sustantivos, todos con la misma forma, y cada uno se llama
+// igual que el título de su página y su miga (los verbos quedan para los
+// botones: "Nueva carga", "Descargar"). Las urls son las de siempre
+// (/datos/contaminante, /cargas, /descargas): cambian los nombres, no las rutas.
+// - Explorador: series en gráfico y tabla (el nombre que usan las herramientas
+//   de datos: Grafana, OpenAQ). "Consulta" y "Gráficos" no cerraban.
+// - Carga manual: promedios horarios ya validados (cortes de telemetría). La
+//   ven todos; cargar y anular, un EDITOR o un ADMIN.
+// - Validación: revisión manual (invalidar minutos, reincorporar alarmas o
 //   mantenimiento). La ven todos; registrar y anular, un EDITOR o un ADMIN.
 export const datos = {
   title: "Datos",
   icon: Database,
   url: "/datos",
   items: [
-    { title: "Explorar", url: "/datos/contaminante" },
-    { title: "Importar", url: "/cargas" },
-    { title: "Validar", url: "/validacion" },
-    { title: "Exportar", url: "/descargas" },
+    { title: "Explorador", url: "/datos/contaminante" },
+    { title: "Carga manual", url: "/cargas" },
+    { title: "Validación", url: "/validacion" },
+    { title: "Descarga", url: "/descargas" },
   ],
 };
 

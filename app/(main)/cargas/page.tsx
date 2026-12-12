@@ -6,7 +6,7 @@ import { ROLES_QUE_REVISAN } from "@/lib/revision/service";
 import CargasPanel from "./components/cargas-panel";
 
 export const metadata: Metadata = {
-  title: "BA Aire - Importar datos",
+  title: "BA Aire - Carga manual de datos",
   description: "Carga manual de promedios horarios ya validados",
 };
 

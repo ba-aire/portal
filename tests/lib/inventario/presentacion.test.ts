@@ -3,7 +3,6 @@ import type { Instrumento, Movimiento } from "@/lib/inventario/models";
 import {
   ahoraBuenosAires,
   buenosAiresAIso,
-  CON_BAJAS,
   detalleMovimiento,
   dondeEsta,
   filtrarInstrumentos,
@@ -227,25 +226,25 @@ describe("vistas del inventario", () => {
     filtrarInstrumentos(EQUIPOS, f).map((i) => i.instrument_id);
 
   it("filtra por texto en marca, modelo y serie, sin tildes ni mayúsculas, todas las palabras", () => {
-    expect(ids({ texto: "thermo" })).toEqual([1, 2]);
+    expect(ids({ texto: "thermo" })).toEqual([1, 2, 6]);
     expect(ids({ texto: "thermo 48" })).toEqual([2]);
     expect(ids({ texto: "  b-77 " })).toEqual([4]);
     expect(ids({ texto: "sérinus" })).toEqual([3]);
-    expect(ids({ texto: "" })).toEqual([1, 2, 3, 4, 5]);
+    expect(ids({ texto: "" })).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it("filtra por sitio (mida o no) o sin ubicar, y por modelo", () => {
     expect(ids({ ubicacion: "cifa" })).toEqual([1, 2]);
     expect(ids({ ubicacion: "laboratorio" })).toEqual([5]);
+    // El 6 está de baja: tampoco tiene sitio, pero no es "sin ubicar".
     expect(ids({ ubicacion: SIN_UBICAR })).toEqual([4]);
-    expect(ids({ ubicacion: null })).toEqual([1, 2, 3, 4, 5]);
+    expect(ids({ ubicacion: null })).toEqual([1, 2, 3, 4, 5, 6]);
     expect(ids({ modelo: "THERMO|42i" })).toEqual([1]);
     expect(ids({ ubicacion: SIN_UBICAR, modelo: "THERMO|42i" })).toEqual([]);
   });
 
-  it("sin filtro de estado oculta las bajas; se piden con CON_BAJAS", () => {
-    expect(ids({ estado: null })).toEqual([1, 2, 3, 4, 5]);
-    expect(ids({ estado: CON_BAJAS })).toEqual([1, 2, 3, 4, 5, 6]);
+  it("sin filtro de estado («Todos») se ven todos, también las bajas", () => {
+    expect(ids({ estado: null })).toEqual([1, 2, 3, 4, 5, 6]);
     expect(ids({ estado: "de_baja" })).toEqual([6]);
     expect(ids({ estado: "en_mantenimiento" })).toEqual([5]);
     expect(ids({ estado: SIN_ESTADO })).toEqual([4]);
@@ -253,7 +252,7 @@ describe("vistas del inventario", () => {
 
   it("filtra por clase", () => {
     expect(ids({ clase: "calibrador" })).toEqual([5]);
-    expect(ids({ clase: "analizador" })).toEqual([1, 2, 3, 4]);
+    expect(ids({ clase: "analizador" })).toEqual([1, 2, 3, 4, 6]);
   });
 
   it("dónde está: el puesto si mide, si no el sitio", () => {

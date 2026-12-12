@@ -75,7 +75,7 @@ export default function CargasPanel({
       <SonnerToaster />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader
-          title="Importar datos"
+          title="Carga manual de datos"
           description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como válida en la próxima corrida del pipeline (cada 5 minutos)."
         />
         {puedeEditar && catalogo && (
