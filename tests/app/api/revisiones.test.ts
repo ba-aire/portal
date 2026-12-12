@@ -196,6 +196,7 @@ describe("POST /api/revisiones/vista-previa", () => {
     vi.mocked(fetchVistaPrevia).mockResolvedValue({
       parametros: [],
       superpuestas: [],
+      valores: { resolucion: "ninguna", horas: 200 },
     });
     const res = await vistaPrevia(post(URL_VP, PEDIDO));
     expect(res.status).toBe(200);

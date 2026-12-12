@@ -9,6 +9,18 @@ import {
   type VistaPreviaPedido,
 } from "./models";
 import { statusEfectivoSql } from "./status-efectivo";
+import {
+  horaDentro,
+  horasQueToca,
+  minutoDentro,
+  pivotarValores,
+  resolucionDeValores,
+  VALORES_CONTEXTO_HORAS,
+  VALORES_CONTEXTO_MINUTOS,
+  type ValoresVistaPrevia,
+  type ValorHora,
+  type ValorMinuto,
+} from "./valores";
 
 // El schema `revision` de airedb (V18 en ba-aire/data). El portal LEE la tabla
 // y las vistas con SELECT, y ESCRIBE solo llamando a revision.registrar() y
@@ -123,10 +135,12 @@ const SERIE = `
 // El status EFECTIVO de cada minuto, con 'invalidado' o 'reincorporado' si ya
 // lo cambio una revision vigente (lib/revision/status-efectivo): lo mismo que
 // muestra /datos (lib/datos/repository).
-const MINUTOS_POR_STATUS = `
+// Los minutos de la serie entre `desde` y `hasta` (expresiones SQL), en hora
+// publicada. Lee una hora de reloj de más por el corrimiento del BAM.
+const minutosPublicados = (desde: string, hasta: string) => `
   WITH p AS (${SERIE}),
   m AS (
-    SELECT m.station_id, m.parameter_code, m.status, dp.measurement,
+    SELECT m.station_id, m.parameter_code, m.status, m.value, dp.measurement,
            m.ts_minute - CASE WHEN mo.publica_hora_anterior THEN INTERVAL '1 hour'
                               ELSE INTERVAL '0' END AS publicado
     FROM silver.minute_reading m
@@ -136,21 +150,105 @@ const MINUTOS_POR_STATUS = `
     LEFT JOIN inventario.instruments i ON i.instrument_id = m.instrument_id
     LEFT JOIN dim.models mo ON mo.model_id = i.model_id
     WHERE s.station_code = $1
-      AND m.ts_minute >= $4::timestamptz
-      AND m.ts_minute <  $5::timestamptz + INTERVAL '1 hour'
-  )
-  SELECT m.parameter_code,
-         ${statusEfectivoSql({
-           status: "m.status",
-           station_id: "m.station_id",
-           parameter_code: "m.parameter_code",
-           measurement: "m.measurement",
-           publicado: "m.publicado",
-         })} AS status,
-         count(*)::int AS minutos
+      AND m.ts_minute >= ${desde}
+      AND m.ts_minute <  ${hasta} + INTERVAL '1 hour'
+  )`;
+
+const STATUS_EFECTIVO = statusEfectivoSql({
+  status: "m.status",
+  station_id: "m.station_id",
+  parameter_code: "m.parameter_code",
+  measurement: "m.measurement",
+  publicado: "m.publicado",
+});
+
+const MINUTOS_POR_STATUS = `
+  ${minutosPublicados("$4::timestamptz", "$5::timestamptz")}
+  SELECT m.parameter_code, ${STATUS_EFECTIVO} AS status, count(*)::int AS minutos
   FROM m
   WHERE m.publicado >= $4::timestamptz AND m.publicado < $5::timestamptz
   GROUP BY 1, 2`;
+
+// Los valores del período (lib/revision/valores, BAIRE-131), con contexto antes
+// y después. Los intervalos son constantes del código, no del pedido.
+const CONTEXTO_MIN = `INTERVAL '${VALORES_CONTEXTO_MINUTOS} minutes'`;
+const CONTEXTO_HORAS = `INTERVAL '${VALORES_CONTEXTO_HORAS} hours'`;
+
+const VALORES_MINUTO = `
+  ${minutosPublicados(
+    `$4::timestamptz - ${CONTEXTO_MIN}`,
+    `$5::timestamptz + ${CONTEXTO_MIN}`,
+  )}
+  SELECT m.publicado AS instante, m.parameter_code,
+         m.value::float8 AS valor, ${STATUS_EFECTIVO} AS status
+  FROM m
+  WHERE m.publicado >= $4::timestamptz - ${CONTEXTO_MIN}
+    AND m.publicado <  $5::timestamptz + ${CONTEXTO_MIN}
+  ORDER BY 1, 2`;
+
+// silver ya trae la hora publicada (corrige el BAM); gold puede tener una hora
+// cargada a mano (V19) sin minutos en silver: por eso el FULL JOIN.
+const VALORES_HORA = `
+  WITH p AS (${SERIE}),
+  st AS (SELECT station_id FROM dim.stations WHERE station_code = $1),
+  h AS (
+    SELECT h.ts_hour, h.parameter_code, h.value_raw
+    FROM silver.hourly_reading h
+    JOIN p ON p.parameter_code = h.parameter_code
+    WHERE h.station_id = (SELECT station_id FROM st)
+      AND h.ts_hour >= date_trunc('hour', $4::timestamptz) - ${CONTEXTO_HORAS}
+      AND h.ts_hour <  $5::timestamptz + ${CONTEXTO_HORAS}
+  ),
+  g AS (
+    SELECT g.ts_hour, g.parameter_code, g.value, g.is_valid, g.is_loaded
+    FROM gold.v_hourly g
+    JOIN p ON p.parameter_code = g.parameter_code
+    WHERE g.station_id = (SELECT station_id FROM st)
+      AND g.ts_hour >= date_trunc('hour', $4::timestamptz) - ${CONTEXTO_HORAS}
+      AND g.ts_hour <  $5::timestamptz + ${CONTEXTO_HORAS}
+  )
+  SELECT coalesce(h.ts_hour, g.ts_hour) AS instante,
+         coalesce(h.parameter_code, g.parameter_code) AS parameter_code,
+         (CASE WHEN g.is_valid THEN g.value END)::float8 AS validado,
+         coalesce(g.is_loaded, false) AS cargada,
+         h.value_raw::float8 AS crudo
+  FROM h
+  FULL JOIN g ON g.ts_hour = h.ts_hour AND g.parameter_code = h.parameter_code
+  ORDER BY 1, 2`;
+
+async function fetchValores(
+  pedido: VistaPreviaPedido,
+  params: unknown[],
+): Promise<ValoresVistaPrevia> {
+  const { desde, hasta } = pedido;
+  const resolucion = resolucionDeValores(desde, hasta);
+  if (resolucion === "minuto") {
+    const filas = await queryAiredb<
+      { instante: Date; parameter_code: string } & ValorMinuto
+    >(VALORES_MINUTO, params);
+    return {
+      resolucion,
+      filas: pivotarValores(filas, minutoDentro(desde, hasta), (f) => ({
+        valor: f.valor,
+        status: f.status,
+      })),
+    };
+  }
+  if (resolucion === "hora") {
+    const filas = await queryAiredb<
+      { instante: Date; parameter_code: string } & ValorHora
+    >(VALORES_HORA, params);
+    return {
+      resolucion,
+      filas: pivotarValores(filas, horaDentro(desde, hasta), (f) => ({
+        validado: f.validado,
+        cargada: f.cargada,
+        crudo: f.crudo,
+      })),
+    };
+  }
+  return { resolucion, horas: horasQueToca(desde, hasta) };
+}
 
 // Las horas de gold que tocan el período (la primera puede empezar antes).
 const HORAS_GOLD = `
@@ -191,7 +289,7 @@ export async function fetchVistaPrevia(
     pedido.desde,
     pedido.hasta,
   ];
-  const [serie, minutos, horas, superpuestas] = await Promise.all([
+  const [serie, minutos, horas, superpuestas, valores] = await Promise.all([
     // Solo usa la serie: con los cinco parámetros, Postgres no sabe de qué
     // tipo son los que no aparecen.
     queryAiredb<{ parameter_code: string; display_name: string }>(
@@ -217,6 +315,7 @@ export async function fetchVistaPrevia(
       desde: Date;
       hasta: Date;
     }>(SUPERPUESTAS, params),
+    fetchValores(pedido, params),
   ]);
 
   return {
@@ -239,6 +338,7 @@ export async function fetchVistaPrevia(
       desde: s.desde.toISOString(),
       hasta: s.hasta.toISOString(),
     })),
+    valores,
   };
 }
 

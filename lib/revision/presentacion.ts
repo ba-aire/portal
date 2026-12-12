@@ -107,6 +107,19 @@ export function formatearInstante(iso: string) {
   });
 }
 
+/**
+ * Rótulo de una fila de la tabla de valores: "14:05", o "10/11 14:05" si la
+ * tabla abarca más de un día. En la hora del navegador, como el formulario.
+ */
+export function rotuloInstante(iso: string, conFecha: boolean) {
+  return new Date(iso).toLocaleString("es-AR", {
+    ...(conFecha ? { day: "2-digit", month: "2-digit" } : {}),
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
 /** Etiquetas de los status de minuto de silver, en el orden en que se muestran. */
 export const STATUS: Array<{ value: string; label: string }> = [
   { value: "ok", label: "OK" },

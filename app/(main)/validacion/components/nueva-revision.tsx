@@ -41,6 +41,7 @@ import {
   STATUS,
   serieDeOpcion,
 } from "@/lib/revision/presentacion";
+import TablaValores from "./valores-vista-previa";
 
 const AYUDA: Record<Accion, string> = {
   invalidar:
@@ -333,6 +334,7 @@ function TablaVistaPrevia({
           </tbody>
         </table>
       </div>
+      <TablaValores valores={vista.valores} parametros={vista.parametros} />
       {sinEfecto && (
         <div
           role="status"

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ValoresVistaPrevia } from "./valores";
 
 // Revisión manual de los datos (schema `revision` de airedb, V18 en
 // ba-aire/data). El portal registra decisiones; las aplica la horaria de data
@@ -177,6 +178,8 @@ export type VistaPreviaParametro = {
 
 export type VistaPrevia = {
   parametros: VistaPreviaParametro[];
+  /** Los valores del período, minuto a minuto u hora a hora según su largo. */
+  valores: ValoresVistaPrevia;
   /** Revisiones vigentes de la misma estación que se superponen con el período. */
   superpuestas: Array<{
     revision_id: number;

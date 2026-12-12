@@ -212,6 +212,84 @@ describe("fetchVistaPrevia", () => {
       },
     ]);
     expect(v.superpuestas[0].desde).toBe(D.toISOString());
+    // Una hora: los valores van minuto a minuto, con los mismos parámetros.
+    expect(queryAiredb.mock.calls[4][1]).toEqual([
+      "catalinas",
+      null,
+      "nox",
+      D,
+      H,
+    ]);
+    expect(sql(4)).toContain("FROM silver.minute_reading");
+    expect(sql(4)).toContain("INTERVAL '10 minutes'");
+    expect(sql(4)).toContain("revision.v_vigente");
+    expect(v.valores).toEqual({ resolucion: "minuto", filas: [] });
+  });
+
+  it("valores hora a hora para un período de un día, con validado y crudo", async () => {
+    const desde = new Date("2026-11-10T03:00:00Z");
+    const hasta = new Date("2026-11-11T03:00:00Z");
+    state.filas = [
+      [{ parameter_code: "pm10", display_name: "PM₁₀" }],
+      [],
+      [],
+      [],
+      [
+        {
+          instante: new Date("2026-11-10T01:00:00Z"),
+          parameter_code: "pm10",
+          validado: 20,
+          cargada: false,
+          crudo: 21,
+        },
+        {
+          instante: new Date("2026-11-10T03:00:00Z"),
+          parameter_code: "pm10",
+          validado: null,
+          cargada: false,
+          crudo: -15,
+        },
+      ],
+    ];
+    const v = await fetchVistaPrevia({
+      station_code: "centenario",
+      parameter_code: "pm10",
+      measurement: null,
+      desde,
+      hasta,
+    });
+    expect(sql(4)).toContain("FROM silver.hourly_reading");
+    expect(sql(4)).toContain("FULL JOIN g");
+    expect(sql(4)).toContain("INTERVAL '2 hours'");
+    expect(v.valores).toEqual({
+      resolucion: "hora",
+      filas: [
+        {
+          instante: "2026-11-10T01:00:00.000Z",
+          dentro: false,
+          valores: { pm10: { validado: 20, cargada: false, crudo: 21 } },
+        },
+        {
+          instante: "2026-11-10T03:00:00.000Z",
+          dentro: true,
+          valores: { pm10: { validado: null, cargada: false, crudo: -15 } },
+        },
+      ],
+    });
+  });
+
+  it("sin valores para un período de más de una semana: no hay quinta consulta", async () => {
+    const desde = new Date("2026-11-01T03:00:00Z");
+    const hasta = new Date("2026-11-11T03:00:00Z");
+    const v = await fetchVistaPrevia({
+      station_code: "centenario",
+      parameter_code: "pm10",
+      measurement: null,
+      desde,
+      hasta,
+    });
+    expect(queryAiredb).toHaveBeenCalledTimes(4);
+    expect(v.valores).toEqual({ resolucion: "ninguna", horas: 240 });
   });
 });
 
