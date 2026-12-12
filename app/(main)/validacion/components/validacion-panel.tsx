@@ -75,7 +75,7 @@ export default function ValidacionPanel({
       <SonnerToaster />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader
-          title="Validación"
+          title="Validación de datos"
           description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en la próxima corrida del pipeline (cada 5 minutos): la horaria y gold se recalculan sin borrar nada."
         />
         {puedeEditar && catalogo && (

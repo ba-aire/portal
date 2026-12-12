@@ -182,8 +182,6 @@ export function dondeDesde(i: Instrumento) {
 export const SIN_UBICAR = "__sin_ubicar__";
 /** Valor del filtro de estado para los equipos sin estado registrado. */
 export const SIN_ESTADO = "__sin_estado__";
-/** Valor del filtro de estado que muestra todo, también los dados de baja. */
-export const CON_BAJAS = "__con_bajas__";
 
 export type FiltroEquipos = {
   /** Busca en marca, modelo y número de serie, sin distinguir mayúsculas. */
@@ -191,8 +189,8 @@ export type FiltroEquipos = {
   /** Un `sitio_code` (lo que está en ese sitio, mida o no) o `SIN_UBICAR`. */
   ubicacion?: string | null;
   /**
-   * Un estado, `SIN_ESTADO` o `CON_BAJAS`. Sin filtro se ocultan los dados de
-   * baja: salieron del inventario, y se ven pidiéndolos.
+   * Un estado o `SIN_ESTADO`. Sin filtro ("Todos") se ven todos, también los
+   * dados de baja; "De baja" muestra solo esos.
    */
   estado?: string | null;
   clase?: string | null;
@@ -208,10 +206,9 @@ const normalizar = (s: string) =>
     .toLowerCase();
 
 function pasaEstado(i: Instrumento, estado?: string | null) {
-  if (estado === CON_BAJAS) return true;
   if (estado === SIN_ESTADO) return i.estado === null;
   if (estado) return i.estado === estado;
-  return i.estado !== ESTADO_BAJA;
+  return true;
 }
 
 export function filtrarInstrumentos<T extends Instrumento>(
@@ -223,7 +220,9 @@ export function filtrarInstrumentos<T extends Instrumento>(
     .filter(Boolean);
   return instrumentos.filter((i) => {
     if (f.ubicacion === SIN_UBICAR) {
-      if (i.sitio_code !== null) return false;
+      // Uno dado de baja tampoco tiene sitio, pero no está "sin ubicar": salió
+      // del inventario.
+      if (i.sitio_code !== null || i.estado === ESTADO_BAJA) return false;
     } else if (f.ubicacion && i.sitio_code !== f.ubicacion) return false;
     if (!pasaEstado(i, f.estado)) return false;
     if (f.clase && i.clase !== f.clase) return false;

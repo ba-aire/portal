@@ -122,7 +122,7 @@ export default function FiltrosMensualPanel({
   return (
     // En el teléfono, un filtro debajo del otro y todos del mismo ancho; desde
     // md, en fila con los botones alineados abajo.
-    <div className="mx-auto flex w-full max-w-sm flex-col gap-4 text-primary md:max-w-none md:flex-row md:flex-wrap md:items-end md:justify-center">
+    <div className="flex w-full max-w-sm flex-col gap-4 text-primary md:max-w-none md:flex-row md:flex-wrap md:items-end">
       <div className="flex flex-col gap-3">
         <Label htmlFor="mes" className="px-1">
           Mes

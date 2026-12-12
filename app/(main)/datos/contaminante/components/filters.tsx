@@ -182,12 +182,11 @@ export default function Filtros({
   return (
     <div className="p-2">
       <PageHeader
-        centrado
-        className="mb-10"
-        title="Datos de Calidad del Aire"
+        className="mb-6"
+        title="Consulta de datos"
         description="Seleccioná el contaminante, el tipo de integración y el rango de fechas para consultar los datos. Los datos minutales se consultan de a un día, con la franja horaria que elijas."
       />
-      <div className="flex flex-col flex-wrap md:flex-row gap-4 items-center justify-center text-primary">
+      <div className="flex flex-col flex-wrap gap-4 text-primary md:flex-row md:items-end">
         {/* Select contaminante (metrica) */}
         <div className="flex flex-col gap-3">
           <Label htmlFor="metrica" className="px-1">

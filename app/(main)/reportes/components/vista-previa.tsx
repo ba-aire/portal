@@ -28,7 +28,7 @@ export default async function VistaPrevia({
     // Completo en el log; en pantalla, genérico (puede traer SQL).
     console.error("Error armando la vista previa del reporte:", error);
     return (
-      <p className="flex items-center justify-center gap-2 text-sm text-red-700">
+      <p className="flex items-center gap-2 text-sm text-red-700">
         <AlertCircle className="size-4" /> No se pudo armar el reporte.
       </p>
     );

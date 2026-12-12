@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/table";
 import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import {
-  CON_BAJAS,
   dondeDesde,
   dondeEsta,
   filtrarInstrumentos,
@@ -97,14 +96,13 @@ export default function Equipos({
           etiqueta="Estado"
           valor={estado}
           onCambio={setEstado}
-          todas="Todos, sin las bajas"
+          todas="Todos"
           opciones={[
             ...(catalogo?.estados ?? []).map((e) => ({
               valor: e.estado,
               texto: e.nombre,
             })),
             { valor: SIN_ESTADO, texto: "Sin estado" },
-            { valor: CON_BAJAS, texto: "Todos, con las bajas" },
           ]}
         />
         <Selector
