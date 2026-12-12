@@ -19,6 +19,7 @@ import {
   formatearBuenosAires,
   SIN_ESTADO,
   SIN_UBICAR,
+  sitiosActivos,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
@@ -84,7 +85,7 @@ export default function Equipos({
           valor={ubicacion}
           onCambio={setUbicacion}
           opciones={[
-            ...(catalogo?.sitios ?? []).map((s) => ({
+            ...sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
               valor: s.sitio_code,
               texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
             })),

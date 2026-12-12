@@ -20,7 +20,7 @@ import { LIMITE_LISTADO } from "./models";
 
 // Todos los aparatos, con su puesto, sitio y estado de hoy, y su último
 // movimiento vigente (el único que se anula: v_movimiento.anulable). Los
-// sitios salen en el orden de dim.tipos_sitio (las cabinas primero); los sin
+// sitios salen en el orden de dim.site_types (las cabinas primero); los sin
 // ubicar, al final.
 const INSTRUMENTOS = `
   SELECT v.instrument_id, v.brand_name AS marca, v.model_name AS modelo,
@@ -34,10 +34,10 @@ const INSTRUMENTOS = `
          u.movimiento_id::int AS ultimo_movimiento_id
   FROM inventario.v_instrumentos v
   JOIN dim.clases_equipo c ON c.clase = v.clase
-  LEFT JOIN dim.tipos_sitio t ON t.tipo = v.sitio_tipo
+  LEFT JOIN dim.site_types t ON t.site_type = v.sitio_tipo
   LEFT JOIN inventario.v_movimiento u
     ON u.instrument_id = v.instrument_id AND u.anulable
-  ORDER BY t.orden NULLS LAST, v.sitio_nombre, v.measurement NULLS LAST,
+  ORDER BY t.sort_order NULLS LAST, v.sitio_nombre, v.measurement NULLS LAST,
            v.brand_name, v.model_name, v.serial_number`;
 
 type Fecha = "instalado_desde" | "ubicado_desde" | "estado_desde";
@@ -197,9 +197,12 @@ export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
          FROM dim.models ORDER BY brand_name, model_name`,
       ),
       queryAiredb<CatalogoInventario["sitios"][number]>(
-        `SELECT s.sitio_code, s.nombre, s.tipo
-         FROM dim.sitios s JOIN dim.tipos_sitio t USING (tipo)
-         ORDER BY t.orden, s.nombre`,
+        // Todos, también los inactivos (data V27): la historia los nombra.
+        // Como destino y en el filtro van solo los activos (sitiosActivos).
+        `SELECT s.site_code AS sitio_code, s.site_name AS nombre,
+                s.site_type AS tipo, s.is_active AS activo
+         FROM dim.sites s JOIN dim.site_types t USING (site_type)
+         ORDER BY t.sort_order, s.site_name`,
       ),
       queryAiredb<CatalogoInventario["estados"][number]>(
         `SELECT estado, nombre, descripcion, final

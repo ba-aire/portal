@@ -10,6 +10,7 @@ import {
   movimientosPosibles,
   SIN_ESTADO,
   SIN_UBICAR,
+  sitiosActivos,
 } from "@/lib/inventario/presentacion";
 
 describe("hora de Buenos Aires", () => {
@@ -71,10 +72,30 @@ describe("detalleMovimiento", () => {
       { station_code: "catalinas", station_name: "La Boca" },
     ],
     sitios: [
-      { sitio_code: "cordoba", nombre: "Córdoba", tipo: "cabina" },
-      { sitio_code: "catalinas", nombre: "La Boca", tipo: "cabina" },
-      { sitio_code: "laboratorio", nombre: "Laboratorio", tipo: "laboratorio" },
-      { sitio_code: "deposito", nombre: "Depósito", tipo: "deposito" },
+      {
+        sitio_code: "cordoba",
+        nombre: "Córdoba",
+        tipo: "cabina",
+        activo: true,
+      },
+      {
+        sitio_code: "catalinas",
+        nombre: "La Boca",
+        tipo: "cabina",
+        activo: true,
+      },
+      {
+        sitio_code: "laboratorio",
+        nombre: "Laboratorio",
+        tipo: "laboratorio",
+        activo: false,
+      },
+      {
+        sitio_code: "deposito",
+        nombre: "Depósito",
+        tipo: "deposito",
+        activo: false,
+      },
     ],
     estados: [
       {
@@ -282,5 +303,31 @@ describe("vistas del inventario", () => {
     // Un calibrador no mide: no se instala en un puesto, solo se traslada.
     expect(movimientosPosibles(EQUIPOS[4])).toEqual(["ubicacion"]);
     expect(movimientosPosibles(EQUIPOS[5])).toEqual([]);
+  });
+});
+
+describe("sitiosActivos", () => {
+  it("ofrece solo los sitios activos, sin el sitio donde ya está", () => {
+    const sitios = [
+      {
+        sitio_code: "cordoba",
+        nombre: "Córdoba",
+        tipo: "cabina",
+        activo: true,
+      },
+      { sitio_code: "cifa", nombre: "CIFA", tipo: "cabina", activo: true },
+      {
+        sitio_code: "deposito",
+        nombre: "Depósito",
+        tipo: "deposito",
+        activo: false,
+      },
+    ];
+    const codigos = (salvo?: string) =>
+      sitiosActivos(sitios, salvo).map((s) => s.sitio_code);
+    // El depósito y el laboratorio quedaron inactivos (data V27): la historia
+    // los nombra, pero no se ofrecen como destino ni en el filtro.
+    expect(codigos()).toEqual(["cordoba", "cifa"]);
+    expect(codigos("cordoba")).toEqual(["cifa"]);
   });
 });

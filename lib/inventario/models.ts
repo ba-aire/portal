@@ -205,7 +205,17 @@ export type HistoriaEquipo = {
   estados: (Periodo & { estado: string; estado_nombre: string })[];
 };
 
-export type Sitio = { sitio_code: string; nombre: string; tipo: string };
+/**
+ * Un sitio de dim.sites (data V27). `activo` false: ya no se usa como destino
+ * (el depósito y el laboratorio, que están en el predio de CIFA), pero la
+ * historia lo sigue nombrando.
+ */
+export type Sitio = {
+  sitio_code: string;
+  nombre: string;
+  tipo: string;
+  activo: boolean;
+};
 export type Estado = {
   estado: string;
   nombre: string;

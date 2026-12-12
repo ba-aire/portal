@@ -74,7 +74,9 @@ describe("repositorio del índice", () => {
     it("parte de dim.stations con LEFT JOIN: no pierde la estación sin índice", async () => {
       await fetchIcaEstaciones("EPA");
 
-      expect(sqlEmitido()).toContain("FROM dim.stations s LEFT JOIN LATERAL");
+      expect(sqlEmitido()).toContain(
+        "FROM dim.stations s JOIN dim.sites si ON si.site_id = s.site_id LEFT JOIN LATERAL",
+      );
     });
 
     describe("en una hora", () => {
@@ -106,7 +108,9 @@ describe("repositorio del índice", () => {
       it("tampoco pierde la estación sin índice a esa hora", async () => {
         await fetchIcaEstaciones("EPA", HORA);
 
-        expect(sqlEmitido()).toContain("FROM dim.stations s LEFT JOIN LATERAL");
+        expect(sqlEmitido()).toContain(
+          "FROM dim.stations s JOIN dim.sites si ON si.site_id = s.site_id LEFT JOIN LATERAL",
+        );
       });
     });
 

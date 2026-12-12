@@ -4,6 +4,7 @@ import {
   ESTADO_BAJA,
   type Instrumento,
   type Movimiento,
+  type Sitio,
   type TipoEnLog,
 } from "./models";
 
@@ -100,6 +101,15 @@ export type Nombres = Partial<
 /** "Laboratorio", o el código si no está en el catálogo. */
 export function nombreSitio(codigo: string, nombres: Nombres = {}) {
   return nombres.sitios?.find((s) => s.sitio_code === codigo)?.nombre ?? codigo;
+}
+
+/**
+ * Los sitios que se ofrecen como destino de un movimiento y en el filtro de
+ * ubicación: los activos (data V27), sin el sitio donde ya está, si se pasa.
+ * La base rechaza igual un destino inactivo.
+ */
+export function sitiosActivos(sitios: Sitio[], salvo?: string | null): Sitio[] {
+  return sitios.filter((s) => s.activo && s.sitio_code !== salvo);
 }
 
 /** "En mantenimiento", o el código si no está en el catálogo. */
