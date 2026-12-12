@@ -51,19 +51,21 @@ export type FilaEstacion = {
 
 // Una fila por estación de dim.stations, tenga índice o no: el LEFT JOIN deja a
 // la que no tiene con las columnas del índice en NULL, y así sigue en el mapa.
-// Coordenadas, tipo y descripción salen de dim.stations (V16), no de acá.
+// Tipo y descripción salen de dim.stations (V16); las coordenadas, de su sitio
+// (dim.sites, data V27: son del lugar, no de la publicación).
 //
 // Las dos consultas comparten todo menos el filtro de la vista: la última hora
 // de cada estación dentro de la ventana, o una hora exacta (el selector de hora).
 const COLUMNAS = `
   SELECT s.station_code, s.station_name,
-         s.station_latitude::float8  AS latitude,
-         s.station_longitude::float8 AS longitude,
+         si.site_latitude::float8  AS latitude,
+         si.site_longitude::float8 AS longitude,
          s.station_type, s.station_zone, s.station_description,
          i.ts_hour, i.categoria, i.categoria_nombre, i.color_hex, i.valor,
          i.contaminante_principal, i.contaminantes, i.categorias, i.subindices,
          i.indice_completo, d.concentraciones
-  FROM dim.stations s`;
+  FROM dim.stations s
+  JOIN dim.sites si ON si.site_id = s.site_id`;
 
 // El detalle de cada contaminante de la hora que se eligió para la estación:
 // la concentración que entró al índice, con su ventana y su unidad, y el

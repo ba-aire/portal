@@ -33,6 +33,7 @@ import {
   ETIQUETA_TIPO,
   movimientosPosibles,
   nombreAparato,
+  sitiosActivos,
 } from "@/lib/inventario/presentacion";
 import { CampoInstante, CampoMotivo, CampoSitio, CamposLugar } from "./campos";
 import { enviarMovimiento } from "./enviar-movimiento";
@@ -97,11 +98,12 @@ export default function RegistrarMovimiento({
   };
 
   const conPuesto = tipo === "instalacion" || tipo === "mudanza";
-  // Trasladar al sitio donde ya está no es un movimiento: no se ofrece.
-  const sitios =
-    tipo === "ubicacion"
-      ? catalogo.sitios.filter((s) => s.sitio_code !== instrumento.sitio_code)
-      : catalogo.sitios;
+  // Solo los sitios activos (data V27). Trasladar al sitio donde ya está no es
+  // un movimiento: no se ofrece.
+  const sitios = sitiosActivos(
+    catalogo.sitios,
+    tipo === "ubicacion" ? instrumento.sitio_code : null,
+  );
   const iso = buenosAiresAIso(instante);
   const completo =
     iso !== null &&
