@@ -41,10 +41,10 @@ export default function TablaMovimientos({
   onAnulado: () => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border bg-white">
+    <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm">
       <Table>
-        <TableHeader>
-          <TableRow>
+        <TableHeader className="bg-white">
+          <TableRow className="hover:bg-transparent">
             <TableHead>#</TableHead>
             <TableHead>Cuándo pasó</TableHead>
             <TableHead>Movimiento</TableHead>
@@ -65,11 +65,13 @@ export default function TablaMovimientos({
                   : undefined
               }
             >
-              <TableCell>{m.movimiento_id}</TableCell>
+              <TableCell className="text-xs text-muted-foreground tabular-nums">
+                {m.movimiento_id}
+              </TableCell>
               <TableCell className="whitespace-nowrap">
                 {m.instante ? formatearBuenosAires(m.instante) : "—"}
               </TableCell>
-              <TableCell className="whitespace-nowrap">
+              <TableCell className="whitespace-nowrap font-medium text-primary">
                 {ETIQUETA_TIPO[m.tipo]}
                 {m.anulado && (
                   <Badge variant="outline" className="ml-2">
@@ -91,10 +93,10 @@ export default function TablaMovimientos({
               <TableCell className="max-w-xs whitespace-pre-wrap">
                 {m.motivo}
               </TableCell>
-              <TableCell className="whitespace-nowrap text-xs">
+              <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                 {formatearBuenosAires(m.registrado_en)}
                 <br />
-                {m.registrado_por}
+                <span className="text-foreground">{m.registrado_por}</span>
                 {m.procedencia !== "portal" && (
                   <Badge variant="secondary" className="ml-2">
                     {ETIQUETA_PROCEDENCIA[m.procedencia]}

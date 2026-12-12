@@ -1,8 +1,10 @@
 "use client";
 
+import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -137,7 +139,7 @@ export default function Equipos({
       {visibles.length > 0 && (
         // Scrollea la tabla, no la página (el encabezado de la tabla es
         // sticky). Se achica hasta el alto que deja el marco.
-        <div className="overflow-x-auto rounded-md border bg-white md:min-h-0 md:overflow-y-auto">
+        <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -148,6 +150,9 @@ export default function Equipos({
                 <TableHead>Desde</TableHead>
                 <TableHead>Estado</TableHead>
                 {puedeEditar && <TableHead />}
+                <TableHead>
+                  <span className="sr-only">Ficha</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -192,6 +197,17 @@ export default function Equipos({
                       )}
                     </TableCell>
                   )}
+                  <TableCell className="w-0 pr-3 text-right">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href={`/inventario/equipos/${i.instrument_id}`}
+                        aria-label={`Ficha de ${i.marca} ${i.modelo} ${i.serie}`}
+                      >
+                        <FileText />
+                        Ficha
+                      </Link>
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

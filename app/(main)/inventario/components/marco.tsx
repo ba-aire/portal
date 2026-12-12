@@ -136,7 +136,10 @@ export default function MarcoInventario({
       />
 
       {VISTAS.length > 1 && (
-        <nav aria-label="Vistas del inventario" className="border-b">
+        <nav
+          aria-label="Vistas del inventario"
+          className="border-b border-border"
+        >
           <ul className="-mb-px flex flex-wrap gap-1">
             {VISTAS.map((v) => (
               <li key={v.url}>
