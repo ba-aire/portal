@@ -73,7 +73,10 @@ export default function CargasPanel({
   return (
     <div className="space-y-6 p-4 md:p-6">
       <SonnerToaster />
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* El alta va en su propia fila, debajo de la bajada: en la misma fila que
+          el título subía a la derecha o bajaba según el largo de la bajada y
+          el ancho de la pantalla (BAIRE-143). */}
+      <div className="space-y-4">
         <PageHeader
           title="Carga manual de datos"
           description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como válida en la próxima corrida del pipeline (cada 5 minutos)."

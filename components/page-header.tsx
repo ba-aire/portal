@@ -4,8 +4,6 @@ import { cn } from "@/lib/utils";
 interface PageHeaderProps {
   title: string;
   description?: ReactNode;
-  /** Centrado: pantallas de filtros (Explorar Datos, Descargas, Reportes). */
-  centrado?: boolean;
   /**
    * Controles que van en la fila del título, contra el margen derecho (el
    * selector de índice del ICA). La bajada queda debajo de los dos.
@@ -47,7 +45,6 @@ export const ESCALA_ESTADO_MENSAJE = "text-base sm:text-lg";
 export function PageHeader({
   title,
   description = null,
-  centrado = false,
   acciones = null,
   className,
 }: PageHeaderProps) {
@@ -62,13 +59,7 @@ export function PageHeader({
     </h1>
   );
   return (
-    <header
-      className={cn(
-        "flex flex-col gap-1",
-        centrado && "text-center",
-        className,
-      )}
-    >
+    <header className={cn("flex flex-col gap-1", className)}>
       {acciones ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {titulo}

@@ -17,7 +17,7 @@ import { cn, splitPathName } from "@/lib/utils";
 const ETIQUETAS: Record<string, string> = {
   cargas: "Carga manual",
   contaminante: "Explorador",
-  descargas: "Descarga",
+  descargas: "Descargas",
   ica: "ICA",
   validacion: "Validación",
 };

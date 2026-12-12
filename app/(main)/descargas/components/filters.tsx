@@ -148,7 +148,7 @@ export default function Filtros({
     <div className="p-2">
       <PageHeader
         className="mb-6"
-        title="Descarga de datos"
+        title="Descargas de datos"
         description="Seleccioná estación, integración y rango de fechas para descargar los datos. Los datos minutales se descargan de a un día, con la franja horaria que elijas."
       />
       <div className="flex flex-col flex-wrap gap-4 text-primary md:flex-row md:items-end">
