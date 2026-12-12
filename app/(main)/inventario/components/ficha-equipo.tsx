@@ -19,6 +19,7 @@ import {
   formatearBuenosAires,
   recorridoDelEquipo,
   textoLimiteDeteccion,
+  textoRango,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
@@ -236,9 +237,7 @@ export default function FichaEquipo({
                   </span>
                 )}
               </Dato>
-              <Dato termino="Rango operativo">
-                {equipo.rango_operativo ?? "—"}
-              </Dato>
+              <Dato termino="Rango operativo">{textoRango(equipo) ?? "—"}</Dato>
             </dl>
           </Tarjeta>
         </div>

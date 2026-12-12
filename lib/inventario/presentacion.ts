@@ -183,16 +183,27 @@ export function dondeEsta(i: Instrumento, nombres: Nombres = {}) {
 
 const UNIDADES: Record<string, string> = { "ug/m3": "µg/m³" };
 
+/** "0,5 ppb", "4,8 µg/m³": coma decimal y la unidad como se lee. */
+function conUnidad(valor: number, unidad: string | null) {
+  const numero = valor.toLocaleString("es-AR", { maximumFractionDigits: 3 });
+  const u = unidad ?? "";
+  return `${numero} ${UNIDADES[u] ?? u}`.trim();
+}
+
 /** "0,5 ppb", "4,8 µg/m³", o null si el modelo no tiene el dato. */
 export function textoLimiteDeteccion(
   i: Pick<Instrumento, "limite_deteccion" | "limite_deteccion_unidad">,
 ) {
   if (i.limite_deteccion == null) return null;
-  const valor = i.limite_deteccion.toLocaleString("es-AR", {
-    maximumFractionDigits: 3,
-  });
-  const unidad = i.limite_deteccion_unidad ?? "";
-  return `${valor} ${UNIDADES[unidad] ?? unidad}`.trim();
+  return conUnidad(i.limite_deteccion, i.limite_deteccion_unidad);
+}
+
+/** "50 ppm", "20.000 ppb", o null si no tiene rango configurado. */
+export function textoRango(
+  i: Pick<Instrumento, "rango_operativo" | "rango_unidad">,
+) {
+  if (i.rango_operativo == null) return null;
+  return conUnidad(i.rango_operativo, i.rango_unidad);
 }
 
 /** Desde cuándo está donde está: el puesto si mide, si no el sitio. */

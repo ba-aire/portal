@@ -32,11 +32,21 @@ const INSTRUMENTOS = `
          v.rango_operativo::float8 AS rango_operativo,
          md.limite_deteccion::float8 AS limite_deteccion,
          md.limite_deteccion_unidad, md.limite_deteccion_fuente,
+         COALESCE(pu.unidad, md.limite_deteccion_unidad) AS rango_unidad,
          u.movimiento_id::int AS ultimo_movimiento_id
   FROM inventario.v_instrumentos v
   JOIN dim.clases_equipo c ON c.clase = v.clase
   JOIN dim.models md
     ON md.brand_name = v.brand_name AND md.model_name = v.model_name
+  -- La unidad del rango: la de los parámetros que mide en su puesto, si es
+  -- una sola (meteo tiene varias: sin unidad). Sin puesto, la del límite de
+  -- detección, que está en la unidad del parámetro que mide el modelo.
+  LEFT JOIN LATERAL (
+    SELECT min(p.display_unit) AS unidad
+    FROM dim.parameters p
+    WHERE p.measurement = v.measurement
+    HAVING count(DISTINCT p.display_unit) = 1
+  ) pu ON true
   LEFT JOIN dim.site_types t ON t.site_type = v.sitio_tipo
   LEFT JOIN inventario.v_movimiento u
     ON u.instrument_id = v.instrument_id AND u.anulable

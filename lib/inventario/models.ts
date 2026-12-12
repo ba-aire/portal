@@ -160,6 +160,12 @@ export type Instrumento = {
   cadencia_seg: number | null;
   rango_operativo: number | null;
   /**
+   * La unidad del rango: la del parámetro que mide en su puesto o, sin
+   * puesto, la de su límite de detección. Null si no se sabe (meteo, o un
+   * modelo sin límite relevado que no está midiendo).
+   */
+  rango_unidad: string | null;
+  /**
    * El límite inferior de detección del modelo para el promedio de 1 hora, del
    * manual (dim.models, data V20), en la unidad del parámetro que mide, con la
    * cita del manual. Null en los modelos que nadie relevó todavía.

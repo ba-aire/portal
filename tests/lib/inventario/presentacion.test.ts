@@ -13,6 +13,7 @@ import {
   SIN_UBICAR,
   sitiosActivos,
   textoLimiteDeteccion,
+  textoRango,
 } from "@/lib/inventario/presentacion";
 
 describe("hora de Buenos Aires", () => {
@@ -216,6 +217,7 @@ describe("vistas del inventario", () => {
     instalado_desde: station_code ? "2026-10-01T18:00:00.000Z" : null,
     cadencia_seg: 5,
     rango_operativo: null,
+    rango_unidad: null,
     limite_deteccion: null,
     limite_deteccion_unidad: null,
     limite_deteccion_fuente: null,
@@ -503,6 +505,26 @@ describe("textoLimiteDeteccion", () => {
         limite_deteccion: null,
         limite_deteccion_unidad: null,
       }),
+    ).toBeNull();
+  });
+});
+
+describe("textoRango", () => {
+  it("el rango con la unidad del parámetro", () => {
+    expect(textoRango({ rango_operativo: 50, rango_unidad: "ppm" })).toBe(
+      "50 ppm",
+    );
+    expect(textoRango({ rango_operativo: 20000, rango_unidad: "ppb" })).toBe(
+      "20.000 ppb",
+    );
+  });
+
+  it("sin unidad conocida, solo el número; sin rango, null", () => {
+    expect(textoRango({ rango_operativo: 1000, rango_unidad: null })).toBe(
+      "1.000",
+    );
+    expect(
+      textoRango({ rango_operativo: null, rango_unidad: "ppb" }),
     ).toBeNull();
   });
 });
