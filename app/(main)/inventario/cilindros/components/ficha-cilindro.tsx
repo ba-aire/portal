@@ -51,7 +51,6 @@ export default function FichaCilindro({
       titulo="Ficha del cilindro"
       descripcion="Su certificado, dónde está, si está conectado y todo lo que se registró de él. Las horas son de Buenos Aires."
       catalogo={catalogo}
-      puedeEditar={puedeEditar}
       cargando={cargando}
       error={error}
       onRecargar={recargar}

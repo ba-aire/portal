@@ -52,7 +52,6 @@ export default function FichaEquipo({
       titulo="Ficha del equipo"
       descripcion="Sus datos, dónde está y todo lo que se registró de él. Las horas son de Buenos Aires."
       catalogo={catalogo}
-      puedeEditar={puedeEditar}
       cargando={cargando}
       error={error}
       onRecargar={recargar}

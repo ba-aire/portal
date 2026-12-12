@@ -231,7 +231,8 @@ export type CatalogoInventario = {
   estaciones: { station_code: string; station_name: string }[];
   /** Las tablas de bronze: un equipo por measurement (co, nox, meteo...). */
   measurements: string[];
-  modelos: { marca: string; modelo: string; clase: string }[];
+  /** dim.models; el id lo usan los modelos compatibles de un repuesto (V31). */
+  modelos: { model_id: number; marca: string; modelo: string; clase: string }[];
   /** Los vocabularios de V23, en su orden (cabinas primero). */
   sitios: Sitio[];
   estados: Estado[];

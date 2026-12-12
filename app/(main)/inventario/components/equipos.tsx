@@ -74,7 +74,6 @@ export default function Equipos({
       titulo="Equipos"
       descripcion="Todos los equipos del inventario, instalados o no. La ficha de cada uno tiene sus datos y su historia."
       catalogo={catalogo}
-      puedeEditar={puedeEditar}
       cargando={cargando}
       error={error}
       onRecargar={recargar}

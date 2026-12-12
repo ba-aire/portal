@@ -30,9 +30,15 @@ const ETIQUETAS: Record<string, string> = {
 export function etiquetaSegmento(parte: string, anterior?: string): string {
   // La ficha de un equipo del inventario: /inventario/equipos/12.
   if (anterior === "equipos" && /^\d+$/.test(parte)) return `Equipo ${parte}`;
-  // La de un cilindro: /inventario/cilindros/3. El id no se muestra (a un
-  // cilindro se lo conoce por su número, que la URL no tiene).
-  if (anterior === "cilindros" && /^\d+$/.test(parte)) return "Ficha";
+  // La de un cilindro o un repuesto: /inventario/cilindros/3. El id no se
+  // muestra (a un cilindro se lo conoce por su número, a un repuesto por su
+  // número de parte, y la URL no tiene ninguno de los dos).
+  if (
+    (anterior === "cilindros" || anterior === "repuestos") &&
+    /^\d+$/.test(parte)
+  ) {
+    return "Ficha";
+  }
   if (esEstacion(parte)) return nombreEstacion(parte);
   if (ETIQUETAS[parte]) return ETIQUETAS[parte];
   return parte

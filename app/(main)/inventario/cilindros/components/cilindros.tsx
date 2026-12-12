@@ -100,7 +100,6 @@ export default function Cilindros({
       titulo="Cilindros"
       descripcion={`Los cilindros de gas patrón: su certificado, dónde está cada uno y cuáles están conectados. Se marcan los vencidos y los que vencen en ${VENCE_PRONTO_DIAS} días o menos.`}
       catalogo={catalogo}
-      puedeEditar={puedeEditar}
       cargando={cargando}
       error={error}
       onRecargar={recargar}

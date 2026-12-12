@@ -6,7 +6,6 @@ import {
   HardDrive,
   Loader2,
   Package,
-  Plus,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
@@ -36,26 +35,27 @@ const VISTAS = [
     icon: Cylinder,
     subrutas: true,
   },
-  { title: "Repuestos", url: "/inventario/repuestos", icon: Package },
+  {
+    title: "Repuestos",
+    url: "/inventario/repuestos",
+    icon: Package,
+    subrutas: true,
+  },
 ];
 
 /**
  * Lo común a todas las pantallas del inventario: el título, las pestañas de
  * las vistas y el error. Cada pantalla pasa `onRecargar` (Actualizar) y sus
- * `acciones` (el alta de lo que lista), a la derecha del título. Las vistas
- * que todavía no tienen registros pasan `pendiente`: muestran los mismos
- * botones, deshabilitados, con ese motivo.
+ * `acciones` (el alta de lo que lista), a la derecha del título.
  */
 export default function MarcoInventario({
   titulo,
   descripcion,
   catalogo,
-  puedeEditar,
   cargando,
   error,
   onRecargar,
   llenarAlto = false,
-  pendiente,
   acciones,
   children,
 }: {
@@ -63,7 +63,6 @@ export default function MarcoInventario({
   descripcion: ReactNode;
   /** `null`: no se pudo leer, y se avisa. */
   catalogo?: CatalogoInventario | null;
-  puedeEditar?: boolean;
   cargando?: boolean;
   error?: string | null;
   onRecargar?: () => void;
@@ -74,11 +73,6 @@ export default function MarcoInventario({
    * quedaría muy poco alto.
    */
   llenarAlto?: boolean;
-  /**
-   * La vista todavía no tiene registros en la base: Actualizar y Dar de alta
-   * se muestran deshabilitados, con este texto al pasar el mouse.
-   */
-  pendiente?: string;
   /** Los botones de la vista (el alta), después de Actualizar. */
   acciones?: ReactNode;
   children: ReactNode;
@@ -115,21 +109,6 @@ export default function MarcoInventario({
                 )}
                 <span className="sr-only sm:not-sr-only">Actualizar</span>
               </Button>
-            )}
-            {pendiente && (
-              // Un botón deshabilitado no recibe el mouse: el title va en el span.
-              <span title={pendiente} className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" disabled>
-                  <RefreshCw className="h-4 w-4" />
-                  <span className="sr-only sm:not-sr-only">Actualizar</span>
-                </Button>
-                {puedeEditar && (
-                  <Button variant="outline" disabled>
-                    <Plus className="h-4 w-4" />
-                    Dar de alta
-                  </Button>
-                )}
-              </span>
             )}
             {acciones}
           </div>

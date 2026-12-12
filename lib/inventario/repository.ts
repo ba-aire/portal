@@ -164,7 +164,7 @@ export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
         "SELECT DISTINCT measurement FROM dim.parameters ORDER BY measurement",
       ),
       queryAiredb<CatalogoInventario["modelos"][number]>(
-        `SELECT brand_name AS marca, model_name AS modelo, clase
+        `SELECT model_id, brand_name AS marca, model_name AS modelo, clase
          FROM dim.models ORDER BY brand_name, model_name`,
       ),
       queryAiredb<CatalogoInventario["sitios"][number]>(
