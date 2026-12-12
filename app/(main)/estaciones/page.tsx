@@ -11,14 +11,13 @@ export const metadata: Metadata = {
 
 export default function EstacionesPage() {
   return (
-    <div className="w-full h-full p-6 flex flex-col max-w-7xl mx-auto">
+    <div className="w-full h-full p-6 flex flex-col">
       <PageHeader
         title="Estaciones de Monitoreo Atmosférico"
-        centrado
         className="mb-6"
       />
-      <Card className="flex justify-center items-center max-w-[300px] mx-auto">
-        <CardContent className="flex flex-col gap-4">
+      <Card className="w-full max-w-[300px]">
+        <CardContent className="flex flex-col gap-4 pt-6">
           {CODIGOS_ESTACION.map((codigo) => (
             <Link key={codigo} href={urlEstacion(codigo)}>
               {ESTACIONES[codigo].nombre}

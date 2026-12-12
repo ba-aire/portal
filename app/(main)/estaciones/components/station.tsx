@@ -28,7 +28,7 @@ export default function Station({
   );
   const bgColor = claseFondoEstacion(location);
   return (
-    <div className="w-full h-full p-6 flex flex-col max-w-7xl mx-auto">
+    <div className="w-full h-full p-6 flex flex-col">
       <div className="flex items-center relative gap-3">
         <div className={cn(`w-1 h-6 rounded-full`, bgColor)} />
         <h1
