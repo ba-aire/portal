@@ -1,6 +1,6 @@
 // @vitest-environment node
 //
-// El repositorio del inventario: lee las vistas de V22 con los filtros como
+// El repositorio del inventario: lee las vistas de V22 y V32 con los filtros como
 // parámetros, y escribe SOLO por las funciones de `inventario`, dentro de una
 // transacción de escritura con la zona de Buenos Aires.
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,6 +56,7 @@ describe("lectura", () => {
         station_code: "catalinas",
         station_name: "La Boca",
         measurement: "nox",
+        rol: "publica",
         instalado_desde: T,
         cadencia_seg: 5,
         rango_operativo: 1000,
@@ -66,7 +67,7 @@ describe("lectura", () => {
         sitio_nombre: "La Boca",
         sitio_tipo: "cabina",
         ubicado_desde: T,
-        estado: "operativo",
+        estado: "midiendo",
         estado_desde: T,
       },
       {
@@ -77,6 +78,7 @@ describe("lectura", () => {
         station_code: null,
         station_name: null,
         measurement: null,
+        rol: null,
         instalado_desde: null,
         cadencia_seg: 5,
         rango_operativo: 1000,
@@ -95,6 +97,10 @@ describe("lectura", () => {
     const sql = plano(queryAiredb.mock.calls[0][0]);
     expect(sql).toContain("FROM inventario.v_instrumentos");
     expect(sql).toContain("u.anulable");
+    // El estado y el rol los deduce la base (data V32): el portal los lee.
+    expect(sql).toContain("v.estado");
+    expect(sql).toContain("v.rol");
+    expect(r[0].rol).toBe("publica");
     expect(r[0].instalado_desde).toBe(T.toISOString());
     expect(r[0].ubicado_desde).toBe(T.toISOString());
     expect(r[0].estado_desde).toBe(T.toISOString());
@@ -118,9 +124,13 @@ describe("lectura", () => {
         origen_measurement: "nox",
         destino_station_code: "catalinas",
         destino_measurement: "nox",
+        origen_rol: "publica",
+        destino_rol: "prueba",
         origen_sitio_code: "cordoba",
         destino_sitio_code: "catalinas",
         estado: null,
+        estado_resultante: "en_prueba",
+        provocado_por: 35,
         cadencia_seg: null,
         rango_operativo: null,
         anula_a: null,
@@ -140,11 +150,15 @@ describe("lectura", () => {
     expect(r[0].origen).toEqual({
       station_code: "cordoba",
       measurement: "nox",
+      rol: "publica",
     });
     expect(r[0].destino).toEqual({
       station_code: "catalinas",
       measurement: "nox",
+      rol: "prueba",
     });
+    expect(r[0].estado_resultante).toBe("en_prueba");
+    expect(r[0].provocado_por).toBe(35);
     expect(r[0].instante).toBe(T.toISOString());
   });
 
@@ -162,9 +176,13 @@ describe("lectura", () => {
         origen_measurement: null,
         destino_station_code: null,
         destino_measurement: null,
+        origen_rol: null,
+        destino_rol: null,
         origen_sitio_code: null,
         destino_sitio_code: null,
         estado: null,
+        estado_resultante: null,
+        provocado_por: null,
         cadencia_seg: null,
         rango_operativo: null,
         anula_a: 36,
@@ -186,8 +204,9 @@ describe("escritura", () => {
   it("cada escritura abre una transacción en hora de Buenos Aires", async () => {
     await registrarMovimiento(
       {
-        tipo: "retiro",
+        tipo: "cambio_estado",
         instrument_id: 3,
+        estado: "en_mantenimiento",
         sitio: "laboratorio",
         instante: INSTANTE,
         motivo: "m".repeat(10),
@@ -231,50 +250,94 @@ describe("escritura", () => {
 
   it.each([
     [
-      "instalacion",
-      "inventario.instalar(",
-      { destino: { station_code: "cifa", measurement: "o3" } },
-      [3, "cifa", "o3", INSTANTE, "motivo largo", "a@x"],
+      "midiendo",
+      { estado: "midiendo", sitio: "cifa", measurement: "o3" },
+      [
+        3,
+        "midiendo",
+        "cifa",
+        "o3",
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        null,
+        null,
+      ],
     ],
     [
-      "mudanza",
-      "inventario.mudar(",
-      { destino: { station_code: "cifa", measurement: "o3" } },
-      [3, "cifa", "o3", INSTANTE, "motivo largo", "a@x"],
+      "un recambio",
+      {
+        estado: "midiendo",
+        sitio: "cifa",
+        measurement: "o3",
+        saliente: { estado: "en_mantenimiento", sitio: "service_externo" },
+      },
+      [
+        3,
+        "midiendo",
+        "cifa",
+        "o3",
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        "en_mantenimiento",
+        "service_externo",
+      ],
     ],
     [
-      "retiro",
-      "inventario.retirar(",
-      { sitio: "deposito" },
-      [3, "deposito", INSTANTE, "motivo largo", "a@x"],
+      "fuera de servicio",
+      { estado: "fuera_de_servicio", sitio: "cordoba" },
+      [
+        3,
+        "fuera_de_servicio",
+        "cordoba",
+        null,
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        null,
+        null,
+      ],
     ],
-    [
-      "ubicacion",
-      "inventario.ubicar(",
-      { sitio: "laboratorio" },
-      [3, "laboratorio", INSTANTE, "motivo largo", "a@x"],
-    ],
-    [
-      "cambio_estado",
-      "inventario.cambiar_estado(",
-      { estado: "en_mantenimiento" },
-      [3, "en_mantenimiento", INSTANTE, "motivo largo", "a@x"],
-    ],
-    ["baja", "inventario.baja(", {}, [3, INSTANTE, "motivo largo", "a@x"]],
-  ] as const)("%s llama a su función", async (tipo, funcion, extra, params) => {
+  ] as const)(
+    "cambiar el estado (%s) llama a inventario.cambiar_estado",
+    async (_, extra, params) => {
+      const id = await registrarMovimiento(
+        {
+          tipo: "cambio_estado",
+          instrument_id: 3,
+          instante: INSTANTE,
+          motivo: "motivo largo",
+          ...extra,
+        } as Parameters<typeof registrarMovimiento>[0],
+        "a@x",
+      );
+      expect(id).toBe(42);
+      expect(sqls()[1]).toBe(
+        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9) AS movimiento_id",
+      );
+      expect(consulta.mock.calls[1][1]).toEqual(params);
+    },
+  );
+
+  it("la baja llama a inventario.baja", async () => {
     const id = await registrarMovimiento(
       {
-        tipo,
+        tipo: "baja",
         instrument_id: 3,
         instante: INSTANTE,
         motivo: "motivo largo",
-        ...extra,
-      } as Parameters<typeof registrarMovimiento>[0],
+      },
       "a@x",
     );
     expect(id).toBe(42);
-    expect(sqls()[1]).toContain(funcion);
-    expect(consulta.mock.calls[1][1]).toEqual(params);
+    expect(sqls()[1]).toContain("inventario.baja(");
+    expect(consulta.mock.calls[1][1]).toEqual([
+      3,
+      INSTANTE,
+      "motivo largo",
+      "a@x",
+    ]);
   });
 
   it("anular llama a inventario.anular con el usuario de la sesión", async () => {

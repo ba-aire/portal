@@ -4,16 +4,19 @@ import {
   ahoraBuenosAires,
   buenosAiresAIso,
   detalleMovimiento,
-  dondeEsta,
+  estadosPosibles,
   fechaBuenosAires,
   filtrarInstrumentos,
   formatearBuenosAires,
-  movimientosPosibles,
+  nombrePuesto,
+  ocupanteDelPuesto,
   recorridoDelEquipo,
   SIN_ESTADO,
   SIN_UBICAR,
   sitioDelEquipo,
   sitiosActivos,
+  sitiosParaEstado,
+  textoEstado,
   textoLimiteDeteccion,
   textoRango,
   ubicadoDesde,
@@ -57,11 +60,13 @@ describe("detalleMovimiento", () => {
     modelo: "42i",
     serie: "CM23067047",
     instante: "2026-10-01T18:00:00Z",
-    origen: { station_code: "cordoba", measurement: "nox" },
-    destino: { station_code: "catalinas", measurement: "nox" },
+    origen: { station_code: "cordoba", measurement: "nox", rol: "publica" },
+    destino: { station_code: "catalinas", measurement: "nox", rol: "publica" },
     origen_sitio: "cordoba",
     destino_sitio: "catalinas",
     estado: null,
+    estado_resultante: "midiendo",
+    provocado_por: null,
     cadencia_seg: null,
     rango_operativo: null,
     anula_a: null,
@@ -83,24 +88,28 @@ describe("detalleMovimiento", () => {
         nombre: "Córdoba",
         tipo: "cabina",
         activo: true,
+        station_code: "cordoba",
       },
       {
         sitio_code: "catalinas",
         nombre: "La Boca",
         tipo: "cabina",
         activo: true,
+        station_code: "catalinas",
       },
       {
         sitio_code: "laboratorio",
         nombre: "Laboratorio",
         tipo: "laboratorio",
-        activo: false,
+        activo: true,
+        station_code: null,
       },
       {
         sitio_code: "deposito",
         nombre: "Depósito",
         tipo: "deposito",
         activo: false,
+        station_code: null,
       },
     ],
     estados: [
@@ -109,12 +118,79 @@ describe("detalleMovimiento", () => {
         nombre: "En mantenimiento",
         descripcion: "",
         final: false,
+        deducido: true,
+      },
+      {
+        estado: "operativo",
+        nombre: "Operativo",
+        descripcion: "",
+        final: false,
+        deducido: false,
       },
     ],
   };
 
   it("una mudanza dice de dónde a dónde", () => {
     expect(detalleMovimiento(M, NOMBRES)).toBe("Córdoba · NOx → La Boca · NOx");
+  });
+
+  it("el puesto dice su rol: publica, a prueba o en uso (data V32)", () => {
+    expect(
+      detalleMovimiento(
+        {
+          ...M,
+          destino: {
+            station_code: "catalinas",
+            measurement: "nox",
+            rol: "prueba",
+          },
+        },
+        NOMBRES,
+      ),
+    ).toBe("Córdoba · NOx → La Boca · NOx, a prueba");
+    expect(
+      detalleMovimiento(
+        {
+          ...M,
+          tipo: "instalacion",
+          origen: null,
+          destino: { station_code: "catalinas", measurement: null, rol: "uso" },
+        },
+        NOMBRES,
+      ),
+    ).toBe("en La Boca, en uso");
+    expect(
+      nombrePuesto({ station_code: "x", measurement: "o3", rol: "publica" }),
+    ).toBe("x · O3");
+  });
+
+  it("el que sale en un recambio dice qué movimiento lo sacó", () => {
+    expect(
+      detalleMovimiento(
+        {
+          ...M,
+          destino: {
+            station_code: "cordoba",
+            measurement: "nox",
+            rol: "prueba",
+          },
+          provocado_por: 40,
+        },
+        NOMBRES,
+      ),
+    ).toBe("Córdoba · NOx → Córdoba · NOx, a prueba, por el recambio #40");
+    expect(
+      detalleMovimiento(
+        {
+          ...M,
+          tipo: "retiro",
+          destino: null,
+          destino_sitio: "laboratorio",
+          provocado_por: 40,
+        },
+        NOMBRES,
+      ),
+    ).toBe("de Córdoba · NOx, a Laboratorio, por el recambio #40");
   });
 
   it("un alta dice su configuración", () => {
@@ -140,7 +216,7 @@ describe("detalleMovimiento", () => {
     // Retirado del puesto pero queda en la cabina.
     expect(
       detalleMovimiento({ ...retiro, destino_sitio: "cordoba" }, NOMBRES),
-    ).toBe("de Córdoba · NOx, queda en la cabina, sin medir");
+    ).toBe("de Córdoba · NOx, queda en la cabina, sin puesto");
     // Un retiro de antes de V23 no dijo a dónde fue.
     expect(
       detalleMovimiento(
@@ -150,7 +226,7 @@ describe("detalleMovimiento", () => {
     ).toBe("de Córdoba · NOx, sin destino registrado");
   });
 
-  it("un traslado, un cambio de estado y una baja", () => {
+  it("un traslado, un cambio de estado de antes de V32 y una baja", () => {
     const sinPuesto = { ...M, origen: null, destino: null };
     expect(
       detalleMovimiento(
@@ -176,10 +252,10 @@ describe("detalleMovimiento", () => {
     ).toBe("a Depósito");
     expect(
       detalleMovimiento(
-        { ...sinPuesto, tipo: "cambio_estado", estado: "en_mantenimiento" },
+        { ...sinPuesto, tipo: "cambio_estado", estado: "operativo" },
         NOMBRES,
       ),
-    ).toBe("a En mantenimiento");
+    ).toBe("declarado Operativo");
     expect(
       detalleMovimiento(
         {
@@ -217,6 +293,7 @@ describe("vistas del inventario", () => {
     station_code,
     station_name: station_code ? `Nombre ${station_code}` : null,
     measurement,
+    rol: station_code ? "publica" : null,
     instalado_desde: station_code ? "2026-10-01T18:00:00.000Z" : null,
     cadencia_seg: 5,
     rango_operativo: null,
@@ -231,7 +308,7 @@ describe("vistas del inventario", () => {
     sitio_nombre: station_code ? `Nombre ${station_code}` : null,
     sitio_tipo: station_code ? "cabina" : null,
     ubicado_desde: station_code ? "2026-09-01T18:00:00.000Z" : null,
-    estado: station_code ? "operativo" : null,
+    estado: station_code ? "midiendo" : null,
     estado_desde: station_code ? "2026-09-01T18:00:00.000Z" : null,
     ...otros,
   });
@@ -286,22 +363,42 @@ describe("vistas del inventario", () => {
     expect(ids({ clase: "analizador" })).toEqual([1, 2, 3, 4, 6]);
   });
 
-  it("dónde está: el puesto si mide, si no el sitio", () => {
+  it("el estado se lee con su contaminante: «Midiendo NOx», «A prueba (O3)»", () => {
     const nombres = {
-      estaciones: [{ station_code: "cifa", station_name: "Parque Chacabuco" }],
+      estados: [
+        {
+          estado: "midiendo",
+          nombre: "Midiendo",
+          descripcion: "",
+          final: false,
+          deducido: true,
+        },
+        {
+          estado: "en_prueba",
+          nombre: "A prueba",
+          descripcion: "",
+          final: false,
+          deducido: true,
+        },
+        {
+          estado: "en_uso",
+          nombre: "En uso",
+          descripcion: "",
+          final: false,
+          deducido: true,
+        },
+      ],
     };
-    expect(dondeEsta(EQUIPOS[0], nombres)).toBe("Parque Chacabuco · NOx");
-    expect(dondeEsta(EQUIPOS[4])).toBe("Laboratorio");
-    expect(dondeEsta(EQUIPOS[3])).toBeNull();
+    expect(textoEstado(EQUIPOS[0], nombres)).toBe("Midiendo NOx");
     expect(
-      dondeEsta(
-        eq(7, "X", "Y", "Z", null, null, {
-          sitio_code: "cifa",
-          sitio_nombre: "Parque Chacabuco",
-          sitio_tipo: "cabina",
-        }),
-      ),
-    ).toBe("Parque Chacabuco (sin medir)");
+      textoEstado({ estado: "en_prueba", measurement: "o3" }, nombres),
+    ).toBe("A prueba (O3)");
+    // Sin contaminante: el nombre del estado.
+    expect(textoEstado({ estado: "en_uso", measurement: null }, nombres)).toBe(
+      "En uso",
+    );
+    expect(textoEstado(EQUIPOS[4])).toBe("en_mantenimiento");
+    expect(textoEstado(EQUIPOS[3])).toBeNull();
   });
 
   it("la ubicación es solo el sitio, sin el puesto", () => {
@@ -349,15 +446,66 @@ describe("vistas del inventario", () => {
     ).toBeNull();
   });
 
-  it("qué movimientos admite cada equipo", () => {
-    expect(movimientosPosibles(EQUIPOS[0])).toEqual(["mudanza", "retiro"]);
-    expect(movimientosPosibles(EQUIPOS[3])).toEqual([
-      "instalacion",
-      "ubicacion",
+  it("a qué estados puede pasar cada equipo, según su clase", () => {
+    const todos = ["fuera_de_servicio", "en_mantenimiento"];
+    expect(estadosPosibles(EQUIPOS[0])).toEqual([
+      "midiendo",
+      "en_prueba",
+      ...todos,
     ]);
-    // Un calibrador no mide: no se instala en un puesto, solo se traslada.
-    expect(movimientosPosibles(EQUIPOS[4])).toEqual(["ubicacion"]);
-    expect(movimientosPosibles(EQUIPOS[5])).toEqual([]);
+    // Un calibrador no mide: en una cabina está en uso.
+    expect(estadosPosibles(EQUIPOS[4])).toEqual(["en_uso", ...todos]);
+    expect(estadosPosibles(EQUIPOS[5])).toEqual([]);
+  });
+
+  it("quién mide en un puesto: solo el que publica, sin contar al que entra", () => {
+    const aPrueba = eq(8, "X", "Y", "Z", "cifa", "nox", { rol: "prueba" });
+    const lista = [aPrueba, ...EQUIPOS];
+    expect(ocupanteDelPuesto(lista, "cifa", "nox", 99)?.instrument_id).toBe(1);
+    expect(ocupanteDelPuesto(lista, "cifa", "nox", 1)).toBeNull();
+    expect(ocupanteDelPuesto(lista, "cifa", "o3", 99)).toBeNull();
+    expect(ocupanteDelPuesto(lista, null, "nox", 99)).toBeNull();
+  });
+});
+
+describe("sitiosParaEstado", () => {
+  const sitio = (sitio_code: string, tipo: string, activo = true) => ({
+    sitio_code,
+    nombre: sitio_code,
+    tipo,
+    activo,
+    station_code: tipo === "cabina" ? sitio_code : null,
+  });
+  const SITIOS = [
+    sitio("cordoba", "cabina"),
+    sitio("cifa", "cabina"),
+    sitio("laboratorio", "laboratorio"),
+    sitio("service_externo", "service_externo"),
+    sitio("deposito", "deposito", false),
+  ];
+  const codigos = (
+    estado: string,
+    actual?: { estado: string | null; sitio_code: string | null },
+  ) => sitiosParaEstado(estado, SITIOS, actual).map((s) => s.sitio_code);
+
+  it("en mantenimiento es el laboratorio o el service; lo demás, una cabina", () => {
+    expect(codigos("en_mantenimiento")).toEqual([
+      "laboratorio",
+      "service_externo",
+    ]);
+    expect(codigos("midiendo")).toEqual(["cordoba", "cifa"]);
+    expect(codigos("fuera_de_servicio")).toEqual(["cordoba", "cifa"]);
+  });
+
+  it("sin contaminante, el mismo estado no ofrece el sitio donde ya está", () => {
+    const enLab = { estado: "en_mantenimiento", sitio_code: "laboratorio" };
+    expect(codigos("en_mantenimiento", enLab)).toEqual(["service_externo"]);
+    const guardado = { estado: "fuera_de_servicio", sitio_code: "cifa" };
+    expect(codigos("fuera_de_servicio", guardado)).toEqual(["cordoba"]);
+    expect(codigos("midiendo", guardado)).toEqual(["cordoba", "cifa"]);
+    // Midiendo en la misma cabina con otro contaminante sí es un cambio.
+    const midiendo = { estado: "midiendo", sitio_code: "cifa" };
+    expect(codigos("midiendo", midiendo)).toEqual(["cordoba", "cifa"]);
   });
 });
 
@@ -369,19 +517,27 @@ describe("sitiosActivos", () => {
         nombre: "Córdoba",
         tipo: "cabina",
         activo: true,
+        station_code: "cordoba",
       },
-      { sitio_code: "cifa", nombre: "CIFA", tipo: "cabina", activo: true },
+      {
+        sitio_code: "cifa",
+        nombre: "CIFA",
+        tipo: "cabina",
+        activo: true,
+        station_code: "cifa",
+      },
       {
         sitio_code: "deposito",
         nombre: "Depósito",
         tipo: "deposito",
         activo: false,
+        station_code: null,
       },
     ];
     const codigos = (salvo?: string) =>
       sitiosActivos(sitios, salvo).map((s) => s.sitio_code);
-    // El depósito y el laboratorio quedaron inactivos (data V27): la historia
-    // los nombra, pero no se ofrecen como destino ni en el filtro.
+    // El depósito quedó inactivo (data V27): la historia lo nombra, pero no
+    // se ofrece como destino ni en el filtro.
     expect(codigos()).toEqual(["cordoba", "cifa"]);
     expect(codigos("cordoba")).toEqual(["cifa"]);
   });
@@ -401,6 +557,8 @@ describe("recorridoDelEquipo", () => {
     origen_sitio: null,
     destino_sitio: null,
     estado: null,
+    estado_resultante: null,
+    provocado_por: null,
     cadencia_seg: 5,
     rango_operativo: 50,
     anula_a: null,
@@ -420,17 +578,56 @@ describe("recorridoDelEquipo", () => {
         nombre: "Córdoba",
         tipo: "cabina",
         activo: true,
+        station_code: "cordoba",
       },
-      { sitio_code: "cifa", nombre: "CIFA", tipo: "cabina", activo: true },
+      {
+        sitio_code: "cifa",
+        nombre: "CIFA",
+        tipo: "cabina",
+        activo: true,
+        station_code: "cifa",
+      },
       {
         sitio_code: "service",
         nombre: "Service",
-        tipo: "service",
+        tipo: "service_externo",
         activo: true,
+        station_code: null,
+      },
+    ],
+    estados: [
+      {
+        estado: "midiendo",
+        nombre: "Midiendo",
+        descripcion: "",
+        final: false,
+        deducido: true,
+      },
+      {
+        estado: "en_prueba",
+        nombre: "A prueba",
+        descripcion: "",
+        final: false,
+        deducido: true,
+      },
+      {
+        estado: "fuera_de_servicio",
+        nombre: "Fuera de servicio",
+        descripcion: "",
+        final: false,
+        deducido: true,
+      },
+      {
+        estado: "de_baja",
+        nombre: "De baja",
+        descripcion: "",
+        final: true,
+        deducido: true,
       },
     ],
   };
-  // Como lo devuelve la API: del más nuevo al más viejo.
+  // Como lo devuelve la API: del más nuevo al más viejo. El estado lo deduce
+  // la base (estado_resultante).
   const log = [
     mov({ movimiento_id: 7, tipo: "anulacion", anula_a: 6 }),
     mov({
@@ -443,62 +640,78 @@ describe("recorridoDelEquipo", () => {
     }),
     mov({
       movimiento_id: 5,
-      tipo: "cambio_estado",
+      tipo: "retiro",
       instante: "2026-10-01T18:00:01Z",
-      estado: "en_mantenimiento",
+      origen: { station_code: "cordoba", measurement: "co", rol: "prueba" },
+      origen_sitio: "cordoba",
+      destino_sitio: "cifa",
+      estado_resultante: "fuera_de_servicio",
     }),
     mov({
       movimiento_id: 4,
-      tipo: "retiro",
+      tipo: "mudanza",
       instante: "2026-10-01T18:00:00Z",
-      origen: { station_code: "cordoba", measurement: "co" },
+      origen: { station_code: "cordoba", measurement: "co", rol: "publica" },
+      destino: { station_code: "cordoba", measurement: "co", rol: "prueba" },
       origen_sitio: "cordoba",
-      destino_sitio: "cifa",
+      destino_sitio: "cordoba",
+      estado_resultante: "en_prueba",
+      provocado_por: 40,
     }),
+    // Un cambio de estado de antes de V32: no mueve, y el estado de la fila
+    // es el deducido.
     mov({
       movimiento_id: 3,
       tipo: "cambio_estado",
       instante: "2026-08-29T03:00:00Z",
       estado: "operativo",
+      estado_resultante: "midiendo",
     }),
+    // Un movimiento de V22 no tiene sitio: el de su cabina.
     mov({
       movimiento_id: 2,
       tipo: "instalacion",
       instante: "2026-08-29T03:00:00Z",
-      destino: { station_code: "cordoba", measurement: "co" },
-      destino_sitio: "cordoba",
+      destino: { station_code: "cordoba", measurement: "co", rol: "publica" },
+      estado_resultante: "midiendo",
     }),
     mov({ movimiento_id: 1, tipo: "alta", instante: "2026-08-29T03:00:00Z" }),
   ];
   const r = recorridoDelEquipo(log, NOMBRES);
 
-  it("aplica el log en orden y arrastra lo que un movimiento no toca", () => {
+  it("dice en qué sitio quedó y el estado que dedujo la base", () => {
     expect(r.get(1)).toEqual({
-      lugar: null,
+      sitio: null,
       estado: null,
-      cambiaLugar: false,
+      estadoCodigo: null,
+      cambiaSitio: false,
       cambiaEstado: false,
     });
-    expect(r.get(2)).toMatchObject({
-      lugar: "Córdoba · CO",
-      cambiaLugar: true,
-    });
-    expect(r.get(3)).toEqual({
-      lugar: "Córdoba · CO",
-      estado: "operativo",
-      cambiaLugar: false,
+    expect(r.get(2)).toEqual({
+      sitio: "Córdoba",
+      estado: "Midiendo CO",
+      estadoCodigo: "midiendo",
+      cambiaSitio: true,
       cambiaEstado: true,
     });
-    // Retirado a una cabina: queda ahí sin medir.
-    expect(r.get(4)).toMatchObject({
-      lugar: "CIFA (sin medir)",
-      estado: "operativo",
-      cambiaLugar: true,
+    expect(r.get(3)).toMatchObject({
+      sitio: "Córdoba",
+      estado: "Midiendo CO",
+      cambiaSitio: false,
       cambiaEstado: false,
     });
+    // Recambio: pasa a prueba en la misma cabina.
+    expect(r.get(4)).toMatchObject({
+      sitio: "Córdoba",
+      estado: "A prueba (CO)",
+      cambiaSitio: false,
+      cambiaEstado: true,
+    });
     expect(r.get(5)).toMatchObject({
-      lugar: "CIFA (sin medir)",
-      estado: "en_mantenimiento",
+      sitio: "CIFA",
+      estado: "Fuera de servicio",
+      cambiaSitio: true,
+      cambiaEstado: true,
     });
   });
 
@@ -508,7 +721,7 @@ describe("recorridoDelEquipo", () => {
     expect(r.size).toBe(5);
   });
 
-  it("una baja deja al equipo sin lugar y de baja", () => {
+  it("una baja deja al equipo sin sitio y de baja", () => {
     const conBaja = recorridoDelEquipo(
       [
         mov({
@@ -517,15 +730,17 @@ describe("recorridoDelEquipo", () => {
           instante: "2026-12-01T12:00:00Z",
           origen_sitio: "cifa",
           estado: "de_baja",
+          estado_resultante: "de_baja",
         }),
         ...log,
       ],
       NOMBRES,
     );
     expect(conBaja.get(8)).toEqual({
-      lugar: null,
-      estado: "de_baja",
-      cambiaLugar: true,
+      sitio: null,
+      estado: "De baja",
+      estadoCodigo: "de_baja",
+      cambiaSitio: true,
       cambiaEstado: true,
     });
   });

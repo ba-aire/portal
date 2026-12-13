@@ -28,6 +28,7 @@ import {
   ubicadoDesde,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
+import CambiarEstado from "./cambiar-estado";
 import { ConDesde } from "./ficha";
 import {
   Buscador,
@@ -38,7 +39,6 @@ import {
 } from "./filtros";
 import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
-import RegistrarMovimiento from "./registrar-movimiento";
 import { useInventario } from "./use-inventario";
 
 /** El sitio, o «Sin ubicar»; uno dado de baja no está en ningún lado. */
@@ -150,11 +150,12 @@ export default function Equipos({
             valor={estado}
             onCambio={setEstado}
             todas="Todos"
+            // Los deducidos (data V32): `operativo` solo queda en la
+            // historia, ningún equipo está hoy en ese estado.
             opciones={[
-              ...(catalogo?.estados ?? []).map((e) => ({
-                valor: e.estado,
-                texto: e.nombre,
-              })),
+              ...(catalogo?.estados ?? [])
+                .filter((e) => e.deducido)
+                .map((e) => ({ valor: e.estado, texto: e.nombre })),
               { valor: SIN_ESTADO, texto: "Sin estado" },
             ]}
           />
@@ -216,14 +217,19 @@ export default function Equipos({
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <ConDesde desde={i.estado_desde} soloDia>
-                      <BadgeEstado estado={i.estado} catalogo={catalogo} />
+                      <BadgeEstado
+                        estado={i.estado}
+                        measurement={i.measurement}
+                        catalogo={catalogo}
+                      />
                     </ConDesde>
                   </TableCell>
                   {puedeEditar && (
                     <TableCell className="text-right">
-                      {catalogo && (
-                        <RegistrarMovimiento
+                      {catalogo && instrumentos && (
+                        <CambiarEstado
                           instrumento={i}
+                          instrumentos={instrumentos}
                           catalogo={catalogo}
                           onRegistrado={recargar}
                         />

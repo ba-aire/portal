@@ -59,81 +59,112 @@ describe("MovimientoSchema", () => {
     motivo: "Sale a taller por falla",
   };
 
-  it("instalar y mudar piden destino; retirar pide a qué sitio va", () => {
-    expect(
-      MovimientoSchema.safeParse({ ...BASE, tipo: "instalacion" }).success,
-    ).toBe(false);
-    expect(
-      MovimientoSchema.safeParse({
-        ...BASE,
-        tipo: "mudanza",
-        destino: { station_code: "cifa", measurement: "o3" },
-      }).success,
-    ).toBe(true);
-    expect(
-      MovimientoSchema.safeParse({ ...BASE, tipo: "retiro" }).success,
-    ).toBe(false);
-    expect(
-      MovimientoSchema.safeParse({
-        ...BASE,
-        tipo: "retiro",
-        sitio: "laboratorio",
-      }).success,
-    ).toBe(true);
-  });
+  const CAMBIO = { ...BASE, tipo: "cambio_estado", sitio: "cifa" };
+  const valido = (p: Record<string, unknown>) =>
+    MovimientoSchema.safeParse(p).success;
 
-  it("trasladar pide sitio; cambiar de estado, un estado; la baja, nada más", () => {
-    expect(
-      MovimientoSchema.safeParse({ ...BASE, tipo: "ubicacion" }).success,
-    ).toBe(false);
-    expect(
-      MovimientoSchema.safeParse({
-        ...BASE,
-        tipo: "ubicacion",
-        sitio: "deposito",
-      }).success,
-    ).toBe(true);
-    expect(
-      MovimientoSchema.safeParse({ ...BASE, tipo: "cambio_estado" }).success,
-    ).toBe(false);
-    expect(
-      MovimientoSchema.safeParse({
-        ...BASE,
-        tipo: "cambio_estado",
-        estado: "en_mantenimiento",
-      }).success,
-    ).toBe(true);
-    expect(MovimientoSchema.safeParse({ ...BASE, tipo: "baja" }).success).toBe(
+  it("midiendo y a prueba piden cabina y contaminante", () => {
+    expect(valido({ ...CAMBIO, estado: "midiendo" })).toBe(false);
+    expect(valido({ ...CAMBIO, estado: "midiendo", measurement: "o3" })).toBe(
       true,
+    );
+    expect(valido({ ...CAMBIO, estado: "en_prueba", measurement: "o3" })).toBe(
+      true,
+    );
+    const { sitio: _, ...sinSitio } = CAMBIO;
+    expect(valido({ ...sinSitio, estado: "midiendo", measurement: "o3" })).toBe(
+      false,
     );
   });
 
-  it("de baja no se llega cambiando el estado: es su propio movimiento", () => {
-    const r = MovimientoSchema.safeParse({
-      ...BASE,
-      tipo: "cambio_estado",
-      estado: "de_baja",
-    });
-    expect(r.success).toBe(false);
-    expect(r.error?.issues[0].message).toContain("Dar de baja");
+  it("en uso, fuera de servicio y en mantenimiento, solo el sitio", () => {
+    for (const estado of ["en_uso", "fuera_de_servicio"]) {
+      expect(valido({ ...CAMBIO, estado })).toBe(true);
+      expect(valido({ ...CAMBIO, estado, measurement: "o3" })).toBe(false);
+    }
+    expect(
+      valido({ ...CAMBIO, estado: "en_mantenimiento", sitio: "laboratorio" }),
+    ).toBe(true);
+    // Que el sitio corresponda al estado lo valida la base.
   });
 
-  it("no hay otros tipos: el alta y la anulación tienen su propia ruta", () => {
-    expect(MovimientoSchema.safeParse({ ...BASE, tipo: "alta" }).success).toBe(
+  it("un recambio dice a qué estado pasa el que sale, y a dónde si va a mantenimiento", () => {
+    const entra = { ...CAMBIO, estado: "midiendo", measurement: "nox" };
+    expect(valido({ ...entra, saliente: { estado: "en_prueba" } })).toBe(true);
+    expect(
+      valido({
+        ...entra,
+        saliente: { estado: "fuera_de_servicio", sitio: null },
+      }),
+    ).toBe(true);
+    expect(valido({ ...entra, saliente: { estado: "en_mantenimiento" } })).toBe(
       false,
     );
     expect(
-      MovimientoSchema.safeParse({ ...BASE, tipo: "anulacion" }).success,
+      valido({
+        ...entra,
+        saliente: { estado: "en_mantenimiento", sitio: "service_externo" },
+      }),
+    ).toBe(true);
+    // El que sale a prueba queda en la misma cabina: no lleva sitio.
+    expect(
+      valido({ ...entra, saliente: { estado: "en_prueba", sitio: "cifa" } }),
     ).toBe(false);
+    // Solo saca a otro el que pasa a medir; y el que sale no pasa a medir.
+    expect(
+      valido({
+        ...CAMBIO,
+        estado: "en_prueba",
+        measurement: "nox",
+        saliente: { estado: "fuera_de_servicio" },
+      }),
+    ).toBe(false);
+    expect(valido({ ...entra, saliente: { estado: "midiendo" } })).toBe(false);
+  });
+
+  it("la baja no pide más que instante y motivo", () => {
+    expect(valido({ ...BASE, tipo: "baja" })).toBe(true);
+  });
+
+  it("de baja no se llega cambiando el estado: es su propio movimiento", () => {
+    const r = MovimientoSchema.safeParse({ ...CAMBIO, estado: "de_baja" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toContain("Dar de baja");
+    // Tampoco a operativo: ya no se declara (data V32).
+    expect(valido({ ...CAMBIO, estado: "operativo" })).toBe(false);
+  });
+
+  it("no hay otros tipos: instalar, mudar, retirar y trasladar son cambios de estado", () => {
+    for (const tipo of [
+      "alta",
+      "anulacion",
+      "instalacion",
+      "mudanza",
+      "retiro",
+      "ubicacion",
+    ]) {
+      expect(
+        valido({
+          ...BASE,
+          tipo,
+          sitio: "cifa",
+          destino: { station_code: "cifa", measurement: "o3" },
+        }),
+      ).toBe(false);
+    }
   });
 
   it("los códigos de lugar son códigos, no texto libre", () => {
     expect(
-      MovimientoSchema.safeParse({
-        ...BASE,
-        tipo: "mudanza",
-        destino: { station_code: "cifa'; drop", measurement: "o3" },
-      }).success,
+      valido({
+        ...CAMBIO,
+        estado: "midiendo",
+        measurement: "o3",
+        sitio: "cifa'; drop",
+      }),
+    ).toBe(false);
+    expect(
+      valido({ ...CAMBIO, estado: "midiendo", measurement: "o3; drop" }),
     ).toBe(false);
   });
 });

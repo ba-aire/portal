@@ -24,15 +24,18 @@ import {
 
 // Anular no borra: agrega una fila al log que deja sin efecto al movimiento. La
 // base solo acepta el último vigente del instrumento, y la minutal recalcula
-// sola los minutos cuya atribución cambia.
+// sola los minutos cuya atribución cambia. Un recambio (data V32) se anula
+// desde el movimiento del que entró: la base anula los dos juntos.
+const RECAMBIO =
+  "Si entró a un puesto donde medía otro equipo, aquel vuelve a su puesto.";
 const EFECTO: Partial<Record<Movimiento["tipo"], string>> = {
   alta: "El instrumento deja de estar en el inventario; el log lo sigue nombrando.",
-  instalacion:
-    "El instrumento vuelve a quedar sin instalar, y los minutos desde la instalación quedan sin atribuir.",
+  instalacion: `El instrumento vuelve a donde estaba, sin puesto, y los minutos desde entonces quedan sin atribuir. ${RECAMBIO}`,
   retiro:
-    "El instrumento vuelve a su cabina, y los minutos desde el retiro vuelven a atribuírsele.",
-  mudanza:
-    "El instrumento vuelve a la cabina de origen, y los minutos desde la mudanza se atribuyen otra vez ahí.",
+    "El instrumento vuelve a su puesto, y si medía, los minutos desde el retiro vuelven a atribuírsele.",
+  mudanza: `El instrumento vuelve al puesto de antes, y los minutos desde la mudanza se atribuyen otra vez como antes. ${RECAMBIO}`,
+  ubicacion: "El instrumento vuelve al sitio de antes.",
+  baja: "El instrumento vuelve al inventario, en el sitio donde estaba.",
 };
 
 export default function AnularMovimiento({

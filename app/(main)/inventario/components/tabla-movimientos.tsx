@@ -18,7 +18,6 @@ import {
   formatearBuenosAires,
   type Nombres,
   nombreAparato,
-  nombreEstado,
   type TrasMovimiento,
 } from "@/lib/inventario/presentacion";
 import { cn } from "@/lib/utils";
@@ -31,13 +30,7 @@ const ARRASTRADO = "text-muted-foreground";
  * Dónde quedó y en qué estado, después de un movimiento. Sin entrada (una
  * anulación o un movimiento anulado): no cambió nada, va una raya.
  */
-function CeldasRecorrido({
-  tras,
-  nombres,
-}: {
-  tras: TrasMovimiento | undefined;
-  nombres: Nombres;
-}) {
+function CeldasRecorrido({ tras }: { tras: TrasMovimiento | undefined }) {
   if (!tras) {
     return (
       <>
@@ -51,10 +44,10 @@ function CeldasRecorrido({
       <TableCell
         className={cn(
           "whitespace-nowrap",
-          tras.cambiaLugar ? DESTACADO : ARRASTRADO,
+          tras.cambiaSitio ? DESTACADO : ARRASTRADO,
         )}
       >
-        {tras.lugar ?? (tras.estado === ESTADO_BAJA ? "—" : "Sin ubicar")}
+        {tras.sitio ?? (tras.estadoCodigo === ESTADO_BAJA ? "—" : "Sin ubicar")}
       </TableCell>
       <TableCell
         className={cn(
@@ -62,7 +55,7 @@ function CeldasRecorrido({
           tras.cambiaEstado ? DESTACADO : ARRASTRADO,
         )}
       >
-        {tras.estado ? nombreEstado(tras.estado, nombres) : "Sin estado"}
+        {tras.estado ?? "Sin estado"}
       </TableCell>
     </>
   );
@@ -156,10 +149,7 @@ export default function TablaMovimientos({
                 </TableCell>
               )}
               {recorrido ? (
-                <CeldasRecorrido
-                  tras={recorrido.get(m.movimiento_id)}
-                  nombres={nombres}
-                />
+                <CeldasRecorrido tras={recorrido.get(m.movimiento_id)} />
               ) : (
                 <TableCell>{detalleMovimiento(m, nombres)}</TableCell>
               )}

@@ -18,7 +18,6 @@ import DarDeBaja from "./dar-de-baja";
 import { ConDesde, Dato, Tarjeta } from "./ficha";
 import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
-import RegistrarMovimiento from "./registrar-movimiento";
 import TablaMovimientos from "./tabla-movimientos";
 import { useInventario } from "./use-inventario";
 
@@ -93,7 +92,11 @@ export default function FichaEquipo({
               {nombreClase}
             </p>
           </div>
-          <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
+          <BadgeEstado
+            estado={equipo.estado}
+            measurement={equipo.measurement}
+            catalogo={catalogo}
+          />
         </section>
       )}
 
@@ -101,8 +104,9 @@ export default function FichaEquipo({
         <div className="grid gap-4 lg:grid-cols-2">
           <Tarjeta titulo="Dónde está y en qué estado" icono={MapPin}>
             <dl className="divide-y divide-border">
-              {/* El sitio, y el estado aparte: si está operativo es el que
-                  mide ahí (BAIRE-153). */}
+              {/* El sitio, y el estado aparte: qué hace ahí («Midiendo NOx»,
+                  «A prueba (O3)»), que la base deduce del sitio y del puesto
+                  (data V32). */}
               <Dato termino="Ubicación">
                 <ConDesde desde={ubicadoDesde(equipo)}>
                   {sitioDelEquipo(equipo, nombres) ??
@@ -115,7 +119,11 @@ export default function FichaEquipo({
               </Dato>
               <Dato termino="Estado">
                 <ConDesde desde={equipo.estado_desde}>
-                  <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
+                  <BadgeEstado
+                    estado={equipo.estado}
+                    measurement={equipo.measurement}
+                    catalogo={catalogo}
+                  />
                 </ConDesde>
               </Dato>
             </dl>
@@ -128,18 +136,14 @@ export default function FichaEquipo({
             {!deBaja && !equipo.sitio_code && (
               <p className="mt-1 text-sm text-muted-foreground">
                 Sin ubicar: se dio de alta o se retiró sin decir a dónde fue.
-                «Trasladar» registra dónde está.
+                «Cambiar estado» registra dónde está y qué hace ahí.
               </p>
             )}
-            {puedeEditar && catalogo && !deBaja && (
+            {puedeEditar && catalogo && instrumentos && !deBaja && (
               <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
-                <RegistrarMovimiento
-                  instrumento={equipo}
-                  catalogo={catalogo}
-                  onRegistrado={recargar}
-                />
                 <CambiarEstado
                   instrumento={equipo}
+                  instrumentos={instrumentos}
                   catalogo={catalogo}
                   onRegistrado={recargar}
                 />
@@ -160,7 +164,7 @@ export default function FichaEquipo({
                 {!equipo.mide && (
                   <span className="font-normal text-muted-foreground">
                     {" "}
-                    · no mide: no se instala en un puesto
+                    · no mide: en una cabina está en uso, no midiendo
                   </span>
                 )}
               </Dato>

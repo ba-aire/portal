@@ -34,14 +34,11 @@ const CHECKS: Record<string, string> = {
     "El proveedor va solo en un ingreso de repuestos",
 };
 
-// Las funciones de V22 y V23 sugieren a quien las llama desde psql la función que
-// corresponde ("para cambiarlo de cabina, inventario.mudar"). En el portal es
+// Las funciones sugieren a quien las llama desde psql la función que
+// corresponde ("un equipo se da de baja con inventario.baja"). En el portal es
 // un botón.
 const ACCIONES: Record<string, string> = {
-  "inventario.mudar": "«Mudar»",
-  "inventario.instalar": "«Instalar»",
-  "inventario.retirar": "«Retirar»",
-  "inventario.ubicar": "«Trasladar»",
+  "inventario.cambiar_estado": "«Cambiar estado»",
   "inventario.baja": "«Dar de baja»",
   "inventario.anular": "«Anular»",
 };
@@ -55,9 +52,10 @@ type ErrorDePg = Error & { code?: string; constraint?: string };
  *
  *   22023 invalid_parameter_value: el mensaje propio de la función, en
  *         castellano (instante futuro, movimientos fuera de orden, aparato sin
- *         cadencia, no es el último movimiento, modelo desconocido...).
- *   23P01 exclusion_violation: la cabina ya tiene un aparato en ese equipo; el
- *         mensaje nombra cuál.
+ *         cadencia, clase que no corresponde al estado, no es el último
+ *         movimiento, modelo desconocido...).
+ *   23P01 exclusion_violation: en ese puesto ya mide otro aparato y no se dijo
+ *         a qué estado pasa; el mensaje nombra cuál.
  *   23505 unique_violation: ese modelo y serie ya están, o el movimiento ya
  *         estaba anulado. También con mensaje propio.
  *   23514 check_violation: una CHECK del log; se traduce por constraint.

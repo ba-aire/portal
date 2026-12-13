@@ -16,11 +16,11 @@ describe("traducirError", () => {
     expect((r as Error).message).toMatch(/^El instante/);
   });
 
-  it("la cabina ocupada (23P01) dice con qué aparato", () => {
+  it("el puesto ocupado (23P01) dice con qué aparato", () => {
     const r = traducirError(
       pg(
         "23P01",
-        "cifa ya tiene o3 con el aparato 9 (serie 16-1099) desde ...: retirarlo o mudarlo antes",
+        "en CIFA ya mide o3 el THERMO 49i serie 16-1099 desde 2026-10-01 15:00:00-03: indicar a que estado pasa",
       ),
     );
     expect(r).toBeInstanceOf(InventarioRechazado);
@@ -31,10 +31,10 @@ describe("traducirError", () => {
     const r = traducirError(
       pg(
         "22023",
-        "el aparato 3 ya esta instalado en cifa: para cambiarlo de cabina, inventario.mudar",
+        "el THERMO 42i serie X esta midiendo co en La Boca: pasarlo a fuera de servicio o en mantenimiento antes de darlo de baja (inventario.cambiar_estado)",
       ),
     );
-    expect((r as Error).message).toContain("«Mudar»");
+    expect((r as Error).message).toContain("«Cambiar estado»");
     expect((r as Error).message).not.toContain("inventario.");
   });
 

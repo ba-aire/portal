@@ -39,8 +39,9 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/inventario/movimientos — instala, muda o retira un aparato que ya
-// está dado de alta. Mismo permiso que el alta.
+// POST /api/inventario/movimientos — cambia el estado de un aparato que ya está
+// dado de alta (data V32: lo mueve de sitio o de puesto, con recambio si hace
+// falta), o lo da de baja. Mismo permiso que el alta.
 export async function POST(request: NextRequest) {
   const sesion = await getSession();
   if (!sesion) {

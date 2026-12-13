@@ -28,8 +28,10 @@ import { enviarMovimiento } from "./enviar-movimiento";
 
 /**
  * Da de baja un equipo: sale del inventario para siempre (descarte,
- * devolución, robo). Tiene que estar retirado: la baja no cierra puestos de
- * medición. Después no admite movimientos; si fue un error, se anula la baja.
+ * devolución, robo). No tiene que ocupar un puesto (midiendo, a prueba, en
+ * uso): la baja no cierra puestos, antes se lo pasa a fuera de servicio o a
+ * mantenimiento. Después no admite movimientos; si fue un error, se anula la
+ * baja.
  */
 export default function DarDeBaja({
   instrumento,
@@ -44,7 +46,7 @@ export default function DarDeBaja({
   const [enviando, setEnviando] = useState(false);
 
   if (instrumento.estado === ESTADO_BAJA) return null;
-  const midiendo = instrumento.station_code !== null;
+  const conPuesto = instrumento.rol !== null;
 
   const iso = buenosAiresAIso(instante);
   const completo = iso !== null && motivo.trim().length >= MOTIVO_MIN;
@@ -83,8 +85,12 @@ export default function DarDeBaja({
           variant="ghost"
           size="sm"
           className="text-destructive hover:text-destructive"
-          disabled={midiendo}
-          title={midiendo ? "Para darlo de baja, primero retirarlo" : undefined}
+          disabled={conPuesto}
+          title={
+            conPuesto
+              ? "Para darlo de baja, primero pasarlo a fuera de servicio o a mantenimiento"
+              : undefined
+          }
         >
           <Archive className="h-4 w-4" />
           Dar de baja

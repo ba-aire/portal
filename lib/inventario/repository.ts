@@ -6,10 +6,12 @@ import type {
   ListarMovimientosFiltros,
   Movimiento,
   MovimientoPedido,
+  Puesto,
+  Rol,
 } from "./models";
 import { LIMITE_LISTADO } from "./models";
 
-// El schema `inventario` de airedb (V22 y V23 en ba-aire/data). El portal LEE las
+// El schema `inventario` de airedb (V22, V23 y V32 en ba-aire/data). El portal LEE las
 // vistas y ESCRIBE solo llamando a sus funciones SECURITY DEFINER: no tiene
 // INSERT sobre nada, y un trigger rechaza la escritura directa aunque lo
 // tuviera. Quién registra lo pone la sesión; la procedencia `portal` la pone la
@@ -17,14 +19,15 @@ import { LIMITE_LISTADO } from "./models";
 
 // ---- Instrumentos ----------------------------------------------------------------
 
-// Todos los aparatos, con su puesto, sitio y estado de hoy, el límite de
-// detección de su modelo (dim.models, data V20) y su último movimiento vigente (el único que se anula: v_movimiento.anulable). Los
-// sitios salen en el orden de dim.site_types (las cabinas primero); los sin
-// ubicar, al final.
+// Todos los aparatos, con su sitio, su puesto (con su rol) y el estado que la
+// base deduce de los dos (data V32), el límite de detección de su modelo
+// (dim.models, data V20) y su último movimiento vigente (el único que se anula:
+// v_movimiento.anulable). Los sitios salen en el orden de dim.site_types (las
+// cabinas primero); los sin ubicar, al final.
 const INSTRUMENTOS = `
   SELECT v.instrument_id, v.brand_name AS marca, v.model_name AS modelo,
-         v.serial_number AS serie, v.clase, c.mide,
-         v.station_code, v.station_name, v.measurement,
+         v.serial_number AS serie, v.clase, v.mide,
+         v.station_code, v.station_name, v.measurement, v.rol,
          v.installed_on AS instalado_desde,
          v.sitio_code, v.sitio_nombre, v.sitio_tipo, v.ubicado_desde,
          v.estado, v.estado_desde,
@@ -35,7 +38,6 @@ const INSTRUMENTOS = `
          COALESCE(pu.unidad, md.limite_deteccion_unidad) AS rango_unidad,
          u.movimiento_id::int AS ultimo_movimiento_id
   FROM inventario.v_instrumentos v
-  JOIN dim.clases_equipo c ON c.clase = v.clase
   JOIN dim.models md
     ON md.brand_name = v.brand_name AND md.model_name = v.model_name
   -- La unidad del rango: la de los parámetros que mide en su puesto, si es
@@ -80,7 +82,9 @@ const MOVIMIENTOS = `
          m.destino_station_code, m.destino_measurement,
          m.cadencia_seg::float8 AS cadencia_seg,
          m.rango_operativo::float8 AS rango_operativo,
+         m.origen_rol, m.destino_rol,
          m.origen_sitio_code, m.destino_sitio_code, m.estado,
+         m.estado_resultante, m.provocado_por::int AS provocado_por,
          m.anula_a::int AS anula_a,
          m.motivo, m.registrado_por, m.registrado_en, m.procedencia,
          m.anulado, m.anulable
@@ -101,9 +105,13 @@ type FilaMovimiento = {
   origen_measurement: string | null;
   destino_station_code: string | null;
   destino_measurement: string | null;
+  origen_rol: Rol | null;
+  destino_rol: Rol | null;
   origen_sitio_code: string | null;
   destino_sitio_code: string | null;
   estado: string | null;
+  estado_resultante: string | null;
+  provocado_por: number | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   anula_a: number | null;
@@ -115,8 +123,14 @@ type FilaMovimiento = {
   anulable: boolean;
 };
 
-const lugar = (station_code: string | null, measurement: string | null) =>
-  station_code && measurement ? { station_code, measurement } : null;
+// Un rol null es un puesto de antes de V32: hasta ahí todos publicaban (la
+// vista ya lo completa; esto es por las dudas).
+const puesto = (
+  station_code: string | null,
+  measurement: string | null,
+  rol: Rol | null,
+): Puesto | null =>
+  station_code ? { station_code, measurement, rol: rol ?? "publica" } : null;
 
 export async function listarMovimientos(
   f: ListarMovimientosFiltros,
@@ -132,11 +146,17 @@ export async function listarMovimientos(
     modelo: m.modelo,
     serie: m.serie,
     instante: m.instante?.toISOString() ?? null,
-    origen: lugar(m.origen_station_code, m.origen_measurement),
-    destino: lugar(m.destino_station_code, m.destino_measurement),
+    origen: puesto(m.origen_station_code, m.origen_measurement, m.origen_rol),
+    destino: puesto(
+      m.destino_station_code,
+      m.destino_measurement,
+      m.destino_rol,
+    ),
     origen_sitio: m.origen_sitio_code,
     destino_sitio: m.destino_sitio_code,
     estado: m.estado,
+    estado_resultante: m.estado_resultante,
+    provocado_por: m.provocado_por,
     cadencia_seg: m.cadencia_seg,
     rango_operativo: m.rango_operativo,
     anula_a: m.anula_a,
@@ -170,13 +190,16 @@ export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
       queryAiredb<CatalogoInventario["sitios"][number]>(
         // Todos, también los inactivos (data V27): la historia los nombra.
         // Como destino y en el filtro van solo los activos (sitiosActivos).
+        // La estación de cada cabina: con ella se sabe quién mide ahí.
         `SELECT s.site_code AS sitio_code, s.site_name AS nombre,
-                s.site_type AS tipo, s.is_active AS activo
+                s.site_type AS tipo, s.is_active AS activo,
+                st.station_code
          FROM dim.sites s JOIN dim.site_types t USING (site_type)
+         LEFT JOIN dim.stations st ON st.site_id = s.site_id
          ORDER BY t.sort_order, s.site_name`,
       ),
       queryAiredb<CatalogoInventario["estados"][number]>(
-        `SELECT estado, nombre, descripcion, final
+        `SELECT estado, nombre, descripcion, final, deducido
          FROM dim.estados_equipo ORDER BY orden`,
       ),
       queryAiredb<CatalogoInventario["clases"][number]>(
@@ -236,8 +259,9 @@ export async function darDeAlta(
 }
 
 /**
- * Instala, muda, retira, traslada, cambia de estado o da de baja un aparato.
- * Devuelve el id del movimiento.
+ * Cambia de estado (y de lugar) o da de baja un aparato. Devuelve el id del
+ * movimiento; en un recambio, el del que entra (el del que sale queda
+ * `provocado_por` ese).
  */
 export async function registrarMovimiento(
   pedido: MovimientoPedido,
@@ -257,63 +281,21 @@ function llamada(
   usuario: string,
 ): [string, unknown[]] {
   switch (pedido.tipo) {
-    case "instalacion":
-      return [
-        "SELECT inventario.instalar($1, $2, $3, $4, $5, $6) AS movimiento_id",
-        [
-          pedido.instrument_id,
-          pedido.destino.station_code,
-          pedido.destino.measurement,
-          pedido.instante,
-          pedido.motivo,
-          usuario,
-        ],
-      ];
-    case "mudanza":
-      return [
-        "SELECT inventario.mudar($1, $2, $3, $4, $5, $6) AS movimiento_id",
-        [
-          pedido.instrument_id,
-          pedido.destino.station_code,
-          pedido.destino.measurement,
-          pedido.instante,
-          pedido.motivo,
-          usuario,
-        ],
-      ];
-    case "retiro":
-      // La firma con destino (V23). La de V22, sin destino, la borra data
-      // BAIRE-133 cuando ningún portal desplegado la use.
-      return [
-        "SELECT inventario.retirar($1, $2, $3, $4, $5) AS movimiento_id",
-        [
-          pedido.instrument_id,
-          pedido.sitio,
-          pedido.instante,
-          pedido.motivo,
-          usuario,
-        ],
-      ];
-    case "ubicacion":
-      return [
-        "SELECT inventario.ubicar($1, $2, $3, $4, $5) AS movimiento_id",
-        [
-          pedido.instrument_id,
-          pedido.sitio,
-          pedido.instante,
-          pedido.motivo,
-          usuario,
-        ],
-      ];
     case "cambio_estado":
+      // data V32: estado, sitio, contaminante (midiendo y a prueba), y en un
+      // recambio a qué estado y sitio pasa el que medía.
       return [
-        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5) AS movimiento_id",
+        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9) AS movimiento_id",
         [
           pedido.instrument_id,
           pedido.estado,
+          pedido.sitio,
+          pedido.measurement ?? null,
           pedido.instante,
           pedido.motivo,
           usuario,
+          pedido.saliente?.estado ?? null,
+          pedido.saliente?.sitio ?? null,
         ],
       ];
     case "baja":

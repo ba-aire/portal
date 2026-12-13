@@ -2,8 +2,12 @@ import { nombreEquipo } from "@/lib/revision/presentacion";
 import {
   type CatalogoInventario,
   ESTADO_BAJA,
+  ESTADOS_CON_CONTAMINANTE,
+  ESTADOS_ELEGIBLES,
+  type EstadoElegible,
   type Instrumento,
   type Movimiento,
+  type Puesto,
   type Sitio,
   type TipoEnLog,
 } from "./models";
@@ -65,12 +69,16 @@ export function ahoraBuenosAires(ahora = new Date()): string {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
+// Lo que la base escribió en el log. Desde data V32 el usuario solo «cambia el
+// estado», y la base lo escribe como instalación, mudanza, retiro o traslado
+// según de dónde venga el equipo: la historia muestra eso, que dice qué pasó
+// en la cabina. «Cambio de estado» son los declarados antes de V32.
 export const ETIQUETA_TIPO: Record<TipoEnLog, string> = {
   alta: "Alta",
   instalacion: "Instalación",
   mudanza: "Mudanza",
   retiro: "Retiro",
-  // `ubicacion` en la base: de un sitio a otro sin medir.
+  // `ubicacion` en la base: de un sitio a otro sin puesto.
   ubicacion: "Traslado",
   cambio_estado: "Cambio de estado",
   baja: "Baja",
@@ -83,15 +91,28 @@ export const ETIQUETA_PROCEDENCIA: Record<Movimiento["procedencia"], string> = {
   importacion: "Importado",
 };
 
-/** "Catalinas · NOx", con el nombre de la estación si está en el catálogo. */
-export function nombreLugar(
-  lugar: { station_code: string; measurement: string },
+/** El nombre de una estación: "Catalinas", o el código si no está en el catálogo. */
+function nombreEstacion(
+  codigo: string,
   estaciones: { station_code: string; station_name: string }[] = [],
 ) {
-  const estacion =
-    estaciones.find((e) => e.station_code === lugar.station_code)
-      ?.station_name ?? lugar.station_code;
-  return `${estacion} · ${nombreEquipo(lugar.measurement)}`;
+  return (
+    estaciones.find((e) => e.station_code === codigo)?.station_name ?? codigo
+  );
+}
+
+/**
+ * Un puesto en palabras: "Catalinas · NOx" si publica, "Catalinas · O3, a
+ * prueba", "Catalinas, en uso" (un calibrador, sin contaminante).
+ */
+export function nombrePuesto(
+  p: Puesto,
+  estaciones: { station_code: string; station_name: string }[] = [],
+) {
+  const estacion = nombreEstacion(p.station_code, estaciones);
+  if (p.rol === "uso" || !p.measurement) return `${estacion}, en uso`;
+  const lugar = `${estacion} · ${nombreEquipo(p.measurement)}`;
+  return p.rol === "prueba" ? `${lugar}, a prueba` : lugar;
 }
 
 /** "THERMO 42i · CM23067047" */
@@ -128,6 +149,31 @@ export function nombreEstado(estado: string, nombres: Nombres = {}) {
 }
 
 /**
+ * El estado como se lee en la tabla y la ficha (BAIRE-155): «Midiendo NOx»,
+ * «A prueba (O3)», y los demás por su nombre («Fuera de servicio», «En
+ * mantenimiento», «En uso», «De baja»). Null si no tiene estado.
+ */
+export function textoEstado(
+  e: { estado: string | null; measurement: string | null },
+  nombres: Nombres = {},
+) {
+  if (!e.estado) return null;
+  const nombre = nombreEstado(e.estado, nombres);
+  if (!e.measurement || !ESTADOS_CON_CONTAMINANTE.includes(e.estado)) {
+    return nombre;
+  }
+  const contaminante = nombreEquipo(e.measurement);
+  return e.estado === "midiendo"
+    ? `${nombre} ${contaminante}`
+    : `${nombre} (${contaminante})`;
+}
+
+/** "por el recambio #12": el movimiento del que entró a su puesto. */
+function recambio(m: Movimiento) {
+  return m.provocado_por ? `por el recambio #${m.provocado_por}` : null;
+}
+
+/**
  * Qué hizo un movimiento, en una línea: "Catalinas · NOx → Córdoba · NOx".
  * Una anulación dice a cuál anuló; un alta, su configuración.
  */
@@ -145,28 +191,34 @@ export function detalleMovimiento(m: Movimiento, nombres: Nombres = {}) {
       return partes.filter(Boolean).join(", ");
     }
     case "instalacion":
-      return m.destino ? `en ${nombreLugar(m.destino, estaciones)}` : "";
+      return m.destino ? `en ${nombrePuesto(m.destino, estaciones)}` : "";
     case "retiro": {
-      const de = m.origen ? `de ${nombreLugar(m.origen, estaciones)}` : "";
+      const de = m.origen ? `de ${nombrePuesto(m.origen, estaciones)}` : "";
       // Sin destino: un retiro de antes de V23, que no dijo a dónde fue.
       const a =
         m.destino_sitio === null
           ? "sin destino registrado"
           : m.destino_sitio === m.origen_sitio
-            ? "queda en la cabina, sin medir"
+            ? "queda en la cabina, sin puesto"
             : `a ${sitio(m.destino_sitio)}`;
-      return [de, a].filter(Boolean).join(", ");
+      return [de, a, recambio(m)].filter(Boolean).join(", ");
     }
     case "mudanza":
       return m.origen && m.destino
-        ? `${nombreLugar(m.origen, estaciones)} → ${nombreLugar(m.destino, estaciones)}`
+        ? [
+            `${nombrePuesto(m.origen, estaciones)} → ${nombrePuesto(m.destino, estaciones)}`,
+            recambio(m),
+          ]
+            .filter(Boolean)
+            .join(", ")
         : "";
     case "ubicacion":
       return m.origen_sitio
         ? `${sitio(m.origen_sitio)} → ${sitio(m.destino_sitio)}`
         : `a ${sitio(m.destino_sitio)}`;
     case "cambio_estado":
-      return m.estado ? `a ${nombreEstado(m.estado, nombres)}` : "";
+      // Declarado antes de data V32: se muestra como se registró.
+      return m.estado ? `declarado ${nombreEstado(m.estado, nombres)}` : "";
     case "baja":
       return m.origen_sitio ? `estaba en ${sitio(m.origen_sitio)}` : "";
     case "anulacion":
@@ -175,27 +227,10 @@ export function detalleMovimiento(m: Movimiento, nombres: Nombres = {}) {
 }
 
 /**
- * Dónde está un equipo, en una línea: "La Boca · NOx" si mide, "Laboratorio",
- * "La Boca (sin medir)" si está en una cabina sin puesto, o null si no está
- * ubicado.
- */
-export function dondeEsta(i: Instrumento, nombres: Nombres = {}) {
-  if (i.station_code && i.measurement) {
-    return nombreLugar(
-      { station_code: i.station_code, measurement: i.measurement },
-      nombres.estaciones,
-    );
-  }
-  if (!i.sitio_code) return null;
-  const nombre = i.sitio_nombre ?? nombreSitio(i.sitio_code, nombres);
-  return i.sitio_tipo === "cabina" ? `${nombre} (sin medir)` : nombre;
-}
-
-/**
  * El sitio de un equipo, sin el puesto: "La Boca", "Service externo", o null
- * si no está ubicado. Es la columna Ubicación; si mide ahí lo dice el estado
- * (operativo, BAIRE-153). Un movimiento de V22 no tiene sitio: el de un equipo
- * instalado es la cabina de su estación.
+ * si no está ubicado. Es la columna Ubicación; qué hace ahí lo dice el estado
+ * («Midiendo NOx», BAIRE-155). Un movimiento de V22 no tiene sitio: el de un
+ * equipo instalado es la cabina de su estación.
  */
 export function sitioDelEquipo(
   i: Pick<Instrumento, "sitio_code" | "sitio_nombre" | "station_code">,
@@ -252,33 +287,37 @@ export function textoRango(
 
 /** Dónde quedó y en qué estado un equipo después de un movimiento. */
 export type TrasMovimiento = {
-  /** "La Boca · NOx", "CIFA (sin medir)", o null si quedó sin ubicar. */
-  lugar: string | null;
-  /** El código del estado, o null si todavía no tenía. */
+  /** El sitio: "La Boca", "Laboratorio", o null si quedó sin ubicar. */
+  sitio: string | null;
+  /** El estado como se lee («Midiendo NOx»), o null si no tenía. */
   estado: string | null;
-  /** Si este movimiento cambió el lugar o el estado (los demás se arrastran). */
-  cambiaLugar: boolean;
+  /** El código del estado (de_baja, midiendo...), o null. */
+  estadoCodigo: string | null;
+  /** Si este movimiento cambió el sitio o el estado (los demás se arrastran). */
+  cambiaSitio: boolean;
   cambiaEstado: boolean;
 };
 
 /**
- * El recorrido de un equipo: aplica su log en orden y dice, para cada
- * movimiento vigente, dónde quedó y en qué estado. Las anulaciones y los
- * movimientos anulados no cuentan y no tienen entrada. Es la misma regla con
- * la que data arma v_estadia, v_ubicacion y v_estado desde el log
- * (`inventario.diferencias()` verifica que coincidan), así que la ficha no
- * necesita leer esas vistas aparte.
+ * El recorrido de un equipo: para cada movimiento vigente, en qué sitio quedó y
+ * en qué estado. El estado es el que deduce la base (`estado_resultante` de
+ * v_movimiento, data V32), con el contaminante del puesto en que quedó; el
+ * sitio sale de aplicar el log en orden, con la misma regla con la que data
+ * arma v_ubicacion. Las anulaciones y los movimientos anulados no cuentan y no
+ * tienen entrada. Un cambio de estado de antes de V32 no mueve al equipo: su
+ * fila muestra el estado deducido, y el declarado queda en el detalle.
  */
 export function recorridoDelEquipo(
   movimientos: Movimiento[],
   nombres: Nombres = {},
 ): Map<number, TrasMovimiento> {
-  const enSitio = (codigo: string | null) => {
-    if (!codigo) return null;
-    const sitio = nombres.sitios?.find((s) => s.sitio_code === codigo);
-    const nombre = sitio?.nombre ?? codigo;
-    return sitio?.tipo === "cabina" ? `${nombre} (sin medir)` : nombre;
-  };
+  const deSitio = (codigo: string | null) =>
+    codigo ? nombreSitio(codigo, nombres) : null;
+  // Un movimiento de V22 no tiene sitio: el de un puesto es la cabina de su
+  // estación.
+  const dePuesto = (p: Puesto) =>
+    nombres.sitios?.find((s) => s.station_code === p.station_code)?.nombre ??
+    nombreEstacion(p.station_code, nombres.estaciones);
   const vigentes = movimientos
     .filter((m) => m.tipo !== "anulacion" && !m.anulado && m.instante)
     .sort(
@@ -287,31 +326,39 @@ export function recorridoDelEquipo(
         a.movimiento_id - b.movimiento_id,
     );
   const recorrido = new Map<number, TrasMovimiento>();
-  let lugar: string | null = null;
+  let sitio: string | null = null;
+  let measurement: string | null = null;
   let estado: string | null = null;
   for (const m of vigentes) {
-    const antes = { lugar, estado };
+    const antes = { sitio, estado };
     switch (m.tipo) {
       case "instalacion":
       case "mudanza":
-        lugar = m.destino ? nombreLugar(m.destino, nombres.estaciones) : null;
+        sitio = m.destino_sitio
+          ? deSitio(m.destino_sitio)
+          : m.destino
+            ? dePuesto(m.destino)
+            : null;
+        measurement = m.destino?.measurement ?? null;
         break;
       case "retiro":
       case "ubicacion":
-        lugar = enSitio(m.destino_sitio);
-        break;
-      case "cambio_estado":
-        estado = m.estado;
+        sitio = deSitio(m.destino_sitio);
+        measurement = null;
         break;
       case "baja":
-        lugar = null;
-        estado = m.estado ?? ESTADO_BAJA;
+        sitio = null;
+        measurement = null;
         break;
     }
+    const codigo =
+      m.estado_resultante ?? (m.tipo === "baja" ? ESTADO_BAJA : null);
+    estado = textoEstado({ estado: codigo, measurement }, nombres);
     recorrido.set(m.movimiento_id, {
-      lugar,
+      sitio,
       estado,
-      cambiaLugar: lugar !== antes.lugar,
+      estadoCodigo: codigo,
+      cambiaSitio: sitio !== antes.sitio,
       cambiaEstado: estado !== antes.estado,
     });
   }
@@ -376,13 +423,68 @@ export function filtrarInstrumentos<T extends Instrumento>(
 }
 
 /**
- * Qué movimientos de lugar admite un equipo hoy. El estado y la baja van
- * aparte (en la ficha). Uno dado de baja no admite ninguno.
+ * A qué estados puede pasar un equipo hoy con «Cambiar estado» (BAIRE-155):
+ * midiendo y a prueba si su clase mide, en uso si no (calibradores,
+ * generadores de aire cero); fuera de servicio y en mantenimiento, todos. El
+ * mismo estado también se ofrece: cambia el lugar (midiendo en otra cabina, del
+ * laboratorio al service). Uno dado de baja no admite ninguno.
  */
-export function movimientosPosibles(
-  i: Instrumento,
-): ("instalacion" | "mudanza" | "retiro" | "ubicacion")[] {
+export function estadosPosibles(
+  i: Pick<Instrumento, "estado" | "mide">,
+): EstadoElegible[] {
   if (i.estado === ESTADO_BAJA) return [];
-  if (i.station_code !== null) return ["mudanza", "retiro"];
-  return i.mide ? ["instalacion", "ubicacion"] : ["ubicacion"];
+  return ESTADOS_ELEGIBLES.filter((e) =>
+    e === "midiendo" || e === "en_prueba"
+      ? i.mide
+      : e === "en_uso"
+        ? !i.mide
+        : true,
+  );
+}
+
+/** Si el estado pide contaminante (midiendo, a prueba). */
+export function pideContaminante(estado: string) {
+  return ESTADOS_CON_CONTAMINANTE.includes(estado);
+}
+
+/**
+ * Dónde puede quedar un equipo en un estado: en mantenimiento, el laboratorio
+ * o el service externo; los demás, una cabina. Solo los sitios activos. Si el
+ * estado no lleva contaminante y es el que ya tiene, sin su sitio actual: no
+ * sería un cambio.
+ */
+export function sitiosParaEstado(
+  estado: string,
+  sitios: Sitio[],
+  actual?: Pick<Instrumento, "estado" | "sitio_code">,
+): Sitio[] {
+  const salvo =
+    actual && actual.estado === estado && !pideContaminante(estado)
+      ? actual.sitio_code
+      : null;
+  return sitiosActivos(sitios, salvo).filter((s) =>
+    estado === "en_mantenimiento" ? s.tipo !== "cabina" : s.tipo === "cabina",
+  );
+}
+
+/**
+ * Quién mide hoy en el puesto que publica de esa cabina y ese contaminante, sin
+ * contar a `salvo`: el que sale en un recambio. Null si está libre.
+ */
+export function ocupanteDelPuesto<T extends Instrumento>(
+  instrumentos: T[],
+  station_code: string | null,
+  measurement: string | null,
+  salvo: number,
+): T | null {
+  if (!station_code || !measurement) return null;
+  return (
+    instrumentos.find(
+      (i) =>
+        i.instrument_id !== salvo &&
+        i.rol === "publica" &&
+        i.station_code === station_code &&
+        i.measurement === measurement,
+    ) ?? null
+  );
 }

@@ -55,10 +55,12 @@ const ALTA = {
   instante: INSTANTE,
   motivo: MOTIVO,
 };
-const INSTALAR = {
-  tipo: "instalacion",
+const MIDIENDO = {
+  tipo: "cambio_estado",
   instrument_id: 3,
-  destino: { station_code: "cifa", measurement: "o3" },
+  estado: "midiendo",
+  sitio: "cifa",
+  measurement: "o3",
   instante: INSTANTE,
   motivo: MOTIVO,
 };
@@ -78,7 +80,7 @@ const cuerpo = async (r: Response) => (await r.json()) as { error?: string };
 // Las tres escrituras, para correr los mismos chequeos de permiso sobre todas.
 const ESCRITURAS = [
   ["el alta", () => alta(post("/instrumentos", ALTA))],
-  ["un movimiento", () => movimiento(post("/movimientos", INSTALAR))],
+  ["un movimiento", () => movimiento(post("/movimientos", MIDIENDO))],
   [
     "una anulación",
     () => anular(post("/movimientos/7/anular", { motivo: MOTIVO }), ctx("7")),
@@ -205,20 +207,24 @@ describe("POST /api/inventario/instrumentos", () => {
 describe("POST /api/inventario/movimientos", () => {
   it("201 con el id del movimiento", async () => {
     vi.mocked(registrarMovimiento).mockResolvedValue(42);
-    const res = await movimiento(post("/movimientos", INSTALAR));
+    const res = await movimiento(post("/movimientos", MIDIENDO));
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ movimiento_id: 42 });
     expect(registrarMovimiento).toHaveBeenCalledWith(
-      expect.objectContaining({ tipo: "instalacion", instrument_id: 3 }),
+      expect.objectContaining({
+        tipo: "cambio_estado",
+        estado: "midiendo",
+        instrument_id: 3,
+      }),
       "ana@example.com",
     );
   });
 
   it("400 con un cuerpo inválido o que no es JSON", async () => {
-    const { destino: _, ...sinDestino } = INSTALAR;
-    expect((await movimiento(post("/movimientos", sinDestino))).status).toBe(
-      400,
-    );
+    const { measurement: _, ...sinContaminante } = MIDIENDO;
+    expect(
+      (await movimiento(post("/movimientos", sinContaminante))).status,
+    ).toBe(400);
     expect((await movimiento(post("/movimientos", "{"))).status).toBe(400);
     expect(registrarMovimiento).not.toHaveBeenCalled();
   });
@@ -227,19 +233,19 @@ describe("POST /api/inventario/movimientos", () => {
     vi.mocked(registrarMovimiento).mockRejectedValue(
       pgError(
         "22023",
-        "el aparato 3 ya esta instalado en cifa: para cambiarlo de cabina, inventario.mudar",
+        "un equipo se da de baja con inventario.baja, no con un cambio de estado",
       ),
     );
-    const res = await movimiento(post("/movimientos", INSTALAR));
+    const res = await movimiento(post("/movimientos", MIDIENDO));
     expect(res.status).toBe(400);
     expect((await cuerpo(res)).error).toBe(
-      "El aparato 3 ya esta instalado en cifa: para cambiarlo de cabina, «Mudar»",
+      "Un equipo se da de baja con «Dar de baja», no con un cambio de estado",
     );
   });
 
   it("500 genérico con cualquier otro error", async () => {
     vi.mocked(registrarMovimiento).mockRejectedValue(new Error("se cayó"));
-    expect((await movimiento(post("/movimientos", INSTALAR))).status).toBe(500);
+    expect((await movimiento(post("/movimientos", MIDIENDO))).status).toBe(500);
   });
 });
 
