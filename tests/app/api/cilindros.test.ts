@@ -425,9 +425,10 @@ describe("proveedores", () => {
       ctx("4"),
     );
     expect(ed.status).toBe(200);
+    // Sin provee_mantenimiento (un pedido de antes de V32), va en false.
     expect(editarProveedor).toHaveBeenCalledWith(
       4,
-      PROVEEDOR,
+      { ...PROVEEDOR, provee_mantenimiento: false },
       "ana@example.com",
     );
   });

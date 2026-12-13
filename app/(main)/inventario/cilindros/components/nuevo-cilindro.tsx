@@ -147,7 +147,7 @@ export default function NuevoCilindro({
         ),
       );
       toast.success(
-        "Cilindro dado de alta. Para usarlo, falta conectarlo en su cabina.",
+        "Cilindro dado de alta. Para usarlo, falta conectarlo en su estación.",
       );
       setAbierto(false);
       router.push(`/inventario/cilindros/${r.cilindro_id}`);

@@ -137,7 +137,7 @@ export default function Repuestos({
           onCambio={setSitio}
           opciones={sitios.map((s) => ({
             valor: s.sitio_code,
-            texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
+            texto: s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre,
           }))}
         />
         <Selector

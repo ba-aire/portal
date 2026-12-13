@@ -104,7 +104,7 @@ export default function NuevoInstrumento({
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok) throw new Error(cuerpo?.error ?? "Error al dar de alta");
       toast.success(
-        "Equipo dado de alta. Para que mida, falta instalarlo en una cabina.",
+        "Equipo dado de alta. Para que mida, falta instalarlo en una estación.",
       );
       setAbierto(false);
       if (onRegistrado) onRegistrado(cuerpo.instrument_id);

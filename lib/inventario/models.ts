@@ -79,7 +79,8 @@ export type AltaPedido = z.infer<typeof AltaSchema>;
 //   en_prueba          ocupa un puesto a prueba: mide, pero silver no lo lee
 //   en_uso             un calibrador o un generador de aire cero en una cabina
 //   fuera_de_servicio  en una cabina sin puesto (por falla, o porque no se usa)
-//   en_mantenimiento   en el laboratorio o en el service externo
+//   en_mantenimiento   en el laboratorio o en el service externo, con el
+//                      proveedor que lo atiende (obligatorio en el service)
 //   de_baja            salió del inventario (la acción «Dar de baja»)
 // `operativo` solo aparece en los cambios de estado registrados antes de V32.
 
@@ -123,6 +124,9 @@ export const TIPOS_MOVIMIENTO = ["cambio_estado", "baja"] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 
 const base = { instrument_id: InstrumentId, instante, motivo };
+const ProveedorId = z.number().int().positive();
+const SOLO_MANTENIMIENTO =
+  "Un proveedor de mantenimiento va solo con un equipo que pasa a mantenimiento";
 
 const CambioEstado = z
   .object({
@@ -137,10 +141,19 @@ const CambioEstado = z
     }),
     sitio: codigo,
     measurement: codigo.nullish(),
+    // El proveedor de mantenimiento que lo atiende (data V32): obligatorio en
+    // el service externo, optativo en el laboratorio. Que sea de
+    // mantenimiento y que el sitio lo pida lo verifica la base.
+    proveedor_id: ProveedorId.nullish(),
     // Si en el puesto que publica ya mide otro: a qué estado pasa ese (y, si
-    // va a mantenimiento, a qué sitio). Se registra todo junto.
+    // va a mantenimiento, a qué sitio y con qué proveedor). Se registra todo
+    // junto.
     saliente: z
-      .object({ estado: z.enum(ESTADOS_SALIENTE), sitio: codigo.nullish() })
+      .object({
+        estado: z.enum(ESTADOS_SALIENTE),
+        sitio: codigo.nullish(),
+        proveedor_id: ProveedorId.nullish(),
+      })
       .nullish(),
     ...base,
   })
@@ -157,14 +170,20 @@ const CambioEstado = z
     if (p.saliente && p.estado !== "midiendo") {
       falta(["saliente"], "Solo un equipo que pasa a medir saca al que estaba");
     }
+    if (p.proveedor_id && p.estado !== "en_mantenimiento") {
+      falta(["proveedor_id"], SOLO_MANTENIMIENTO);
+    }
     const aMantenimiento = p.saliente?.estado === "en_mantenimiento";
     if (p.saliente && aMantenimiento !== Boolean(p.saliente.sitio)) {
       falta(
         ["saliente", "sitio"],
         aMantenimiento
           ? "Falta a dónde va el que sale"
-          : "El que sale queda en la misma cabina",
+          : "El que sale queda en la misma estación",
       );
+    }
+    if (p.saliente?.proveedor_id && !aMantenimiento) {
+      falta(["saliente", "proveedor_id"], SOLO_MANTENIMIENTO);
     }
   });
 
@@ -222,6 +241,12 @@ export type Instrumento = {
   /** El estado deducido (dim.estados_equipo), o null si no está ubicado. */
   estado: string | null;
   estado_desde: string | null;
+  /**
+   * El proveedor de mantenimiento que lo tiene (data V32): solo mientras está
+   * en mantenimiento, y si se registró (en el laboratorio es optativo).
+   */
+  proveedor_id: number | null;
+  proveedor: string | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   /**
@@ -257,7 +282,7 @@ export type TipoEnLog =
   | "baja"
   | "anulacion";
 
-/** Un puesto de un movimiento: la cabina, el contaminante (null en uso) y el rol. */
+/** Un puesto de un movimiento: la estación, el contaminante (null en uso) y el rol. */
 export type Puesto = {
   station_code: string;
   measurement: string | null;
@@ -272,7 +297,7 @@ export type Movimiento = {
   marca: string | null;
   modelo: string | null;
   serie: string | null;
-  /** Cuándo pasó en la cabina. Null en una anulación: no pasó, se registró. */
+  /** Cuándo pasó en la estación. Null en una anulación: no pasó, se registró. */
   instante: string | null;
   /** El puesto de donde sale y al que va. */
   origen: Puesto | null;
@@ -290,6 +315,9 @@ export type Movimiento = {
    * deduce la base). Null en una anulación y en lo anulado.
    */
   estado_resultante: string | null;
+  /** El proveedor de mantenimiento con el que quedó (data V32). */
+  proveedor_id: number | null;
+  proveedor: string | null;
   /**
    * En un recambio, el movimiento del que entró: este no se anula solo, se
    * anula con aquel.

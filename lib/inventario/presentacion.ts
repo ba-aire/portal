@@ -129,7 +129,7 @@ export type Nombres = Partial<
   Pick<CatalogoInventario, "estaciones" | "sitios" | "estados">
 >;
 
-/** "Laboratorio", o el código si no está en el catálogo. */
+/** "Laboratorio CIFA", o el código si no está en el catálogo. */
 export function nombreSitio(codigo: string, nombres: Nombres = {}) {
   return nombres.sitios?.find((s) => s.sitio_code === codigo)?.nombre ?? codigo;
 }
@@ -168,6 +168,11 @@ export function textoEstado(
     : `${nombre} (${contaminante})`;
 }
 
+/** "con Service Sur": el proveedor de mantenimiento con el que quedó (data V32). */
+function conProveedor(m: Pick<Movimiento, "proveedor">) {
+  return m.proveedor ? `con ${m.proveedor}` : null;
+}
+
 /** "por el recambio #12": el movimiento del que entró a su puesto. */
 function recambio(m: Movimiento) {
   return m.provocado_por ? `por el recambio #${m.provocado_por}` : null;
@@ -199,9 +204,9 @@ export function detalleMovimiento(m: Movimiento, nombres: Nombres = {}) {
         m.destino_sitio === null
           ? "sin destino registrado"
           : m.destino_sitio === m.origen_sitio
-            ? "queda en la cabina, sin puesto"
+            ? "queda en la estación, sin puesto"
             : `a ${sitio(m.destino_sitio)}`;
-      return [de, a, recambio(m)].filter(Boolean).join(", ");
+      return [de, a, conProveedor(m), recambio(m)].filter(Boolean).join(", ");
     }
     case "mudanza":
       return m.origen && m.destino
@@ -212,10 +217,16 @@ export function detalleMovimiento(m: Movimiento, nombres: Nombres = {}) {
             .filter(Boolean)
             .join(", ")
         : "";
-    case "ubicacion":
-      return m.origen_sitio
+    case "ubicacion": {
+      // El mismo sitio: solo cambió el proveedor de mantenimiento (data V32).
+      if (m.origen_sitio && m.origen_sitio === m.destino_sitio) {
+        return `en ${sitio(m.destino_sitio)}, ahora ${conProveedor(m) ?? "sin proveedor"}`;
+      }
+      const camino = m.origen_sitio
         ? `${sitio(m.origen_sitio)} → ${sitio(m.destino_sitio)}`
         : `a ${sitio(m.destino_sitio)}`;
+      return [camino, conProveedor(m)].filter(Boolean).join(", ");
+    }
     case "cambio_estado":
       // Declarado antes de data V32: se muestra como se registró.
       return m.estado ? `declarado ${nombreEstado(m.estado, nombres)}` : "";
@@ -242,6 +253,17 @@ export function sitioDelEquipo(
     nombres.estaciones?.find((e) => e.station_code === i.station_code)
       ?.station_name ?? i.station_code
   );
+}
+
+/**
+ * El proveedor de mantenimiento que tiene hoy al equipo (data V32), o null: va
+ * debajo de su sitio en la tabla y en la ficha. La base lo da solo mientras
+ * está en mantenimiento.
+ */
+export function proveedorDelEquipo(
+  i: Pick<Instrumento, "estado" | "proveedor">,
+) {
+  return i.estado === "en_mantenimiento" ? i.proveedor : null;
 }
 
 /**
@@ -375,7 +397,10 @@ export const SIN_ESTADO = "__sin_estado__";
 export type FiltroEquipos = {
   /** Busca en marca, modelo y número de serie, sin distinguir mayúsculas. */
   texto?: string;
-  /** Un `sitio_code` (lo que está en ese sitio, mida o no) o `SIN_UBICAR`. */
+  /**
+   * Un `sitio_code` (lo que está en ese sitio, mida o no), un sitio con su
+   * proveedor de mantenimiento (`valorUbicacion`) o `SIN_UBICAR`.
+   */
   ubicacion?: string | null;
   /**
    * Un estado o `SIN_ESTADO`. Sin filtro ("Todos") se ven todos, también los
@@ -401,6 +426,50 @@ function pasaEstado(i: Instrumento, estado?: string | null) {
   return true;
 }
 
+// Los códigos de sitio son [a-z0-9_]: la barra no aparece en ninguno.
+const SEPARADOR_PROVEEDOR = "|";
+const proveedorIdDe = (i: Instrumento) =>
+  i.estado === "en_mantenimiento" ? i.proveedor_id : null;
+
+/** El valor del filtro de ubicación: un sitio, o un sitio con su proveedor. */
+export function valorUbicacion(sitio: string, proveedor_id?: number | null) {
+  return proveedor_id ? `${sitio}${SEPARADOR_PROVEEDOR}${proveedor_id}` : sitio;
+}
+
+/**
+ * Las opciones del filtro de ubicación: los sitios activos («Estación La
+ * Boca», «Laboratorio CIFA»...) y, debajo de cada sitio de mantenimiento, los
+ * proveedores que tienen hoy algún equipo ahí («Service externo · Service
+ * Sur»), para seguir qué tiene cada uno. Al final, «Sin ubicar».
+ */
+export function opcionesUbicacion(
+  sitios: Sitio[],
+  instrumentos: Instrumento[],
+): { valor: string; texto: string }[] {
+  const opciones: { valor: string; texto: string }[] = [];
+  for (const s of sitiosActivos(sitios)) {
+    const nombre = s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre;
+    opciones.push({ valor: s.sitio_code, texto: nombre });
+    const proveedores = new Map<number, string>();
+    for (const i of instrumentos) {
+      const id = proveedorIdDe(i);
+      if (id && i.sitio_code === s.sitio_code && i.proveedor) {
+        proveedores.set(id, i.proveedor);
+      }
+    }
+    for (const [id, proveedor] of [...proveedores].sort((a, b) =>
+      a[1].localeCompare(b[1], "es"),
+    )) {
+      opciones.push({
+        valor: valorUbicacion(s.sitio_code, id),
+        texto: `${nombre} · ${proveedor}`,
+      });
+    }
+  }
+  opciones.push({ valor: SIN_UBICAR, texto: "Sin ubicar" });
+  return opciones;
+}
+
 export function filtrarInstrumentos<T extends Instrumento>(
   instrumentos: T[],
   f: FiltroEquipos,
@@ -413,7 +482,11 @@ export function filtrarInstrumentos<T extends Instrumento>(
       // Uno dado de baja tampoco tiene sitio, pero no está "sin ubicar": salió
       // del inventario.
       if (i.sitio_code !== null || i.estado === ESTADO_BAJA) return false;
-    } else if (f.ubicacion && i.sitio_code !== f.ubicacion) return false;
+    } else if (f.ubicacion) {
+      const [sitio, proveedor] = f.ubicacion.split(SEPARADOR_PROVEEDOR);
+      if (i.sitio_code !== sitio) return false;
+      if (proveedor && String(proveedorIdDe(i)) !== proveedor) return false;
+    }
     if (!pasaEstado(i, f.estado)) return false;
     if (f.clase && i.clase !== f.clase) return false;
     if (f.marca && i.marca !== f.marca) return false;
@@ -451,9 +524,10 @@ export function pideContaminante(estado: string) {
 
 /**
  * Dónde puede quedar un equipo en un estado: en mantenimiento, el laboratorio
- * o el service externo; los demás, una cabina. Solo los sitios activos. Si el
+ * o el service externo; los demás, una estación. Solo los sitios activos. Si el
  * estado no lleva contaminante y es el que ya tiene, sin su sitio actual: no
- * sería un cambio.
+ * sería un cambio. En mantenimiento sí se ofrece: puede cambiar el proveedor
+ * sin moverse (data V32).
  */
 export function sitiosParaEstado(
   estado: string,
@@ -461,7 +535,10 @@ export function sitiosParaEstado(
   actual?: Pick<Instrumento, "estado" | "sitio_code">,
 ): Sitio[] {
   const salvo =
-    actual && actual.estado === estado && !pideContaminante(estado)
+    actual &&
+    actual.estado === estado &&
+    !pideContaminante(estado) &&
+    estado !== "en_mantenimiento"
       ? actual.sitio_code
       : null;
   return sitiosActivos(sitios, salvo).filter((s) =>

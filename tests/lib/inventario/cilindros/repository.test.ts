@@ -186,19 +186,23 @@ describe("escritura", () => {
       nombre: "Gases S.A.",
       provee_cilindros: true,
       provee_repuestos: false,
+      provee_mantenimiento: true,
     };
     expect(await altaProveedor(p, "ana")).toBe(4);
     await editarProveedor(4, p, "ana");
     const llamadas = sqls().filter((s) => !s.startsWith("SET LOCAL"));
-    expect(llamadas[0]).toContain("inventario.alta_proveedor($1, $2, $3, $4)");
+    expect(llamadas[0]).toContain(
+      "inventario.alta_proveedor($1, $2, $3, $4, $5)",
+    );
     expect(llamadas[1]).toContain(
-      "inventario.editar_proveedor($1, $2, $3, $4, $5)",
+      "inventario.editar_proveedor($1, $2, $3, $4, $5, $6)",
     );
     expect(consulta.mock.calls[3][1]).toEqual([
       4,
       "Gases S.A.",
       true,
       false,
+      true,
       "ana",
     ]);
   });

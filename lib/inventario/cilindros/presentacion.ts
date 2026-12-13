@@ -107,7 +107,7 @@ export function movimientosPosiblesCilindro(
 
 /** "Cabina La Boca", "Service externo": como se elige un destino. */
 export function nombreDestino(s: Pick<Sitio, "nombre" | "tipo">) {
-  return s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre;
+  return s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre;
 }
 
 /**

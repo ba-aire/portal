@@ -262,6 +262,8 @@ describe("escritura", () => {
         "a@x",
         null,
         null,
+        null,
+        null,
       ],
     ],
     [
@@ -270,7 +272,11 @@ describe("escritura", () => {
         estado: "midiendo",
         sitio: "cifa",
         measurement: "o3",
-        saliente: { estado: "en_mantenimiento", sitio: "service_externo" },
+        saliente: {
+          estado: "en_mantenimiento",
+          sitio: "service_externo",
+          proveedor_id: 5,
+        },
       },
       [
         3,
@@ -282,6 +288,29 @@ describe("escritura", () => {
         "a@x",
         "en_mantenimiento",
         "service_externo",
+        null,
+        5,
+      ],
+    ],
+    [
+      "al service, con su proveedor",
+      {
+        estado: "en_mantenimiento",
+        sitio: "service_externo",
+        proveedor_id: 4,
+      },
+      [
+        3,
+        "en_mantenimiento",
+        "service_externo",
+        null,
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        null,
+        null,
+        4,
+        null,
       ],
     ],
     [
@@ -295,6 +324,8 @@ describe("escritura", () => {
         INSTANTE,
         "motivo largo",
         "a@x",
+        null,
+        null,
         null,
         null,
       ],
@@ -314,7 +345,7 @@ describe("escritura", () => {
       );
       expect(id).toBe(42);
       expect(sqls()[1]).toBe(
-        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9) AS movimiento_id",
+        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) AS movimiento_id",
       );
       expect(consulta.mock.calls[1][1]).toEqual(params);
     },

@@ -63,7 +63,7 @@ describe("MovimientoSchema", () => {
   const valido = (p: Record<string, unknown>) =>
     MovimientoSchema.safeParse(p).success;
 
-  it("midiendo y a prueba piden cabina y contaminante", () => {
+  it("midiendo y a prueba piden estación y contaminante", () => {
     expect(valido({ ...CAMBIO, estado: "midiendo" })).toBe(false);
     expect(valido({ ...CAMBIO, estado: "midiendo", measurement: "o3" })).toBe(
       true,
@@ -86,6 +86,37 @@ describe("MovimientoSchema", () => {
       valido({ ...CAMBIO, estado: "en_mantenimiento", sitio: "laboratorio" }),
     ).toBe(true);
     // Que el sitio corresponda al estado lo valida la base.
+  });
+
+  it("el proveedor de mantenimiento va solo con mantenimiento (data V32)", () => {
+    const service = {
+      ...CAMBIO,
+      estado: "en_mantenimiento",
+      sitio: "service_externo",
+    };
+    expect(valido({ ...service, proveedor_id: 4 })).toBe(true);
+    // Que el service lo exija y que provea mantenimiento lo valida la base.
+    expect(valido(service)).toBe(true);
+    expect(
+      valido({ ...CAMBIO, estado: "fuera_de_servicio", proveedor_id: 4 }),
+    ).toBe(false);
+    const entra = { ...CAMBIO, estado: "midiendo", measurement: "nox" };
+    expect(
+      valido({
+        ...entra,
+        saliente: {
+          estado: "en_mantenimiento",
+          sitio: "service_externo",
+          proveedor_id: 4,
+        },
+      }),
+    ).toBe(true);
+    expect(
+      valido({
+        ...entra,
+        saliente: { estado: "en_prueba", proveedor_id: 4 },
+      }),
+    ).toBe(false);
   });
 
   it("un recambio dice a qué estado pasa el que sale, y a dónde si va a mantenimiento", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, Loader2, Replace } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +29,7 @@ import {
   type EstadoSaliente,
   type Instrumento,
   MOTIVO_MIN,
+  type Sitio,
 } from "@/lib/inventario/models";
 import {
   ahoraBuenosAires,
@@ -39,20 +40,35 @@ import {
   nombreEstado,
   ocupanteDelPuesto,
   pideContaminante,
+  proveedorDelEquipo,
   sitioDelEquipo,
   sitiosParaEstado,
   textoEstado,
 } from "@/lib/inventario/presentacion";
+import type { Proveedor } from "@/lib/inventario/proveedores/models";
 import { nombreEquipo } from "@/lib/revision/presentacion";
 import { CampoInstante, CampoMotivo, CampoSitio } from "./campos";
 import { enviarMovimiento } from "./enviar-movimiento";
+import { CampoProveedor } from "./proveedores";
+import { leer } from "./use-inventario";
+
+/**
+ * En mantenimiento, quién lo atiende (data V32): en el service externo hay que
+ * decirlo; en el laboratorio, solo si lo atiende un proveedor. En los demás
+ * sitios no va.
+ */
+function pideProveedor(sitio: Sitio | undefined) {
+  if (sitio?.tipo === "service_externo") return "obligatorio";
+  if (sitio?.tipo === "laboratorio") return "optativo";
+  return null;
+}
 
 /** La etiqueta del sitio según el estado: dónde mide, dónde queda, a dónde va. */
 const ETIQUETA_SITIO: Record<EstadoElegible, string> = {
-  midiendo: "Cabina",
-  en_prueba: "Cabina",
-  en_uso: "Cabina",
-  fuera_de_servicio: "En qué cabina queda",
+  midiendo: "Estación",
+  en_prueba: "Estación",
+  en_uso: "Estación",
+  fuera_de_servicio: "En qué estación queda",
   en_mantenimiento: "A dónde va",
 };
 
@@ -66,8 +82,9 @@ const ETIQUETA_SITIO: Record<EstadoElegible, string> = {
  * junto. «Dar de baja» va aparte.
  *
  * Se llama «Cambiar ubicación o estado»: mudar un equipo también es esto, con
- * el mismo estado en otro sitio. En la tabla es solo un ícono, al lado de la
- * ubicación (`compacto`); en la ficha, un botón con el texto.
+ * el mismo estado en otro sitio. En la tabla es un botón corto, «Cambiar», al
+ * final de la fila junto a «Ficha» (`compacto`); en la ficha, con el nombre
+ * entero.
  */
 export default function CambiarEstado({
   instrumento,
@@ -81,7 +98,7 @@ export default function CambiarEstado({
   instrumentos: Instrumento[];
   catalogo: CatalogoInventario;
   onRegistrado: () => void;
-  /** Solo el ícono, para la celda de la tabla. */
+  /** Con el texto corto, para la fila de la tabla. */
   compacto?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -90,9 +107,23 @@ export default function CambiarEstado({
   const [measurement, setMeasurement] = useState("");
   const [salienteEstado, setSalienteEstado] = useState<EstadoSaliente | "">("");
   const [salienteSitio, setSalienteSitio] = useState("");
+  const [proveedor, setProveedor] = useState<number | null>(null);
+  const [salienteProveedor, setSalienteProveedor] = useState<number | null>(
+    null,
+  );
+  // Los proveedores se leen al abrir: la tabla de equipos no los necesita.
+  const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [instante, setInstante] = useState("");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
+
+  const leerProveedores = useCallback(async () => {
+    try {
+      setProveedores(await leer<Proveedor[]>("/api/inventario/proveedores"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error inesperado");
+    }
+  }, []);
 
   const estados = estadosPosibles(instrumento);
   if (estados.length === 0) return null;
@@ -116,15 +147,31 @@ export default function CambiarEstado({
         )
       : null;
   const sitiosSaliente = sitiosParaEstado("en_mantenimiento", catalogo.sitios);
+  // El proveedor que lo tiene hoy: la base lo da solo en mantenimiento.
+  const proveedorIdHoy =
+    instrumento.estado === "en_mantenimiento" ? instrumento.proveedor_id : null;
+  const buscarSitio = (c: string) =>
+    catalogo.sitios.find((s) => s.sitio_code === c);
+  const proveedorPedido =
+    estado === "en_mantenimiento" ? pideProveedor(buscarSitio(sitio)) : null;
+  const salienteProveedorPedido =
+    ocupante && salienteEstado === "en_mantenimiento"
+      ? pideProveedor(buscarSitio(salienteSitio))
+      : null;
   const salienteCompleto =
     !ocupante ||
     (salienteEstado !== "" &&
-      (salienteEstado !== "en_mantenimiento" || salienteSitio !== ""));
-  // Pasar al mismo estado en el mismo lugar no es un cambio.
+      (salienteEstado !== "en_mantenimiento" || salienteSitio !== "") &&
+      (salienteProveedorPedido !== "obligatorio" ||
+        salienteProveedor !== null));
+  // Pasar al mismo estado en el mismo lugar (y, en mantenimiento, con el mismo
+  // proveedor) no es un cambio.
   const sinCambio =
     estado === instrumento.estado &&
     sitio === instrumento.sitio_code &&
-    (!conContaminante || measurement === instrumento.measurement);
+    (!conContaminante || measurement === instrumento.measurement) &&
+    (estado !== "en_mantenimiento" ||
+      (proveedorPedido ? proveedor : null) === proveedorIdHoy);
 
   const iso = buenosAiresAIso(instante);
   const completo =
@@ -132,6 +179,7 @@ export default function CambiarEstado({
     estado !== "" &&
     sitio !== "" &&
     (!conContaminante || measurement !== "") &&
+    (proveedorPedido !== "obligatorio" || proveedor !== null) &&
     salienteCompleto &&
     !sinCambio &&
     motivo.trim().length >= MOTIVO_MIN;
@@ -143,16 +191,21 @@ export default function CambiarEstado({
       setMeasurement(instrumento.measurement ?? "");
       setSalienteEstado("");
       setSalienteSitio("");
+      setProveedor(null);
+      setSalienteProveedor(null);
       setInstante(ahoraBuenosAires());
+      leerProveedores();
       setMotivo("");
     }
     setAbierto(v);
   };
 
-  // Al elegir el estado, la cabina en que está queda elegida si el estado la
-  // admite: lo común es cambiar el estado sin moverlo de cabina.
+  // Al elegir el estado, la estación en que está queda elegida si el estado la
+  // admite: lo común es cambiar el estado sin moverlo de estación. En
+  // mantenimiento, también su proveedor: lo común es que siga con el mismo.
   const elegirEstado = (e: EstadoElegible) => {
     setEstado(e);
+    setProveedor(e === "en_mantenimiento" ? proveedorIdHoy : null);
     const opciones = sitiosParaEstado(e, catalogo.sitios, instrumento);
     setSitio(
       opciones.some((s) => s.sitio_code === instrumento.sitio_code)
@@ -171,12 +224,16 @@ export default function CambiarEstado({
         estado,
         sitio,
         measurement: conContaminante ? measurement : null,
+        proveedor_id: proveedorPedido ? proveedor : null,
         saliente:
           ocupante && salienteEstado !== ""
             ? {
                 estado: salienteEstado,
                 sitio:
                   salienteEstado === "en_mantenimiento" ? salienteSitio : null,
+                proveedor_id: salienteProveedorPedido
+                  ? salienteProveedor
+                  : null,
               }
             : null,
         instante: iso as string,
@@ -198,7 +255,10 @@ export default function CambiarEstado({
   };
 
   const hoy = textoEstado(instrumento, catalogo);
-  const donde = sitioDelEquipo(instrumento, catalogo);
+  const sitioHoy = sitioDelEquipo(instrumento, catalogo);
+  const proveedorHoy = proveedorDelEquipo(instrumento);
+  const donde =
+    sitioHoy && proveedorHoy ? `${sitioHoy}, con ${proveedorHoy}` : sitioHoy;
 
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
@@ -206,12 +266,13 @@ export default function CambiarEstado({
         {compacto ? (
           <Button
             variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-primary"
+            size="sm"
+            className="h-7 gap-1.5 px-2"
             title="Cambiar ubicación o estado"
             aria-label={`Cambiar ubicación o estado de ${nombreAparato(instrumento)}`}
           >
             <ArrowLeftRight />
+            Cambiar
           </Button>
         ) : (
           <Button variant="ghost" size="sm">
@@ -269,6 +330,23 @@ export default function CambiarEstado({
               onCambio={setSitio}
             />
           )}
+          {proveedorPedido && (
+            <CampoProveedor
+              id="estado-proveedor"
+              etiqueta={
+                proveedorPedido === "obligatorio"
+                  ? "Proveedor que lo atiende"
+                  : "Proveedor que lo atiende (si hay)"
+              }
+              proveedores={proveedores}
+              rubro="mantenimiento"
+              valor={proveedor}
+              onCambio={setProveedor}
+              onNuevo={leerProveedores}
+              obligatorio={proveedorPedido === "obligatorio"}
+              sinDato="Ninguno"
+            />
+          )}
           {conContaminante && (
             <div className="grid gap-1.5">
               <Label htmlFor="estado-contaminante">Contaminante</Label>
@@ -313,7 +391,7 @@ export default function CambiarEstado({
                     {ESTADOS_SALIENTE.map((e) => (
                       <SelectItem key={e} value={e}>
                         {nombreEstado(e, catalogo)}
-                        {e !== "en_mantenimiento" && " (en la misma cabina)"}
+                        {e !== "en_mantenimiento" && " (en la misma estación)"}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -326,6 +404,23 @@ export default function CambiarEstado({
                   sitios={sitiosSaliente}
                   valor={salienteSitio}
                   onCambio={setSalienteSitio}
+                />
+              )}
+              {salienteProveedorPedido && (
+                <CampoProveedor
+                  id="estado-saliente-proveedor"
+                  etiqueta={
+                    salienteProveedorPedido === "obligatorio"
+                      ? "Proveedor que lo atiende"
+                      : "Proveedor que lo atiende (si hay)"
+                  }
+                  proveedores={proveedores}
+                  rubro="mantenimiento"
+                  valor={salienteProveedor}
+                  onCambio={setSalienteProveedor}
+                  onNuevo={leerProveedores}
+                  obligatorio={salienteProveedorPedido === "obligatorio"}
+                  sinDato="Ninguno"
                 />
               )}
             </fieldset>

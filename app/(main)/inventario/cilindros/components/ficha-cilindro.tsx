@@ -126,7 +126,7 @@ export default function FichaCilindro({
                 ) : (
                   <ConDesde desde={cilindro.ubicado_desde}>
                     {cilindro.sitio_tipo === "cabina"
-                      ? `Cabina ${cilindro.sitio_nombre}`
+                      ? `Estación ${cilindro.sitio_nombre}`
                       : cilindro.sitio_nombre}
                   </ConDesde>
                 )}

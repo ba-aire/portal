@@ -21,10 +21,10 @@ import {
 import {
   filtrarInstrumentos,
   type Nombres,
+  opcionesUbicacion,
+  proveedorDelEquipo,
   SIN_ESTADO,
-  SIN_UBICAR,
   sitioDelEquipo,
-  sitiosActivos,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
@@ -39,7 +39,10 @@ import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
 import { useInventario } from "./use-inventario";
 
-/** El sitio, o «Sin ubicar»; uno dado de baja no está en ningún lado. */
+/**
+ * El sitio, o «Sin ubicar»; uno dado de baja no está en ningún lado. En
+ * mantenimiento, debajo, el proveedor que lo tiene (data V32).
+ */
 function UbicacionCelda({
   instrumento: i,
   nombres,
@@ -48,12 +51,28 @@ function UbicacionCelda({
   nombres: Nombres;
 }) {
   const sitio = sitioDelEquipo(i, nombres);
+  const proveedor = proveedorDelEquipo(i);
+  if (sitio && proveedor) {
+    return (
+      <>
+        {sitio}
+        <span className="block text-xs text-muted-foreground">{proveedor}</span>
+      </>
+    );
+  }
   if (sitio) return sitio;
   if (i.estado === ESTADO_BAJA) {
     return <span className="text-muted-foreground">—</span>;
   }
   return <Badge variant="outline">Sin ubicar</Badge>;
 }
+
+/**
+ * Las columnas de datos se ajustan a su texto más largo (`w-px` con
+ * `whitespace-nowrap`); lo que sobra del ancho queda en la de los botones, que
+ * van contra el borde derecho.
+ */
+const COLUMNA = "w-px whitespace-nowrap pr-3";
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({
@@ -173,13 +192,10 @@ export default function Equipos({
             etiqueta="Ubicación"
             valor={ubicacion}
             onCambio={setUbicacion}
-            opciones={[
-              ...sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
-                valor: s.sitio_code,
-                texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
-              })),
-              { valor: SIN_UBICAR, texto: "Sin ubicar" },
-            ]}
+            opciones={opcionesUbicacion(
+              catalogo?.sitios ?? [],
+              instrumentos ?? [],
+            )}
           />
           <Selector
             id="equipos-estado"
@@ -213,22 +229,22 @@ export default function Equipos({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Marca</TableHead>
-                <TableHead>Modelo</TableHead>
-                <TableHead>Número de serie</TableHead>
-                <TableHead>Clase</TableHead>
-                <TableHead>Ubicación</TableHead>
-                <TableHead>Estado</TableHead>
+                <TableHead className={COLUMNA}>Marca</TableHead>
+                <TableHead className={COLUMNA}>Modelo</TableHead>
+                <TableHead className={COLUMNA}>Número de serie</TableHead>
+                <TableHead className={COLUMNA}>Clase</TableHead>
+                <TableHead className={COLUMNA}>Ubicación</TableHead>
+                <TableHead className={COLUMNA}>Estado</TableHead>
                 <TableHead>
-                  <span className="sr-only">Ficha</span>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visibles.map((i) => (
                 <TableRow key={i.instrument_id}>
-                  <TableCell className="whitespace-nowrap">{i.marca}</TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className={COLUMNA}>{i.marca}</TableCell>
+                  <TableCell className={COLUMNA}>
                     <Link
                       href={`/inventario/equipos/${i.instrument_id}`}
                       className="text-primary underline-offset-4 hover:underline"
@@ -236,22 +252,26 @@ export default function Equipos({
                       {i.modelo}
                     </Link>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">
+                  <TableCell className={`${COLUMNA} font-mono text-xs`}>
                     {i.serie}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className={COLUMNA}>
                     {nombreClase(i.clase)}
                   </TableCell>
                   {/* Sin fechas «desde»: la lista queda limpia y la ficha
-                      tiene desde cuándo está en cada sitio y en cada estado.
-                      El ícono cambia la ubicación y el estado (es la misma
-                      acción); a la derecha, así queda alineado entre filas. */}
-                  <TableCell className="whitespace-nowrap">
-                    <div className="flex items-center justify-between gap-2">
-                      <UbicacionCelda
-                        instrumento={i}
-                        nombres={catalogo ?? {}}
-                      />
+                      tiene desde cuándo está en cada sitio y en cada estado. */}
+                  <TableCell className={COLUMNA}>
+                    <UbicacionCelda instrumento={i} nombres={catalogo ?? {}} />
+                  </TableCell>
+                  <TableCell className={COLUMNA}>
+                    <BadgeEstado
+                      estado={i.estado}
+                      measurement={i.measurement}
+                      catalogo={catalogo}
+                    />
+                  </TableCell>
+                  <TableCell className="pr-3">
+                    <div className="flex items-center justify-end gap-1.5">
                       {puedeEditar && catalogo && instrumentos && (
                         <CambiarEstado
                           instrumento={i}
@@ -261,25 +281,21 @@ export default function Equipos({
                           compacto
                         />
                       )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <BadgeEstado
-                      estado={i.estado}
-                      measurement={i.measurement}
-                      catalogo={catalogo}
-                    />
-                  </TableCell>
-                  <TableCell className="w-0 pr-3 text-right">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={`/inventario/equipos/${i.instrument_id}`}
-                        aria-label={`Ficha de ${i.marca} ${i.modelo} ${i.serie}`}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 gap-1.5 px-2"
+                        asChild
                       >
-                        <FileText />
-                        Ficha
-                      </Link>
-                    </Button>
+                        <Link
+                          href={`/inventario/equipos/${i.instrument_id}`}
+                          aria-label={`Ficha de ${i.marca} ${i.modelo} ${i.serie}`}
+                        >
+                          <FileText />
+                          Ficha
+                        </Link>
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

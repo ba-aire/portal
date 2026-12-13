@@ -7,7 +7,11 @@ import {
   MAX_PDF_BYTES,
   MovimientoCilindroSchema,
 } from "@/lib/inventario/cilindros/models";
-import { ProveedorSchema } from "@/lib/inventario/proveedores/models";
+import {
+  ProveedorSchema,
+  proveedoresDe,
+  type Rubro,
+} from "@/lib/inventario/proveedores/models";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n...");
 const ALTA = {
@@ -153,20 +157,38 @@ describe("movimientos", () => {
 });
 
 describe("proveedores", () => {
-  it("provee cilindros, repuestos o los dos", () => {
+  it("provee cilindros, repuestos o mantenimiento", () => {
     const p = { nombre: "Gases S.A.", provee_cilindros: true };
     expect(
       ProveedorSchema.safeParse({ ...p, provee_repuestos: false }).success,
     ).toBe(true);
+    const nada = { ...p, provee_cilindros: false, provee_repuestos: false };
+    expect(error(ProveedorSchema.safeParse(nada))).toBe(
+      "Un proveedor provee cilindros, repuestos o mantenimiento",
+    );
     expect(
-      error(
-        ProveedorSchema.safeParse({
-          ...p,
-          provee_cilindros: false,
-          provee_repuestos: false,
-        }),
-      ),
-    ).toBe("Un proveedor provee cilindros, repuestos o los dos");
+      ProveedorSchema.safeParse({ ...nada, provee_mantenimiento: true })
+        .success,
+    ).toBe(true);
+  });
+
+  it("los de un rubro, por nombre", () => {
+    const de = (nombre: string, c: boolean, r: boolean, m: boolean) => ({
+      proveedor_id: nombre.length,
+      nombre,
+      provee_cilindros: c,
+      provee_repuestos: r,
+      provee_mantenimiento: m,
+    });
+    const todos = [
+      de("Service Sur", false, false, true),
+      de("Gases", true, false, false),
+      de("Ármica", false, true, true),
+    ];
+    const nombres = (r: Rubro) => proveedoresDe(todos, r).map((p) => p.nombre);
+    expect(nombres("mantenimiento")).toEqual(["Ármica", "Service Sur"]);
+    expect(nombres("cilindros")).toEqual(["Gases"]);
+    expect(nombres("repuestos")).toEqual(["Ármica"]);
   });
 
   it("un nombre de al menos 2 caracteres", () => {

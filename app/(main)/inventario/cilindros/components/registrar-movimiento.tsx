@@ -45,8 +45,8 @@ import { enviar } from "../../components/enviar-movimiento";
 
 const AYUDA: Record<TipoMovimientoCilindro, string> = {
   conexion:
-    "Queda conectado al analizador de su cabina. Si había otro cilindro del mismo gas conectado, se desconecta en el mismo instante.",
-  desconexion: "Sigue en la cabina, sin conectar.",
+    "Queda conectado al analizador de su estación. Si había otro cilindro del mismo gas conectado, se desconecta en el mismo instante.",
+  desconexion: "Sigue en la estación, sin conectar.",
   traslado:
     "Lo lleva a otro sitio. Si estaba conectado, se desconecta en el mismo movimiento.",
   baja: "Sale del inventario (vacío, devuelto al proveedor). Si estaba conectado, se desconecta. Si vuelve recargado, es un alta nueva.",

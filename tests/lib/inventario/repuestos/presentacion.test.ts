@@ -91,8 +91,8 @@ describe("stock", () => {
     expect(origenesDeTraslado(r).map((s) => s.sitio_code)).toEqual(["cifa"]);
   });
 
-  it("una cabina se nombra como cabina", () => {
-    expect(nombreDeSitio(stock("cifa", 1))).toBe("Cabina CIFA");
+  it("una cabina se nombra como estación", () => {
+    expect(nombreDeSitio(stock("cifa", 1))).toBe("Estación CIFA");
     expect(
       nombreDeSitio({ sitio_nombre: "Service externo", sitio_tipo: "externo" }),
     ).toBe("Service externo");

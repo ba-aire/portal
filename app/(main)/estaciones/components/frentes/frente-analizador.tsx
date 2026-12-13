@@ -166,7 +166,7 @@ export function TarjetaFrente({
         <p className="px-1 text-sm text-foreground">
           <strong className="text-primary">
             Llegan lecturas de {NOMBRE_MEASUREMENT[t.measurement]}, pero no hay
-            ningún analizador instalado en esta cabina.
+            ningún analizador instalado en esta estación.
           </strong>{" "}
           Los valores se muestran igual: hay que registrar el equipo en el
           inventario.

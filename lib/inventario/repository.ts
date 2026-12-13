@@ -19,8 +19,8 @@ import { LIMITE_LISTADO } from "./models";
 
 // ---- Instrumentos ----------------------------------------------------------------
 
-// Todos los aparatos, con su sitio, su puesto (con su rol) y el estado que la
-// base deduce de los dos (data V32), el límite de detección de su modelo
+// Todos los aparatos, con su sitio, su puesto (con su rol), el estado que la
+// base deduce de los dos y, en mantenimiento, su proveedor (data V32), el límite de detección de su modelo
 // (dim.models, data V20) y su último movimiento vigente (el único que se anula:
 // v_movimiento.anulable). Los sitios salen en el orden de dim.site_types (las
 // cabinas primero); los sin ubicar, al final.
@@ -30,7 +30,7 @@ const INSTRUMENTOS = `
          v.station_code, v.station_name, v.measurement, v.rol,
          v.installed_on AS instalado_desde,
          v.sitio_code, v.sitio_nombre, v.sitio_tipo, v.ubicado_desde,
-         v.estado, v.estado_desde,
+         v.estado, v.estado_desde, v.proveedor_id, v.proveedor,
          v.cadencia_seg::float8 AS cadencia_seg,
          v.rango_operativo::float8 AS rango_operativo,
          md.limite_deteccion::float8 AS limite_deteccion,
@@ -84,7 +84,8 @@ const MOVIMIENTOS = `
          m.rango_operativo::float8 AS rango_operativo,
          m.origen_rol, m.destino_rol,
          m.origen_sitio_code, m.destino_sitio_code, m.estado,
-         m.estado_resultante, m.provocado_por::int AS provocado_por,
+         m.estado_resultante, m.proveedor_id, m.proveedor,
+         m.provocado_por::int AS provocado_por,
          m.anula_a::int AS anula_a,
          m.motivo, m.registrado_por, m.registrado_en, m.procedencia,
          m.anulado, m.anulable
@@ -111,6 +112,8 @@ type FilaMovimiento = {
   destino_sitio_code: string | null;
   estado: string | null;
   estado_resultante: string | null;
+  proveedor_id: number | null;
+  proveedor: string | null;
   provocado_por: number | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
@@ -156,6 +159,8 @@ export async function listarMovimientos(
     destino_sitio: m.destino_sitio_code,
     estado: m.estado,
     estado_resultante: m.estado_resultante,
+    proveedor_id: m.proveedor_id,
+    proveedor: m.proveedor,
     provocado_por: m.provocado_por,
     cadencia_seg: m.cadencia_seg,
     rango_operativo: m.rango_operativo,
@@ -282,10 +287,11 @@ function llamada(
 ): [string, unknown[]] {
   switch (pedido.tipo) {
     case "cambio_estado":
-      // data V32: estado, sitio, contaminante (midiendo y a prueba), y en un
-      // recambio a qué estado y sitio pasa el que medía.
+      // data V32: estado, sitio, contaminante (midiendo y a prueba), el
+      // proveedor de mantenimiento, y en un recambio a qué estado y sitio pasa
+      // el que medía, y con qué proveedor.
       return [
-        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9) AS movimiento_id",
+        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) AS movimiento_id",
         [
           pedido.instrument_id,
           pedido.estado,
@@ -296,6 +302,8 @@ function llamada(
           usuario,
           pedido.saliente?.estado ?? null,
           pedido.saliente?.sitio ?? null,
+          pedido.proveedor_id ?? null,
+          pedido.saliente?.proveedor_id ?? null,
         ],
       ];
     case "baja":

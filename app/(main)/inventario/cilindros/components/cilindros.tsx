@@ -168,7 +168,7 @@ export default function Cilindros({
             onCambio={setSitio}
             opciones={sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
               valor: s.sitio_code,
-              texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
+              texto: s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre,
             }))}
           />
           <Selector

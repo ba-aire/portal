@@ -30,9 +30,10 @@ import {
 } from "@/lib/inventario/proveedores/models";
 import { enviar } from "./enviar-movimiento";
 
-// Los proveedores de cilindros y de repuestos (data V30): una sola lista, y
-// cada proveedor dice qué provee. Un proveedor no se borra: lo nombran los
-// cilindros y los ingresos que se le compraron.
+// Los proveedores de cilindros, de repuestos (data V30) y de mantenimiento de
+// los equipos (data V32): una sola lista, y cada proveedor dice qué provee. Un
+// proveedor no se borra: lo nombran los cilindros, los ingresos que se le
+// compraron y los equipos que atendió.
 
 /** El alta o la edición de un proveedor, en su diálogo. */
 export function EditarProveedor({
@@ -52,6 +53,7 @@ export function EditarProveedor({
   const [nombre, setNombre] = useState("");
   const [cilindros, setCilindros] = useState(false);
   const [repuestos, setRepuestos] = useState(false);
+  const [mantenimiento, setMantenimiento] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
   const abrir = (v: boolean) => {
@@ -59,11 +61,15 @@ export function EditarProveedor({
       setNombre(proveedor?.nombre ?? "");
       setCilindros(proveedor?.provee_cilindros ?? rubro === "cilindros");
       setRepuestos(proveedor?.provee_repuestos ?? rubro === "repuestos");
+      setMantenimiento(
+        proveedor?.provee_mantenimiento ?? rubro === "mantenimiento",
+      );
     }
     setAbierto(v);
   };
 
-  const completo = nombre.trim().length >= 2 && (cilindros || repuestos);
+  const completo =
+    nombre.trim().length >= 2 && (cilindros || repuestos || mantenimiento);
 
   const guardar = async () => {
     setEnviando(true);
@@ -72,6 +78,7 @@ export function EditarProveedor({
         nombre,
         provee_cilindros: cilindros,
         provee_repuestos: repuestos,
+        provee_mantenimiento: mantenimiento,
       };
       if (proveedor) {
         await enviar(
@@ -106,7 +113,8 @@ export function EditarProveedor({
             {proveedor ? "Editar proveedor" : "Nuevo proveedor"}
           </DialogTitle>
           <DialogDescription>
-            Quién nos vende cilindros de gas patrón, repuestos, o las dos cosas.
+            Quién nos vende cilindros de gas patrón o repuestos, o atiende el
+            mantenimiento de los equipos. Puede ser más de una cosa.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
@@ -140,6 +148,16 @@ export function EditarProveedor({
                 Repuestos
               </Label>
             </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="proveedor-mantenimiento"
+                checked={mantenimiento}
+                onCheckedChange={(v) => setMantenimiento(v === true)}
+              />
+              <Label htmlFor="proveedor-mantenimiento" className="font-normal">
+                Mantenimiento de los equipos
+              </Label>
+            </div>
           </fieldset>
         </div>
         <DialogFooter>
@@ -156,8 +174,9 @@ export function EditarProveedor({
 const SIN_PROVEEDOR = "__sin_proveedor__";
 
 /**
- * El proveedor de un alta: los que proveen ese rubro, «Sin dato», y un botón
- * para dar de alta uno nuevo sin salir del formulario.
+ * El proveedor de un alta o de un movimiento: los que proveen ese rubro,
+ * «Sin dato» (salvo que sea obligatorio), y un botón para dar de alta uno
+ * nuevo sin salir del formulario.
  */
 export function CampoProveedor({
   id,
@@ -166,31 +185,42 @@ export function CampoProveedor({
   valor,
   onCambio,
   onNuevo,
+  etiqueta = "Proveedor",
+  obligatorio = false,
+  sinDato = "Sin dato",
 }: {
   id: string;
   proveedores: Proveedor[];
   rubro: Rubro;
-  /** Null: sin dato. */
+  /** Null: sin dato (o, si es obligatorio, todavía sin elegir). */
   valor: number | null;
   onCambio: (v: number | null) => void;
   /** Después de un alta: recargar la lista (el campo ya queda elegido). */
   onNuevo: () => void;
+  etiqueta?: string;
+  /** Sin la opción «Sin dato»: hay que elegir uno. */
+  obligatorio?: boolean;
+  /** El texto de la opción sin proveedor. */
+  sinDato?: string;
 }) {
+  const vacio = obligatorio ? "" : SIN_PROVEEDOR;
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>Proveedor</Label>
+      <Label htmlFor={id}>{etiqueta}</Label>
       <div className="flex gap-2">
         <Select
-          value={valor === null ? SIN_PROVEEDOR : String(valor)}
+          value={valor === null ? vacio : String(valor)}
           onValueChange={(v) =>
-            onCambio(v === SIN_PROVEEDOR ? null : Number(v))
+            onCambio(v === SIN_PROVEEDOR || v === "" ? null : Number(v))
           }
         >
           <SelectTrigger id={id} className="min-w-0 flex-1">
-            <SelectValue />
+            <SelectValue placeholder="Elegir el proveedor" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={SIN_PROVEEDOR}>Sin dato</SelectItem>
+            {!obligatorio && (
+              <SelectItem value={SIN_PROVEEDOR}>{sinDato}</SelectItem>
+            )}
             {proveedoresDe(proveedores, rubro).map((p) => (
               <SelectItem key={p.proveedor_id} value={String(p.proveedor_id)}>
                 {p.nombre}

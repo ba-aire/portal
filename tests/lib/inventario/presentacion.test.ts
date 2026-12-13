@@ -10,6 +10,8 @@ import {
   formatearBuenosAires,
   nombrePuesto,
   ocupanteDelPuesto,
+  opcionesUbicacion,
+  proveedorDelEquipo,
   recorridoDelEquipo,
   SIN_ESTADO,
   SIN_UBICAR,
@@ -20,6 +22,7 @@ import {
   textoLimiteDeteccion,
   textoRango,
   ubicadoDesde,
+  valorUbicacion,
 } from "@/lib/inventario/presentacion";
 
 describe("hora de Buenos Aires", () => {
@@ -66,6 +69,8 @@ describe("detalleMovimiento", () => {
     destino_sitio: "catalinas",
     estado: null,
     estado_resultante: "midiendo",
+    proveedor_id: null,
+    proveedor: null,
     provocado_por: null,
     cadencia_seg: null,
     rango_operativo: null,
@@ -216,7 +221,7 @@ describe("detalleMovimiento", () => {
     // Retirado del puesto pero queda en la cabina.
     expect(
       detalleMovimiento({ ...retiro, destino_sitio: "cordoba" }, NOMBRES),
-    ).toBe("de Córdoba · NOx, queda en la cabina, sin puesto");
+    ).toBe("de Córdoba · NOx, queda en la estación, sin puesto");
     // Un retiro de antes de V23 no dijo a dónde fue.
     expect(
       detalleMovimiento(
@@ -274,6 +279,46 @@ describe("detalleMovimiento", () => {
       "anula el #35",
     );
   });
+
+  it("en mantenimiento dice con qué proveedor quedó (data V32)", () => {
+    const conSur = { proveedor_id: 3, proveedor: "Service Sur" };
+    expect(
+      detalleMovimiento(
+        {
+          ...M,
+          ...conSur,
+          tipo: "retiro",
+          destino: null,
+          destino_sitio: "laboratorio",
+        },
+        NOMBRES,
+      ),
+    ).toBe("de Córdoba · NOx, a Laboratorio, con Service Sur");
+    const sinPuesto = { ...M, ...conSur, origen: null, destino: null };
+    expect(
+      detalleMovimiento(
+        {
+          ...sinPuesto,
+          tipo: "ubicacion",
+          origen_sitio: "deposito",
+          destino_sitio: "laboratorio",
+        },
+        NOMBRES,
+      ),
+    ).toBe("Depósito → Laboratorio, con Service Sur");
+    // El mismo sitio: solo cambió el proveedor.
+    expect(
+      detalleMovimiento(
+        {
+          ...sinPuesto,
+          tipo: "ubicacion",
+          origen_sitio: "laboratorio",
+          destino_sitio: "laboratorio",
+        },
+        NOMBRES,
+      ),
+    ).toBe("en Laboratorio, ahora con Service Sur");
+  });
 });
 
 describe("vistas del inventario", () => {
@@ -310,6 +355,8 @@ describe("vistas del inventario", () => {
     ubicado_desde: station_code ? "2026-09-01T18:00:00.000Z" : null,
     estado: station_code ? "midiendo" : null,
     estado_desde: station_code ? "2026-09-01T18:00:00.000Z" : null,
+    proveedor_id: null,
+    proveedor: null,
     ...otros,
   });
   const EQUIPOS = [
@@ -329,16 +376,24 @@ describe("vistas del inventario", () => {
       sitio_code: null,
       estado: "de_baja",
     }),
+    eq(7, "THERMO", "43i", "CM-7", null, null, {
+      sitio_code: "service_externo",
+      sitio_nombre: "Service externo",
+      sitio_tipo: "service_externo",
+      estado: "en_mantenimiento",
+      proveedor_id: 9,
+      proveedor: "Service Sur",
+    }),
   ];
   const ids = (f: Parameters<typeof filtrarInstrumentos>[1]) =>
     filtrarInstrumentos(EQUIPOS, f).map((i) => i.instrument_id);
 
   it("filtra por texto en marca, modelo y serie, sin tildes ni mayúsculas, todas las palabras", () => {
-    expect(ids({ texto: "thermo" })).toEqual([1, 2, 6]);
+    expect(ids({ texto: "thermo" })).toEqual([1, 2, 6, 7]);
     expect(ids({ texto: "thermo 48" })).toEqual([2]);
     expect(ids({ texto: "  b-77 " })).toEqual([4]);
     expect(ids({ texto: "sérinus" })).toEqual([3]);
-    expect(ids({ texto: "" })).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(ids({ texto: "" })).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it("filtra por sitio (mida o no) o sin ubicar, y por modelo", () => {
@@ -346,27 +401,79 @@ describe("vistas del inventario", () => {
     expect(ids({ ubicacion: "laboratorio" })).toEqual([5]);
     // El 6 está de baja: tampoco tiene sitio, pero no es "sin ubicar".
     expect(ids({ ubicacion: SIN_UBICAR })).toEqual([4]);
-    expect(ids({ ubicacion: null })).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(ids({ ubicacion: null })).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(ids({ modelo: "THERMO|42i" })).toEqual([1]);
     expect(ids({ ubicacion: SIN_UBICAR, modelo: "THERMO|42i" })).toEqual([]);
   });
 
+  it("filtra por el proveedor de mantenimiento, dentro de su sitio", () => {
+    expect(ids({ ubicacion: "service_externo" })).toEqual([7]);
+    expect(ids({ ubicacion: valorUbicacion("service_externo", 9) })).toEqual([
+      7,
+    ]);
+    expect(ids({ ubicacion: valorUbicacion("service_externo", 8) })).toEqual(
+      [],
+    );
+    expect(ids({ ubicacion: valorUbicacion("laboratorio", 9) })).toEqual([]);
+  });
+
+  it("las ubicaciones del filtro: cada sitio y, debajo, sus proveedores", () => {
+    const sitio = (sitio_code: string, nombre: string, tipo: string) => ({
+      sitio_code,
+      nombre,
+      tipo,
+      activo: true,
+      station_code: tipo === "cabina" ? sitio_code : null,
+    });
+    const sitios = [
+      sitio("cifa", "CIFA", "cabina"),
+      sitio("laboratorio", "Laboratorio CIFA", "laboratorio"),
+      sitio("service_externo", "Service externo", "service_externo"),
+    ];
+    const otro = eq(8, "THERMO", "42i", "CM-8", null, null, {
+      ...EQUIPOS[6],
+      instrument_id: 8,
+      proveedor_id: 4,
+      proveedor: "Analitica Norte",
+    });
+    // Uno que ya no está en mantenimiento no suma su proveedor viejo.
+    const volvio = { ...otro, instrument_id: 9, estado: "fuera_de_servicio" };
+    expect(opcionesUbicacion(sitios, [...EQUIPOS, otro, volvio])).toEqual([
+      { valor: "cifa", texto: "Estación CIFA" },
+      { valor: "laboratorio", texto: "Laboratorio CIFA" },
+      { valor: "service_externo", texto: "Service externo" },
+      {
+        valor: "service_externo|4",
+        texto: "Service externo · Analitica Norte",
+      },
+      { valor: "service_externo|9", texto: "Service externo · Service Sur" },
+      { valor: SIN_UBICAR, texto: "Sin ubicar" },
+    ]);
+  });
+
+  it("el proveedor se muestra solo en mantenimiento", () => {
+    expect(proveedorDelEquipo(EQUIPOS[6])).toBe("Service Sur");
+    expect(
+      proveedorDelEquipo({ ...EQUIPOS[6], estado: "fuera_de_servicio" }),
+    ).toBeNull();
+  });
+
   it("filtra por marca, y el modelo dentro de la marca", () => {
-    expect(ids({ marca: "THERMO" })).toEqual([1, 2, 6]);
+    expect(ids({ marca: "THERMO" })).toEqual([1, 2, 6, 7]);
     expect(ids({ marca: "THERMO", modelo: "THERMO|48i" })).toEqual([2]);
     expect(ids({ marca: "THERMO", ubicacion: "cifa" })).toEqual([1, 2]);
   });
 
   it("sin filtro de estado («Todos») se ven todos, también las bajas", () => {
-    expect(ids({ estado: null })).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(ids({ estado: null })).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(ids({ estado: "de_baja" })).toEqual([6]);
-    expect(ids({ estado: "en_mantenimiento" })).toEqual([5]);
+    expect(ids({ estado: "en_mantenimiento" })).toEqual([5, 7]);
     expect(ids({ estado: SIN_ESTADO })).toEqual([4]);
   });
 
   it("filtra por clase", () => {
     expect(ids({ clase: "calibrador" })).toEqual([5]);
-    expect(ids({ clase: "analizador" })).toEqual([1, 2, 3, 4, 6]);
+    expect(ids({ clase: "analizador" })).toEqual([1, 2, 3, 4, 6, 7]);
   });
 
   it("el estado se lee con su contaminante: «Midiendo NOx», «A prueba (O3)»", () => {
@@ -504,8 +611,12 @@ describe("sitiosParaEstado", () => {
   });
 
   it("sin contaminante, el mismo estado no ofrece el sitio donde ya está", () => {
+    // Salvo en mantenimiento: puede cambiar de proveedor sin moverse (V32).
     const enLab = { estado: "en_mantenimiento", sitio_code: "laboratorio" };
-    expect(codigos("en_mantenimiento", enLab)).toEqual(["service_externo"]);
+    expect(codigos("en_mantenimiento", enLab)).toEqual([
+      "laboratorio",
+      "service_externo",
+    ]);
     const guardado = { estado: "fuera_de_servicio", sitio_code: "cifa" };
     expect(codigos("fuera_de_servicio", guardado)).toEqual(["cordoba"]);
     expect(codigos("midiendo", guardado)).toEqual(["cordoba", "cifa"]);
@@ -564,6 +675,8 @@ describe("recorridoDelEquipo", () => {
     destino_sitio: null,
     estado: null,
     estado_resultante: null,
+    proveedor_id: null,
+    proveedor: null,
     provocado_por: null,
     cadencia_seg: 5,
     rango_operativo: 50,

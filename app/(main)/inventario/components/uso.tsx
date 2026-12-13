@@ -49,7 +49,9 @@ export function UsoDelCilindro({
   return (
     <SinUso
       motivo={
-        cilindro.de_baja ? "Dado de baja" : "Fuera de una cabina: no se conecta"
+        cilindro.de_baja
+          ? "Dado de baja"
+          : "Fuera de una estación: no se conecta"
       }
     />
   );

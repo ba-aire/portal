@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import {
+  proveedorDelEquipo,
   recorridoDelEquipo,
   sitioDelEquipo,
   textoLimiteDeteccion,
@@ -117,6 +118,15 @@ export default function FichaEquipo({
                     ))}
                 </ConDesde>
               </Dato>
+              {equipo.estado === "en_mantenimiento" && (
+                // Quién lo tiene (data V32): obligatorio en el service, y en
+                // el laboratorio solo si lo atiende un proveedor.
+                <Dato termino="Proveedor">
+                  {proveedorDelEquipo(equipo) ?? (
+                    <span className="text-muted-foreground">Ninguno</span>
+                  )}
+                </Dato>
+              )}
               <Dato termino="Estado">
                 <ConDesde desde={equipo.estado_desde}>
                   <BadgeEstado
@@ -164,7 +174,7 @@ export default function FichaEquipo({
                 {!equipo.mide && (
                   <span className="font-normal text-muted-foreground">
                     {" "}
-                    · no mide: en una cabina está en uso, no midiendo
+                    · no mide: en una estación está en uso, no midiendo
                   </span>
                 )}
               </Dato>

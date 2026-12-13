@@ -93,7 +93,7 @@ export function CampoSitio({
         <SelectContent>
           {sitios.map((s) => (
             <SelectItem key={s.sitio_code} value={s.sitio_code}>
-              {s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre}
+              {s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre}
             </SelectItem>
           ))}
         </SelectContent>
