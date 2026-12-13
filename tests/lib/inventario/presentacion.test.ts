@@ -351,6 +351,12 @@ describe("vistas del inventario", () => {
     expect(ids({ ubicacion: SIN_UBICAR, modelo: "THERMO|42i" })).toEqual([]);
   });
 
+  it("filtra por marca, y el modelo dentro de la marca", () => {
+    expect(ids({ marca: "THERMO" })).toEqual([1, 2, 6]);
+    expect(ids({ marca: "THERMO", modelo: "THERMO|48i" })).toEqual([2]);
+    expect(ids({ marca: "THERMO", ubicacion: "cifa" })).toEqual([1, 2]);
+  });
+
   it("sin filtro de estado («Todos») se ven todos, también las bajas", () => {
     expect(ids({ estado: null })).toEqual([1, 2, 3, 4, 5, 6]);
     expect(ids({ estado: "de_baja" })).toEqual([6]);

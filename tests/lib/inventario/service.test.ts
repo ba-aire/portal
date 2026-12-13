@@ -34,7 +34,7 @@ describe("traducirError", () => {
         "el THERMO 42i serie X esta midiendo co en La Boca: pasarlo a fuera de servicio o en mantenimiento antes de darlo de baja (inventario.cambiar_estado)",
       ),
     );
-    expect((r as Error).message).toContain("«Cambiar estado»");
+    expect((r as Error).message).toContain("«Cambiar ubicación o estado»");
     expect((r as Error).message).not.toContain("inventario.");
   });
 

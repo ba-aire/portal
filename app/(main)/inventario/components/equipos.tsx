@@ -25,11 +25,9 @@ import {
   SIN_UBICAR,
   sitioDelEquipo,
   sitiosActivos,
-  ubicadoDesde,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
-import { ConDesde } from "./ficha";
 import {
   Buscador,
   FilaFiltros,
@@ -70,16 +68,46 @@ export default function Equipos({
   const [ubicacion, setUbicacion] = useState(TODAS);
   const [estado, setEstado] = useState(TODAS);
   const [clase, setClase] = useState(TODAS);
+  const [marca, setMarca] = useState(TODAS);
   const [modelo, setModelo] = useState(TODAS);
 
-  // Solo los modelos que tienen algún equipo: el catálogo entero sería ruido.
-  const modelos = useMemo(
+  // Solo las marcas y modelos que tienen algún equipo: el catálogo entero
+  // sería ruido. Con una marca elegida, solo sus modelos.
+  const marcas = useMemo(
     () =>
-      [...new Set((instrumentos ?? []).map((i) => `${i.marca}|${i.modelo}`))]
+      [...new Set((instrumentos ?? []).map((i) => i.marca))]
         .sort()
-        .map((m) => ({ valor: m, texto: m.replace("|", " ") })),
+        .map((m) => ({ valor: m, texto: m })),
     [instrumentos],
   );
+  const modelos = useMemo(
+    () =>
+      [
+        ...new Set(
+          (instrumentos ?? [])
+            .filter((i) => marca === TODAS || i.marca === marca)
+            .map((i) => `${i.marca}|${i.modelo}`),
+        ),
+      ]
+        .sort((a, b) =>
+          a.split("|")[1].localeCompare(b.split("|")[1], "es", {
+            numeric: true,
+          }),
+        )
+        .map((m) => {
+          const [ma, mo] = m.split("|");
+          // Sin marca elegida, el mismo modelo de dos marcas se distingue.
+          return { valor: m, texto: marca === TODAS ? `${mo} (${ma})` : mo };
+        }),
+    [instrumentos, marca],
+  );
+  const elegirMarca = (m: string) => {
+    setMarca(m);
+    // Un modelo de otra marca ya no está entre las opciones.
+    if (m !== TODAS && modelo !== TODAS && !modelo.startsWith(`${m}|`)) {
+      setModelo(TODAS);
+    }
+  };
   const nombreClase = (c: string) =>
     catalogo?.clases.find((x) => x.clase === c)?.nombre ?? c;
   const visibles = useMemo(
@@ -89,9 +117,10 @@ export default function Equipos({
         ubicacion: ubicacion === TODAS ? null : ubicacion,
         estado: estado === TODAS ? null : estado,
         clase: clase === TODAS ? null : clase,
+        marca: marca === TODAS ? null : marca,
         modelo: modelo === TODAS ? null : modelo,
       }),
-    [instrumentos, texto, ubicacion, estado, clase, modelo],
+    [instrumentos, texto, ubicacion, estado, clase, marca, modelo],
   );
 
   return (
@@ -121,13 +150,21 @@ export default function Equipos({
             }))}
           />
           <Selector
+            id="equipos-marca"
+            etiqueta="Marca"
+            valor={marca}
+            onCambio={elegirMarca}
+            opciones={marcas}
+            ancho="w-40"
+          />
+          <Selector
             id="equipos-modelo"
-            etiqueta="Marca y modelo"
+            etiqueta="Modelo"
             valor={modelo}
             onCambio={setModelo}
             opciones={modelos}
             todas="Todos"
-            ancho="w-56"
+            ancho="w-44"
           />
         </GrupoFiltros>
         <GrupoFiltros>
@@ -176,12 +213,12 @@ export default function Equipos({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Marca y modelo</TableHead>
+                <TableHead>Marca</TableHead>
+                <TableHead>Modelo</TableHead>
                 <TableHead>Número de serie</TableHead>
                 <TableHead>Clase</TableHead>
                 <TableHead>Ubicación</TableHead>
                 <TableHead>Estado</TableHead>
-                {puedeEditar && <TableHead />}
                 <TableHead>
                   <span className="sr-only">Ficha</span>
                 </TableHead>
@@ -190,12 +227,13 @@ export default function Equipos({
             <TableBody>
               {visibles.map((i) => (
                 <TableRow key={i.instrument_id}>
+                  <TableCell className="whitespace-nowrap">{i.marca}</TableCell>
                   <TableCell className="whitespace-nowrap">
                     <Link
                       href={`/inventario/equipos/${i.instrument_id}`}
                       className="text-primary underline-offset-4 hover:underline"
                     >
-                      {i.marca} {i.modelo}
+                      {i.modelo}
                     </Link>
                   </TableCell>
                   <TableCell className="whitespace-nowrap font-mono text-xs">
@@ -204,38 +242,34 @@ export default function Equipos({
                   <TableCell className="whitespace-nowrap">
                     {nombreClase(i.clase)}
                   </TableCell>
-                  {/* Cada fecha debajo de lo suyo, como en la ficha: una sola
-                      columna «Desde» no decía si era la de la ubicación o la
-                      del estado. Solo el día: la hora está en la ficha. */}
+                  {/* Sin fechas «desde»: la lista queda limpia y la ficha
+                      tiene desde cuándo está en cada sitio y en cada estado.
+                      El ícono cambia la ubicación y el estado (es la misma
+                      acción); a la derecha, así queda alineado entre filas. */}
                   <TableCell className="whitespace-nowrap">
-                    <ConDesde desde={ubicadoDesde(i)} soloDia>
+                    <div className="flex items-center justify-between gap-2">
                       <UbicacionCelda
                         instrumento={i}
                         nombres={catalogo ?? {}}
                       />
-                    </ConDesde>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <ConDesde desde={i.estado_desde} soloDia>
-                      <BadgeEstado
-                        estado={i.estado}
-                        measurement={i.measurement}
-                        catalogo={catalogo}
-                      />
-                    </ConDesde>
-                  </TableCell>
-                  {puedeEditar && (
-                    <TableCell className="text-right">
-                      {catalogo && instrumentos && (
+                      {puedeEditar && catalogo && instrumentos && (
                         <CambiarEstado
                           instrumento={i}
                           instrumentos={instrumentos}
                           catalogo={catalogo}
                           onRegistrado={recargar}
+                          compacto
                         />
                       )}
-                    </TableCell>
-                  )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <BadgeEstado
+                      estado={i.estado}
+                      measurement={i.measurement}
+                      catalogo={catalogo}
+                    />
+                  </TableCell>
                   <TableCell className="w-0 pr-3 text-right">
                     <Button variant="outline" size="sm" asChild>
                       <Link

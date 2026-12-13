@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Loader2, Replace } from "lucide-react";
+import { ArrowLeftRight, Loader2, Replace } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -64,18 +64,25 @@ const ETIQUETA_SITIO: Record<EstadoElegible, string> = {
  * traslado (data V32). Si en ese puesto ya mide otro equipo, el mismo
  * formulario pregunta a qué estado pasa: es un recambio y se registra todo
  * junto. «Dar de baja» va aparte.
+ *
+ * Se llama «Cambiar ubicación o estado»: mudar un equipo también es esto, con
+ * el mismo estado en otro sitio. En la tabla es solo un ícono, al lado de la
+ * ubicación (`compacto`); en la ficha, un botón con el texto.
  */
 export default function CambiarEstado({
   instrumento,
   instrumentos,
   catalogo,
   onRegistrado,
+  compacto = false,
 }: {
   instrumento: Instrumento;
   /** Todos los equipos: con ellos se sabe quién mide en el puesto elegido. */
   instrumentos: Instrumento[];
   catalogo: CatalogoInventario;
   onRegistrado: () => void;
+  /** Solo el ícono, para la celda de la tabla. */
+  compacto?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState<EstadoElegible | "">("");
@@ -196,10 +203,22 @@ export default function CambiarEstado({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Activity className="h-4 w-4" />
-          Cambiar estado
-        </Button>
+        {compacto ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 text-muted-foreground hover:text-primary"
+            title="Cambiar ubicación o estado"
+            aria-label={`Cambiar ubicación o estado de ${nombreAparato(instrumento)}`}
+          >
+            <ArrowLeftRight />
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm">
+            <ArrowLeftRight className="h-4 w-4" />
+            Cambiar ubicación o estado
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
@@ -212,7 +231,8 @@ export default function CambiarEstado({
                     : ""
                 }.`
               : "Hoy no está ubicado: no tiene estado."}{" "}
-            El estado dice dónde está y qué hace ahí.
+            El estado va con su lugar: para mudarlo, se elige el mismo estado en
+            otro sitio.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">

@@ -86,7 +86,7 @@ export type AltaPedido = z.infer<typeof AltaSchema>;
 /** El estado final: lo deja `baja` y no admite otro movimiento. */
 export const ESTADO_BAJA = "de_baja";
 
-/** A los que pasa un equipo con «Cambiar estado». De baja va aparte. */
+/** A los que pasa un equipo con «Cambiar ubicación o estado». De baja va aparte. */
 export const ESTADOS_ELEGIBLES = [
   "midiendo",
   "en_prueba",

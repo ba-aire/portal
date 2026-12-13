@@ -383,7 +383,8 @@ export type FiltroEquipos = {
    */
   estado?: string | null;
   clase?: string | null;
-  /** "MARCA|MODELO", como lo arma el select. */
+  marca?: string | null;
+  /** "MARCA|MODELO", como lo arma el select: el mismo modelo de otra marca es otro. */
   modelo?: string | null;
 };
 
@@ -415,6 +416,7 @@ export function filtrarInstrumentos<T extends Instrumento>(
     } else if (f.ubicacion && i.sitio_code !== f.ubicacion) return false;
     if (!pasaEstado(i, f.estado)) return false;
     if (f.clase && i.clase !== f.clase) return false;
+    if (f.marca && i.marca !== f.marca) return false;
     if (f.modelo && `${i.marca}|${i.modelo}` !== f.modelo) return false;
     if (palabras.length === 0) return true;
     const pajar = normalizar(`${i.marca} ${i.modelo} ${i.serie}`);
@@ -423,7 +425,7 @@ export function filtrarInstrumentos<T extends Instrumento>(
 }
 
 /**
- * A qué estados puede pasar un equipo hoy con «Cambiar estado» (BAIRE-155):
+ * A qué estados puede pasar un equipo hoy con «Cambiar ubicación o estado» (BAIRE-155):
  * midiendo y a prueba si su clase mide, en uso si no (calibradores,
  * generadores de aire cero); fuera de servicio y en mantenimiento, todos. El
  * mismo estado también se ofrece: cambia el lugar (midiendo en otra cabina, del

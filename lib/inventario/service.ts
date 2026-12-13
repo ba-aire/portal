@@ -38,7 +38,7 @@ const CHECKS: Record<string, string> = {
 // corresponde ("un equipo se da de baja con inventario.baja"). En el portal es
 // un botón.
 const ACCIONES: Record<string, string> = {
-  "inventario.cambiar_estado": "«Cambiar estado»",
+  "inventario.cambiar_estado": "«Cambiar ubicación o estado»",
   "inventario.baja": "«Dar de baja»",
   "inventario.anular": "«Anular»",
 };

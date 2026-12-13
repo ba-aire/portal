@@ -136,7 +136,7 @@ export default function FichaEquipo({
             {!deBaja && !equipo.sitio_code && (
               <p className="mt-1 text-sm text-muted-foreground">
                 Sin ubicar: se dio de alta o se retiró sin decir a dónde fue.
-                «Cambiar estado» registra dónde está y qué hace ahí.
+                «Cambiar ubicación o estado» registra dónde está y qué hace ahí.
               </p>
             )}
             {puedeEditar && catalogo && instrumentos && !deBaja && (
