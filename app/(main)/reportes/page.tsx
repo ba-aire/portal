@@ -1,7 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import SonnerToaster from "@/components/sonner-toaster";
 import { pedidoDe, reporteDe } from "@/lib/reportes/catalogo";
 import ReportesPanel from "./components/reportes-panel";
 import VistaPrevia from "./components/vista-previa";
@@ -26,7 +25,6 @@ export default async function ReportesPage({ searchParams }: Props) {
   const pedido = pedidoDe(params);
   return (
     <div className="space-y-8 p-2">
-      <SonnerToaster />
       <ReportesPanel reporte={reporte} pedido={pedido} />
       {pedido?.tipo === "mensual" && (
         <Suspense

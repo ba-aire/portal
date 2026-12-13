@@ -2,6 +2,7 @@
 
 import { ChevronDownIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -98,29 +99,37 @@ export default function MonthPicker({
       </PopoverTrigger>
       <PopoverContent className="w-64 p-3 text-primary" align="start">
         <div className="mb-3 flex items-center justify-between">
-          <Button
+          <BotonInactivo
             variant="ghost"
             size="icon"
             className="size-7"
             aria-label="Año anterior"
-            disabled={anio <= anioMin}
+            motivoInactivo={
+              anio <= anioMin
+                ? `El primer mes que se puede elegir es ${etiquetaMes(desde)}.`
+                : null
+            }
             onClick={() => setAnio((a) => a - 1)}
           >
             <ChevronLeft />
-          </Button>
+          </BotonInactivo>
           <span className="font-semibold" aria-live="polite">
             {anio}
           </span>
-          <Button
+          <BotonInactivo
             variant="ghost"
             size="icon"
             className="size-7"
             aria-label="Año siguiente"
-            disabled={anio >= anioMax}
+            motivoInactivo={
+              anio >= anioMax
+                ? `El último mes que se puede elegir es ${etiquetaMes(hasta)}.`
+                : null
+            }
             onClick={() => setAnio((a) => a + 1)}
           >
             <ChevronRight />
-          </Button>
+          </BotonInactivo>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {MESES.map((nombre, i) => {

@@ -10,7 +10,6 @@ import {
   FILA_CAMPOS,
 } from "@/components/campos-consulta";
 import { PageHeader } from "@/components/page-header";
-import SonnerToaster from "@/components/sonner-toaster";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -80,7 +79,6 @@ export default function ValidacionPanel({
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <SonnerToaster />
       {/* El alta va en su propia fila, debajo de la bajada: en la misma fila que
           el título subía a la derecha o bajaba según el largo de la bajada y
           el ancho de la pantalla (BAIRE-143). */}

@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
 } from "lucide-react";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import { etiquetaDeHora, haceCuanto } from "@/lib/ica/presentacion";
 import { cn } from "@/lib/utils";
@@ -80,16 +81,20 @@ export function SelectorHora({
               className="mr-1 size-4 animate-spin text-primary"
             />
           )}
-          <Button
+          <BotonInactivo
             type="button"
             size="icon"
             className="size-8"
             aria-label="Hora anterior"
-            disabled={indice === 0}
+            motivoInactivo={
+              indice === 0
+                ? "Es la hora más antigua: el selector llega hasta 48 horas atrás."
+                : null
+            }
             onClick={() => ir(indice - 1)}
           >
             <ChevronsLeft />
-          </Button>
+          </BotonInactivo>
           <Button
             type="button"
             size="icon"
@@ -106,16 +111,18 @@ export function SelectorHora({
           >
             {reproduciendo ? <Pause /> : <Play />}
           </Button>
-          <Button
+          <BotonInactivo
             type="button"
             size="icon"
             className="size-8"
             aria-label="Hora siguiente"
-            disabled={indice === ultima}
+            motivoInactivo={
+              indice === ultima ? "Ya está en la última hora." : null
+            }
             onClick={() => ir(indice + 1)}
           >
             <ChevronsRight />
-          </Button>
+          </BotonInactivo>
         </div>
       </div>
 

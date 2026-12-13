@@ -12,7 +12,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
-import SonnerToaster from "@/components/sonner-toaster";
 import { Button } from "@/components/ui/button";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { cn } from "@/lib/utils";
@@ -90,7 +89,6 @@ export default function MarcoInventario({
         llenarAlto && "md:min-h-0 md:flex-1",
       )}
     >
-      <SonnerToaster />
       <PageHeader
         title={titulo}
         description={descripcion}

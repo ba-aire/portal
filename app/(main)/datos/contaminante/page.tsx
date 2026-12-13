@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import type { FiltrosType } from "@/app/(main)/datos/contaminante/components/filters";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { SinDatos } from "@/components/sin-datos";
-import SonnerToaster from "@/components/sonner-toaster";
 import useFetchDatos from "@/hooks/useFetchDatos";
 import { withBasePath } from "@/lib/base-path";
 import {
@@ -57,7 +56,6 @@ export default function CrudosPage() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <SonnerToaster />
       <Filtros
         currentFilters={filters}
         isLoading={isLoading}
