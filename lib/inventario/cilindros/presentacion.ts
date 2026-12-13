@@ -1,5 +1,7 @@
 import type { Sitio } from "../models";
 import {
+  CAMPOS_EDITABLES_CILINDRO,
+  type CampoEditableCilindro,
   type Cilindro,
   type MovimientoCilindro,
   type TipoEnLogCilindro,
@@ -17,6 +19,7 @@ export const ETIQUETA_TIPO_CILINDRO: Record<TipoEnLogCilindro, string> = {
   desconexion: "Desconexión",
   baja: "Baja",
   anulacion: "Anulación",
+  edicion: "Edición de datos",
 };
 
 /** "01/03/2027": una fecha del certificado (AAAA-MM-DD), sin hora ni zona. */
@@ -172,7 +175,72 @@ export function detalleMovimientoCilindro(m: MovimientoCilindro) {
       return partes(origen ? `estaba en ${origen}` : null, desconecto);
     case "anulacion":
       return `anula el #${m.anula_a}`;
+    case "edicion":
+      return cambiosDeEdicion(m)
+        .map((c) => `${c.campo}: ${c.antes} → ${c.despues}`)
+        .join("; ");
   }
+}
+
+/** Cómo se llama cada dato en la ficha, para decir qué cambió una edición. */
+export const ETIQUETA_CAMPO_CILINDRO: Record<CampoEditableCilindro, string> = {
+  numero_cilindro: "Número",
+  concentracion: "Concentración",
+  unidad: "Unidad",
+  incertidumbre: "Incertidumbre",
+  nox_concentracion: "NOx",
+  nox_incertidumbre: "Incertidumbre del NOx",
+  certificado: "Certificado",
+  certificado_el: "Certificado el",
+  vence_el: "Vence el",
+  proveedor: "Proveedor",
+  fabricante: "Fabricante",
+  valvula_cga: "Válvula",
+  presion_llenado_psig: "Presión de llenado",
+  presion_minima_psig: "Presión mínima de uso",
+  volumen_ft3: "Volumen",
+  numero_parte: "Número de parte",
+};
+
+const UNIDAD_CAMPO: Partial<Record<CampoEditableCilindro, string>> = {
+  incertidumbre: "%",
+  nox_incertidumbre: "%",
+  presion_llenado_psig: "psig",
+  presion_minima_psig: "psig",
+  volumen_ft3: "ft³",
+};
+
+/** Un valor de `cambios` como se lee: «—» si no había, fechas y números a la española. */
+function valorDeCampo(campo: CampoEditableCilindro, v: string | number | null) {
+  if (v === null || v === "") return "—";
+  if (typeof v === "number") {
+    const u = UNIDAD_CAMPO[campo];
+    return u ? `${textoNumero(v)} ${u}` : textoNumero(v);
+  }
+  if (campo === "certificado_el" || campo === "vence_el") {
+    return formatearFecha(v);
+  }
+  if (campo === "valvula_cga") return `CGA ${v}`;
+  return v;
+}
+
+/**
+ * Qué cambió una edición, en el orden de la ficha: «Vence el: 08/11/2027 →
+ * 08/11/2028». Vacío en los demás movimientos.
+ */
+export function cambiosDeEdicion(m: Pick<MovimientoCilindro, "cambios">) {
+  if (!m.cambios) return [];
+  return CAMPOS_EDITABLES_CILINDRO.flatMap((campo) => {
+    const par = m.cambios?.[campo];
+    if (!par) return [];
+    return [
+      {
+        campo: ETIQUETA_CAMPO_CILINDRO[campo],
+        antes: valorDeCampo(campo, par[0]),
+        despues: valorDeCampo(campo, par[1]),
+      },
+    ];
+  });
 }
 
 /** Lo que dice el efecto de anular cada movimiento, antes de confirmar. */

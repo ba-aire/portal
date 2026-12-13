@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import type { MovimientoCilindro } from "@/lib/inventario/cilindros/models";
 import {
+  cambiosDeEdicion,
   detalleMovimientoCilindro,
   ETIQUETA_TIPO_CILINDRO,
 } from "@/lib/inventario/cilindros/presentacion";
@@ -23,7 +24,9 @@ import AnularMovimientoCilindro from "./anular-movimiento";
 /**
  * El log de un cilindro, del más nuevo al más viejo: dónde estuvo y cuándo
  * estuvo conectado. Una anulación es su propia fila; la anulada queda en gris
- * con su marca. Solo el último movimiento vigente se anula.
+ * con su marca. Solo el último movimiento vigente se anula. Una edición de
+ * los datos (data V33) no tiene fecha y hora, como una anulación: pasó en el
+ * log; dice qué dato cambió, de qué a qué, y no se anula.
  */
 export default function TablaMovimientosCilindro({
   movimientos,
@@ -72,9 +75,21 @@ export default function TablaMovimientosCilindro({
                     </Badge>
                   )}
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {detalleMovimientoCilindro(m)}
-                </div>
+                {m.tipo === "edicion" ? (
+                  // Una línea por dato: en una sola, cinco cambios no se leen.
+                  <ul className="text-xs text-muted-foreground">
+                    {cambiosDeEdicion(m).map((c) => (
+                      <li key={c.campo}>
+                        {c.campo}: {c.antes} →{" "}
+                        <span className="text-foreground">{c.despues}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="text-xs text-muted-foreground">
+                    {detalleMovimientoCilindro(m)}
+                  </div>
+                )}
               </TableCell>
               <TableCell className="max-w-xs whitespace-pre-wrap">
                 {m.motivo}

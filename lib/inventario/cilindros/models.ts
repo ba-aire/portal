@@ -81,75 +81,118 @@ const porcentaje = (falta: string) =>
 const positivo = (que: string) =>
   z.number().positive(`${que} tiene que ser mayor que cero`).nullish();
 
-export const AltaCilindroSchema = z
-  .object({
-    numero_cilindro: z
-      .string()
-      .trim()
-      .min(1, "Falta el número de cilindro")
-      .max(100, "El número de cilindro no puede pasar de 100 caracteres"),
+/**
+ * Los datos de un cilindro que se cargan en el alta y se corrigen después
+ * (data V33): todo salvo el gas, el sitio y el instante.
+ */
+const datosCilindro = {
+  numero_cilindro: z
+    .string()
+    .trim()
+    .min(1, "Falta el número de cilindro")
+    .max(100, "El número de cilindro no puede pasar de 100 caracteres"),
+  concentracion: z
+    .number({ message: "Falta la concentración" })
+    .positive("La concentración tiene que ser positiva"),
+  unidad: z.enum(UNIDADES_CILINDRO, { message: "Unidad no admitida" }),
+  /** La incertidumbre de la concentración, en % (el «± 1 %» del certificado). */
+  incertidumbre: porcentaje("Falta la incertidumbre de la concentración"),
+  /** Solo en un cilindro de NO: el NOx total, en la misma unidad. */
+  nox_concentracion: positivo("La concentración de NOx"),
+  /** Si el certificado lo da con incertidumbre; sin ella, es de referencia. */
+  nox_incertidumbre: porcentaje("Falta la incertidumbre del NOx").nullish(),
+  certificado: z
+    .string()
+    .trim()
+    .min(1, "Falta el número de certificado")
+    .max(100, "El número de certificado no puede pasar de 100 caracteres"),
+  certificado_el: fecha,
+  vence_el: fecha,
+  proveedor_id: z.number().int().positive().nullish(),
+  /** Quien prepara y certifica la mezcla (Airgas, Praxair): texto libre. */
+  fabricante: z
+    .string()
+    .trim()
+    .max(100, "El fabricante no puede pasar de 100 caracteres")
+    .nullish(),
+  /** La conexión de la válvula: el número CGA de tres cifras (350, 660). */
+  valvula_cga: z
+    .string()
+    .trim()
+    .regex(/^\d{3}$/, "La válvula es un número CGA de tres cifras"),
+  presion_llenado_psig: positivo("La presión de llenado"),
+  presion_minima_psig: positivo("La presión mínima de uso"),
+  volumen_ft3: positivo("El volumen"),
+  /** El número de parte del proveedor (como el de un repuesto). */
+  numero_parte: z
+    .string()
+    .trim()
+    .max(100, "El número de parte no puede pasar de 100 caracteres")
+    .nullish(),
+  motivo: MotivoSchema,
+};
+
+type DatosParaReglas = {
+  certificado_el: string;
+  vence_el: string;
+  nox_concentracion?: number | null;
+  nox_incertidumbre?: number | null;
+  presion_llenado_psig?: number | null;
+  presion_minima_psig?: number | null;
+};
+
+/** Las reglas entre campos, las mismas en el alta y en la edición. */
+function conReglas<T extends z.ZodType<DatosParaReglas>>(esquema: T) {
+  return esquema
+    .refine((a) => a.vence_el > a.certificado_el, {
+      message: "El vencimiento tiene que ser posterior a la certificación",
+      path: ["vence_el"],
+    })
+    .refine((a) => a.nox_incertidumbre == null || a.nox_concentracion != null, {
+      message: "La incertidumbre del NOx va con su concentración",
+      path: ["nox_incertidumbre"],
+    })
+    .refine(
+      (a) =>
+        a.presion_minima_psig == null ||
+        a.presion_llenado_psig == null ||
+        a.presion_minima_psig < a.presion_llenado_psig,
+      {
+        message:
+          "La presión mínima de uso tiene que ser menor que la de llenado",
+        path: ["presion_minima_psig"],
+      },
+    );
+}
+
+export const AltaCilindroSchema = conReglas(
+  z.object({
+    ...datosCilindro,
     gas: z.enum(GASES_CILINDRO, { message: "Gas no admitido" }),
-    concentracion: z
-      .number({ message: "Falta la concentración" })
-      .positive("La concentración tiene que ser positiva"),
-    unidad: z.enum(UNIDADES_CILINDRO, { message: "Unidad no admitida" }),
-    /** La incertidumbre de la concentración, en % (el «± 1 %» del certificado). */
-    incertidumbre: porcentaje("Falta la incertidumbre de la concentración"),
-    /** Solo en un cilindro de NO: el NOx total, en la misma unidad. */
-    nox_concentracion: positivo("La concentración de NOx"),
-    /** Si el certificado lo da con incertidumbre; sin ella, es de referencia. */
-    nox_incertidumbre: porcentaje("Falta la incertidumbre del NOx").nullish(),
-    certificado: z
-      .string()
-      .trim()
-      .min(1, "Falta el número de certificado")
-      .max(100, "El número de certificado no puede pasar de 100 caracteres"),
-    certificado_el: fecha,
-    vence_el: fecha,
-    proveedor_id: z.number().int().positive().nullish(),
-    /** La conexión de la válvula: el número CGA de tres cifras (350, 660). */
-    valvula_cga: z
-      .string()
-      .trim()
-      .regex(/^\d{3}$/, "La válvula es un número CGA de tres cifras"),
-    presion_llenado_psig: positivo("La presión de llenado"),
-    presion_minima_psig: positivo("La presión mínima de uso"),
-    volumen_ft3: positivo("El volumen"),
-    /** El número de parte del proveedor (como el de un repuesto). */
-    numero_parte: z
-      .string()
-      .trim()
-      .max(100, "El número de parte no puede pasar de 100 caracteres")
-      .nullish(),
     sitio: CodigoSchema,
     instante: InstanteSchema,
-    motivo: MotivoSchema,
     /** El PDF del certificado, si se tiene a mano. */
     pdf: ArchivoPdfSchema.nullish(),
-  })
-  .refine((a) => a.vence_el > a.certificado_el, {
-    message: "El vencimiento tiene que ser posterior a la certificación",
-    path: ["vence_el"],
-  })
-  .refine((a) => a.gas === "no" || a.nox_concentracion == null, {
-    message: "El NOx solo va en un cilindro de NO",
-    path: ["nox_concentracion"],
-  })
-  .refine((a) => a.nox_incertidumbre == null || a.nox_concentracion != null, {
-    message: "La incertidumbre del NOx va con su concentración",
-    path: ["nox_incertidumbre"],
-  })
-  .refine(
-    (a) =>
-      a.presion_minima_psig == null ||
-      a.presion_llenado_psig == null ||
-      a.presion_minima_psig < a.presion_llenado_psig,
-    {
-      message: "La presión mínima de uso tiene que ser menor que la de llenado",
-      path: ["presion_minima_psig"],
-    },
-  );
+  }),
+).refine((a) => a.gas === "no" || a.nox_concentracion == null, {
+  message: "El NOx solo va en un cilindro de NO",
+  path: ["nox_concentracion"],
+});
 export type AltaCilindroPedido = z.infer<typeof AltaCilindroSchema>;
+
+// ---- Edición -----------------------------------------------------------------------
+// Corrige los datos de un cilindro ya dado de alta: todos como quedan, salvo el
+// gas (data V33, editar_cilindro). La incertidumbre y la válvula pueden venir
+// vacías solo si el cilindro no las tenía (uno de antes de V33): eso, y que el
+// NOx vaya solo en uno de NO, lo decide la base, que conoce el cilindro.
+export const EdicionCilindroSchema = conReglas(
+  z.object({
+    ...datosCilindro,
+    incertidumbre: datosCilindro.incertidumbre.nullable(),
+    valvula_cga: datosCilindro.valvula_cga.nullable(),
+  }),
+);
+export type EdicionCilindroPedido = z.infer<typeof EdicionCilindroSchema>;
 
 // ---- Movimientos de un cilindro que ya existe --------------------------------------
 //   traslado     a otro sitio (si estaba conectado, se desconecta)
@@ -219,6 +262,8 @@ export type Cilindro = {
   presion_minima_psig: number | null;
   volumen_ft3: number | null;
   numero_parte: string | null;
+  /** Quien prepara y certifica la mezcla (Airgas, Praxair). */
+  fabricante: string | null;
   /** El número del certificado. */
   certificado: string;
   /** Fechas (AAAA-MM-DD), sin hora: las del certificado. */
@@ -244,7 +289,33 @@ export type Cilindro = {
   certificado_archivo: string | null;
 };
 
-export type TipoEnLogCilindro = "alta" | TipoMovimientoCilindro | "anulacion";
+export type TipoEnLogCilindro =
+  | "alta"
+  | TipoMovimientoCilindro
+  | "anulacion"
+  | "edicion";
+
+/** Los datos que una edición puede cambiar, como los nombra `cambios`. */
+export const CAMPOS_EDITABLES_CILINDRO = [
+  "numero_cilindro",
+  "concentracion",
+  "unidad",
+  "incertidumbre",
+  "nox_concentracion",
+  "nox_incertidumbre",
+  "certificado",
+  "certificado_el",
+  "vence_el",
+  "proveedor",
+  "fabricante",
+  "valvula_cga",
+  "presion_llenado_psig",
+  "presion_minima_psig",
+  "volumen_ft3",
+  "numero_parte",
+] as const;
+export type CampoEditableCilindro = (typeof CAMPOS_EDITABLES_CILINDRO)[number];
+type ValorDato = string | number | null;
 
 /** Una fila del log de un cilindro (inventario.v_cilindro_movimiento). */
 export type MovimientoCilindro = {
@@ -274,4 +345,11 @@ export type MovimientoCilindro = {
   procedencia: "portal" | "migracion" | "importacion";
   anulado: boolean;
   anulable: boolean;
+  /**
+   * En una edición: qué cambió, [antes, después], con el proveedor por su
+   * nombre y las fechas como AAAA-MM-DD. Null en los demás movimientos.
+   */
+  cambios: Partial<
+    Record<CampoEditableCilindro, [ValorDato, ValorDato]>
+  > | null;
 };

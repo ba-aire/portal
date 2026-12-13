@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { fabricantesConocidos } from "@/lib/inventario/cilindros/formulario";
 import {
   type Cilindro,
   GASES_CILINDRO,
@@ -167,6 +168,7 @@ export default function Cilindros({
             catalogo={catalogo}
             proveedores={proveedores}
             onProveedores={recargar}
+            fabricantes={fabricantesConocidos(cilindros ?? [])}
           />
         )
       }

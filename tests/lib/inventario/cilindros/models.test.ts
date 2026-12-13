@@ -4,6 +4,7 @@ import {
   AltaCilindroSchema,
   ArchivoPdfSchema,
   CertificadoSchema,
+  EdicionCilindroSchema,
   MAX_PDF_BYTES,
   MovimientoCilindroSchema,
 } from "@/lib/inventario/cilindros/models";
@@ -136,6 +137,44 @@ describe("los datos del certificado y del cilindro (data V33)", () => {
     expect(
       error(AltaCilindroSchema.safeParse({ ...ALTA, volumen_ft3: 0 })),
     ).toBe("El volumen tiene que ser mayor que cero");
+  });
+});
+
+describe("la edición de los datos (data V33)", () => {
+  const { gas: _g, sitio: _s, instante: _i, ...EDICION } = ALTA;
+
+  it("acepta los datos sin gas, sitio ni instante, y recorta el fabricante", () => {
+    const r = EdicionCilindroSchema.safeParse({
+      ...EDICION,
+      fabricante: " Airgas ",
+    });
+    expect(r.success).toBe(true);
+    expect(r.data?.fabricante).toBe("Airgas");
+    expect(r.data).not.toHaveProperty("gas");
+  });
+
+  it("deja la incertidumbre y la válvula vacías (un cilindro de antes de V33)", () => {
+    expect(
+      EdicionCilindroSchema.safeParse({
+        ...EDICION,
+        incertidumbre: null,
+        valvula_cga: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("con las mismas reglas que el alta", () => {
+    expect(
+      error(
+        EdicionCilindroSchema.safeParse({
+          ...EDICION,
+          vence_el: "2026-11-01",
+        }),
+      ),
+    ).toMatch(/vencimiento/i);
+    expect(
+      error(EdicionCilindroSchema.safeParse({ ...EDICION, motivo: "corto" })),
+    ).toBeDefined();
   });
 });
 

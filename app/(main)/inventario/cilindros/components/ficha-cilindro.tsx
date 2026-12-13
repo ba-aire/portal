@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
 import { Badge } from "@/components/ui/badge";
 import { withBasePath } from "@/lib/base-path";
+import { fabricantesConocidos } from "@/lib/inventario/cilindros/formulario";
 import {
   conMedida,
   formatearFecha,
@@ -20,6 +21,7 @@ import MarcoInventario from "../../components/marco";
 import { UsoDelCilindro } from "../../components/uso";
 import AdjuntarCertificado from "./adjuntar-certificado";
 import { BadgeConectado, BadgeVigencia } from "./badges";
+import EditarCilindro from "./editar-cilindro";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
 import TablaMovimientosCilindro from "./tabla-movimientos";
 import { useCilindros } from "./use-cilindros";
@@ -47,9 +49,8 @@ export default function FichaCilindro({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { cilindros, movimientos, error, cargando, recargar } = useCilindros({
-    cilindro_id: id,
-  });
+  const { cilindros, proveedores, movimientos, error, cargando, recargar } =
+    useCilindros({ cilindro_id: id });
   const cilindro = cilindros?.find((c) => c.cilindro_id === id) ?? null;
   const conNombre: NombreCilindro | null = cilindro ?? nombre;
 
@@ -195,6 +196,13 @@ export default function FichaCilindro({
             </dl>
             {puedeEditar && (
               <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
+                <EditarCilindro
+                  cilindro={cilindro}
+                  proveedores={proveedores}
+                  onProveedores={recargar}
+                  fabricantes={fabricantesConocidos(cilindros ?? [])}
+                  onEditado={recargar}
+                />
                 <AdjuntarCertificado
                   cilindro={cilindro}
                   onAdjuntado={recargar}
@@ -209,6 +217,7 @@ export default function FichaCilindro({
             className="lg:col-start-1"
           >
             <dl className="divide-y divide-border">
+              <Dato termino="Fabricante">{oSinDato(cilindro.fabricante)}</Dato>
               <Dato termino="Válvula">
                 {oSinDato(
                   cilindro.valvula_cga && `CGA ${cilindro.valvula_cga}`,

@@ -15,6 +15,7 @@ vi.mock("@/lib/inventario/cilindros/repository", () => ({
   registrarMovimientoCilindro: vi.fn(),
   anularMovimientoCilindro: vi.fn(),
   adjuntarCertificado: vi.fn(),
+  editarCilindro: vi.fn(),
   leerDocumento: vi.fn(),
 }));
 vi.mock("@/lib/inventario/proveedores/repository", () => ({
@@ -28,6 +29,7 @@ vi.mock("@/lib/revision/service", async (original) => ({
 }));
 
 import { POST as certificado } from "@/app/api/inventario/cilindros/[id]/certificado/route";
+import { PUT as editar } from "@/app/api/inventario/cilindros/[id]/route";
 import { POST as anular } from "@/app/api/inventario/cilindros/movimientos/[id]/anular/route";
 import {
   POST as movimiento,
@@ -48,6 +50,7 @@ import {
   adjuntarCertificado,
   altaCilindro,
   anularMovimientoCilindro,
+  editarCilindro,
   leerDocumento,
   listarCilindros,
   listarMovimientosCilindro,
@@ -82,6 +85,7 @@ const ALTA = {
   instante: INSTANTE,
   motivo: MOTIVO,
 };
+const { gas: _g, sitio: _s, instante: _i, ...EDICION } = ALTA;
 const CONEXION = {
   tipo: "conexion",
   cilindro_id: 2,
@@ -125,6 +129,10 @@ const cuerpo = async (r: Response) => (await r.json()) as { error?: string };
 const ESCRITURAS = [
   ["el alta", () => alta(formulario("/cilindros", ALTA))],
   ["un movimiento", () => movimiento(json("/cilindros/movimientos", CONEXION))],
+  [
+    "la edición de los datos",
+    () => editar(json("/cilindros/2", EDICION, "PUT"), ctx("2")),
+  ],
   [
     "una anulación",
     () =>
@@ -323,6 +331,49 @@ describe("POST /api/inventario/cilindros", () => {
     const res = await alta(formulario("/cilindros", ALTA));
     expect(res.status).toBe(500);
     expect((await cuerpo(res)).error).not.toContain("se cayó");
+  });
+});
+
+describe("PUT /api/inventario/cilindros/:id", () => {
+  it("200 con el movimiento; quién edita lo pone la sesión", async () => {
+    vi.mocked(editarCilindro).mockResolvedValue(9);
+    const r = await editar(
+      json("/cilindros/2", { ...EDICION, fabricante: "Airgas" }, "PUT"),
+      ctx("2"),
+    );
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ movimiento_id: 9 });
+    const [id, pedido, usuario] = vi.mocked(editarCilindro).mock.calls[0];
+    expect(id).toBe(2);
+    expect(pedido).toMatchObject({
+      fabricante: "Airgas",
+      certificado: "CERT-9",
+    });
+    expect(usuario).toBe("ana@example.com");
+  });
+
+  it("404 con un id que no es número; 400 sin motivo, sin tocar la base", async () => {
+    expect(
+      (await editar(json("/cilindros/x", EDICION, "PUT"), ctx("x"))).status,
+    ).toBe(404);
+    expect(
+      (
+        await editar(
+          json("/cilindros/2", { ...EDICION, motivo: "" }, "PUT"),
+          ctx("2"),
+        )
+      ).status,
+    ).toBe(400);
+    expect(editarCilindro).not.toHaveBeenCalled();
+  });
+
+  it("400 con el mensaje de la base cuando la rechaza", async () => {
+    vi.mocked(editarCilindro).mockRejectedValue(
+      pgError("22023", "la edicion no cambia ningun dato del cilindro CC-123"),
+    );
+    const r = await editar(json("/cilindros/2", EDICION, "PUT"), ctx("2"));
+    expect(r.status).toBe(400);
+    expect((await cuerpo(r)).error).toMatch(/no cambia ningun dato/);
   });
 });
 

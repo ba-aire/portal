@@ -5,6 +5,7 @@ import type {
   MovimientoCilindro,
 } from "@/lib/inventario/cilindros/models";
 import {
+  cambiosDeEdicion,
   conMedida,
   detalleMovimientoCilindro,
   filtrarCilindros,
@@ -33,6 +34,7 @@ const CILINDRO: Cilindro = {
   presion_minima_psig: 150,
   volumen_ft3: 144,
   numero_parte: null,
+  fabricante: "Airgas",
   certificado: "CERT-9",
   certificado_el: "2026-11-12",
   vence_el: "2028-11-11",
@@ -77,6 +79,7 @@ const MOVIMIENTO: MovimientoCilindro = {
   procedencia: "portal",
   anulado: false,
   anulable: true,
+  cambios: null,
 };
 const m = (cambios: Partial<MovimientoCilindro>): MovimientoCilindro => ({
   ...MOVIMIENTO,
@@ -309,5 +312,42 @@ describe("los datos del certificado y del cilindro (data V33)", () => {
     expect(conMedida(2215, "psig")).toBe("2.215 psig");
     expect(conMedida(83.4, "ft³")).toBe("83,4 ft³");
     expect(conMedida(null, "psig")).toBeNull();
+  });
+});
+
+describe("una edición de datos (data V33)", () => {
+  const edicion = m({
+    tipo: "edicion",
+    instante: null,
+    anulable: false,
+    cambios: {
+      vence_el: ["2027-11-08", "2028-11-08"],
+      concentracion: [4005, 4012],
+      presion_llenado_psig: [null, 2000],
+      valvula_cga: ["350", "660"],
+      fabricante: ["Airgas", null],
+    },
+  });
+
+  it("dice qué cambió, en el orden de la ficha y con el formato de cada dato", () => {
+    expect(cambiosDeEdicion(edicion)).toEqual([
+      { campo: "Concentración", antes: "4.005", despues: "4.012" },
+      { campo: "Vence el", antes: "08/11/2027", despues: "08/11/2028" },
+      { campo: "Fabricante", antes: "Airgas", despues: "—" },
+      { campo: "Válvula", antes: "CGA 350", despues: "CGA 660" },
+      { campo: "Presión de llenado", antes: "—", despues: "2.000 psig" },
+    ]);
+  });
+
+  it("en una línea, para el detalle del movimiento", () => {
+    expect(
+      detalleMovimientoCilindro(
+        m({ tipo: "edicion", cambios: { certificado: ["A-1", "A-2"] } }),
+      ),
+    ).toBe("Certificado: A-1 → A-2");
+  });
+
+  it("los demás movimientos no tienen cambios", () => {
+    expect(cambiosDeEdicion(MOVIMIENTO)).toEqual([]);
   });
 });

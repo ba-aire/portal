@@ -32,6 +32,7 @@ import {
   adjuntarCertificado,
   altaCilindro,
   anularMovimientoCilindro,
+  editarCilindro,
   leerDocumento,
   listarCilindros,
   listarMovimientosCilindro,
@@ -133,6 +134,7 @@ describe("escritura", () => {
       "2026-11-01",
       "2028-11-01",
       3,
+      null,
       "350",
       null,
       null,
@@ -157,17 +159,61 @@ describe("escritura", () => {
         presion_minima_psig: 150,
         volumen_ft3: 83.4,
         numero_parte: "E02NI99E80ACC9C",
+        fabricante: "Airgas",
       },
       "ana@example.com",
     );
     const params = consulta.mock.calls[1][1] as unknown[];
     expect(params.slice(4, 7)).toEqual([1, 80.3, 1.4]);
-    expect(params.slice(11, 16)).toEqual([
+    expect(params.slice(10, 17)).toEqual([
+      3,
+      "Airgas",
       "350",
       2215,
       150,
       83.4,
       "E02NI99E80ACC9C",
+    ]);
+  });
+
+  it("la edición llama a editar_cilindro con el cilindro primero y sin gas", async () => {
+    const { gas: _g, sitio: _s, instante: _i, ...datos } = ALTA;
+    expect(
+      await editarCilindro(
+        2,
+        {
+          ...datos,
+          incertidumbre: null,
+          fabricante: "Linde",
+          valvula_cga: null,
+        },
+        "ana@example.com",
+      ),
+    ).toBe(42);
+    expect(sqls()[0]).toBe(
+      "SET LOCAL TimeZone = 'America/Argentina/Buenos_Aires'",
+    );
+    expect(sqls()[1]).toContain("inventario.editar_cilindro(");
+    expect(consulta.mock.calls[1][1]).toEqual([
+      2,
+      "CC-123",
+      40.1,
+      "ppm",
+      null,
+      null,
+      null,
+      "CERT-9",
+      "2026-11-01",
+      "2028-11-01",
+      3,
+      "Linde",
+      null,
+      null,
+      null,
+      null,
+      null,
+      MOTIVO,
+      "ana@example.com",
     ]);
   });
 
