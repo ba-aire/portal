@@ -39,8 +39,8 @@ function resumen(visibles: Repuesto[], total: number) {
   const sin = visibles.filter((r) => r.cantidad_total <= 0).length;
   const repuestos = n === 1 ? "repuesto" : "repuestos";
   return sin > 0
-    ? `${cuenta} ${repuestos}: ${sin} sin stock.`
-    : `${cuenta} ${repuestos}.`;
+    ? `${cuenta} ${repuestos}: ${sin} sin stock`
+    : `${cuenta} ${repuestos}`;
 }
 
 /** Las marcas del catálogo, para sugerir en el alta. */
@@ -108,20 +108,32 @@ export default function Repuestos({
         )
       }
     >
-      <FilaFiltros>
-        <Buscador
-          id="repuestos-buscar"
-          valor={texto}
-          onCambio={setTexto}
-          placeholder="Marca, parte o descripción"
-        />
+      <FilaFiltros
+        buscador={
+          <Buscador
+            id="repuestos-buscar"
+            valor={texto}
+            onCambio={setTexto}
+            placeholder="Marca, parte o descripción"
+          />
+        }
+        activos={
+          [modelo, sitio].filter((v) => v !== TODAS).length +
+          (stock !== "todos" ? 1 : 0)
+        }
+        onLimpiar={() => {
+          setModelo(TODAS);
+          setSitio(TODAS);
+          setStock("todos");
+        }}
+        resultado={repuestos && resumen(visibles, repuestos.length)}
+      >
         <Selector
           id="repuestos-modelo"
           etiqueta="Sirve para"
           valor={modelo}
           onCambio={setModelo}
           todas="Todos"
-          ancho="w-52"
           opciones={[
             { valor: GENERICOS, texto: "Solo genéricos" },
             ...modelos.map((m) => ({
@@ -146,22 +158,19 @@ export default function Repuestos({
           valor={stock}
           onCambio={(v) => setStock(v as StockFiltro)}
           todas={null}
-          ancho="w-36"
+          predeterminado="todos"
           opciones={STOCK_FILTRO.map((e) => ({
             valor: e.valor,
             texto: e.texto,
           }))}
         />
       </FilaFiltros>
-
-      {repuestos && (
-        <p className="text-sm text-muted-foreground">
-          {resumen(visibles, repuestos.length)}
-          {modelo !== TODAS &&
-            modelo !== GENERICOS &&
-            " Con un modelo elegido, también se listan los genéricos."}
+      {modelo !== TODAS && modelo !== GENERICOS && (
+        <p className="-mt-2 text-[13px] text-muted-foreground">
+          Con un modelo elegido, también se listan los genéricos.
         </p>
       )}
+
       {visibles.length > 0 && (
         // Scrollea la tabla, no la página, como la de Equipos.
         <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto">

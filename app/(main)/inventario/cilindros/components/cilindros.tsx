@@ -34,7 +34,6 @@ import { sitiosActivos } from "@/lib/inventario/presentacion";
 import {
   Buscador,
   FilaFiltros,
-  GrupoFiltros,
   Selector,
   TODAS,
 } from "../../components/filtros";
@@ -73,8 +72,8 @@ function resumen(
   ].filter(Boolean);
   const cilindros = n === 1 ? "cilindro" : "cilindros";
   return partes.length > 0
-    ? `${cuenta} ${cilindros}: ${partes.join(", ")}.`
-    : `${cuenta} ${cilindros}.`;
+    ? `${cuenta} ${cilindros}: ${partes.join(", ")}`
+    : `${cuenta} ${cilindros}`;
 }
 
 /**
@@ -131,75 +130,78 @@ export default function Cilindros({
         )
       }
     >
-      <FilaFiltros>
-        <GrupoFiltros>
+      <FilaFiltros
+        buscador={
           <Buscador
             id="cilindros-buscar"
             valor={texto}
             onCambio={setTexto}
             placeholder="Número o certificado"
           />
-          <Selector
-            id="cilindros-gas"
-            etiqueta="Gas"
-            valor={gas}
-            onCambio={setGas}
-            todas="Todos"
-            ancho="w-32"
-            opciones={GASES_CILINDRO.map((g) => ({
-              valor: g,
-              texto: NOMBRE_GAS[g],
-            }))}
-          />
-          <Selector
-            id="cilindros-vigencia"
-            etiqueta="Vigencia"
-            valor={vigenciaFiltro}
-            onCambio={setVigenciaFiltro}
-            ancho="w-44"
-            opciones={VIGENCIAS_FILTRO}
-          />
-        </GrupoFiltros>
-        <GrupoFiltros>
-          <Selector
-            id="cilindros-sitio"
-            etiqueta="Ubicación"
-            valor={sitio}
-            onCambio={setSitio}
-            opciones={sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
-              valor: s.sitio_code,
-              texto: s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre,
-            }))}
-          />
-          <Selector
-            id="cilindros-uso"
-            etiqueta="Uso"
-            valor={uso}
-            onCambio={setUso}
-            todas="Todos"
-            ancho="w-36"
-            opciones={USOS_FILTRO}
-          />
-          <Selector
-            id="cilindros-estado"
-            etiqueta="Estado"
-            valor={estado}
-            onCambio={(v) => setEstado(v as EstadoFiltro)}
-            todas={null}
-            ancho="w-44"
-            opciones={ESTADOS_FILTRO.map((e) => ({
-              valor: e.valor,
-              texto: e.texto,
-            }))}
-          />
-        </GrupoFiltros>
+        }
+        activos={
+          [gas, vigenciaFiltro, sitio, uso].filter((v) => v !== TODAS).length +
+          (estado !== "activos" ? 1 : 0)
+        }
+        onLimpiar={() => {
+          setGas(TODAS);
+          setVigenciaFiltro(TODAS);
+          setSitio(TODAS);
+          setUso(TODAS);
+          setEstado("activos");
+        }}
+        resultado={cilindros && resumen(visibles, cilindros.length)}
+      >
+        <Selector
+          id="cilindros-gas"
+          etiqueta="Gas"
+          valor={gas}
+          onCambio={setGas}
+          todas="Todos"
+          opciones={GASES_CILINDRO.map((g) => ({
+            valor: g,
+            texto: NOMBRE_GAS[g],
+          }))}
+        />
+        <Selector
+          id="cilindros-vigencia"
+          etiqueta="Vigencia"
+          valor={vigenciaFiltro}
+          onCambio={setVigenciaFiltro}
+          opciones={VIGENCIAS_FILTRO}
+        />
+        <Selector
+          id="cilindros-sitio"
+          etiqueta="Ubicación"
+          valor={sitio}
+          onCambio={setSitio}
+          opciones={sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
+            valor: s.sitio_code,
+            texto: s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre,
+          }))}
+        />
+        <Selector
+          id="cilindros-uso"
+          etiqueta="Uso"
+          valor={uso}
+          onCambio={setUso}
+          todas="Todos"
+          opciones={USOS_FILTRO}
+        />
+        <Selector
+          id="cilindros-estado"
+          etiqueta="Estado"
+          valor={estado}
+          onCambio={(v) => setEstado(v as EstadoFiltro)}
+          todas={null}
+          predeterminado="activos"
+          opciones={ESTADOS_FILTRO.map((e) => ({
+            valor: e.valor,
+            texto: e.texto,
+          }))}
+        />
       </FilaFiltros>
 
-      {cilindros && (
-        <p className="text-sm text-muted-foreground">
-          {resumen(visibles, cilindros.length)}
-        </p>
-      )}
       {visibles.length > 0 && (
         // Scrollea la tabla, no la página, como la de Equipos.
         <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto">

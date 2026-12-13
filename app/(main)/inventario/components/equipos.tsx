@@ -28,13 +28,7 @@ import {
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
-import {
-  Buscador,
-  FilaFiltros,
-  GrupoFiltros,
-  Selector,
-  TODAS,
-} from "./filtros";
+import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
 import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
 import { useInventario } from "./use-inventario";
@@ -235,73 +229,80 @@ export default function Equipos({
       }
       llenarAlto
     >
-      <FilaFiltros>
-        <GrupoFiltros>
+      <FilaFiltros
+        buscador={
           <Buscador id="equipos-buscar" valor={texto} onCambio={setTexto} />
-          <Selector
-            id="equipos-clase"
-            etiqueta="Clase"
-            valor={clase}
-            onCambio={setClase}
-            opciones={(catalogo?.clases ?? []).map((c) => ({
-              valor: c.clase,
-              texto: c.nombre,
-            }))}
-          />
-          <Selector
-            id="equipos-marca"
-            etiqueta="Marca"
-            valor={marca}
-            onCambio={elegirMarca}
-            opciones={marcas}
-            ancho="w-40"
-          />
-          <Selector
-            id="equipos-modelo"
-            etiqueta="Modelo"
-            valor={modelo}
-            onCambio={setModelo}
-            opciones={modelos}
-            todas="Todos"
-            ancho="w-44"
-          />
-        </GrupoFiltros>
-        <GrupoFiltros>
-          <Selector
-            id="equipos-ubicacion"
-            etiqueta="Ubicación"
-            valor={ubicacion}
-            onCambio={setUbicacion}
-            opciones={opcionesUbicacion(
-              catalogo?.sitios ?? [],
-              instrumentos ?? [],
-            )}
-          />
-          <Selector
-            id="equipos-estado"
-            etiqueta="Estado"
-            valor={estado}
-            onCambio={setEstado}
-            todas="Todos"
-            // Los deducidos (data V32): `operativo` solo queda en la
-            // historia, ningún equipo está hoy en ese estado.
-            opciones={[
-              ...(catalogo?.estados ?? [])
-                .filter((e) => e.deducido)
-                .map((e) => ({ valor: e.estado, texto: e.nombre })),
-              { valor: SIN_ESTADO, texto: "Sin estado" },
-            ]}
-          />
-        </GrupoFiltros>
+        }
+        activos={
+          [clase, marca, modelo, ubicacion, estado].filter((v) => v !== TODAS)
+            .length
+        }
+        onLimpiar={() => {
+          setClase(TODAS);
+          setMarca(TODAS);
+          setModelo(TODAS);
+          setUbicacion(TODAS);
+          setEstado(TODAS);
+        }}
+        resultado={
+          instrumentos &&
+          (visibles.length === instrumentos.length
+            ? `${instrumentos.length} equipos`
+            : `${visibles.length} de ${instrumentos.length} equipos`)
+        }
+      >
+        <Selector
+          id="equipos-clase"
+          etiqueta="Clase"
+          valor={clase}
+          onCambio={setClase}
+          opciones={(catalogo?.clases ?? []).map((c) => ({
+            valor: c.clase,
+            texto: c.nombre,
+          }))}
+        />
+        <Selector
+          id="equipos-marca"
+          etiqueta="Marca"
+          valor={marca}
+          onCambio={elegirMarca}
+          opciones={marcas}
+        />
+        <Selector
+          id="equipos-modelo"
+          etiqueta="Modelo"
+          valor={modelo}
+          onCambio={setModelo}
+          opciones={modelos}
+          todas="Todos"
+        />
+        <Selector
+          id="equipos-ubicacion"
+          etiqueta="Ubicación"
+          valor={ubicacion}
+          onCambio={setUbicacion}
+          opciones={opcionesUbicacion(
+            catalogo?.sitios ?? [],
+            instrumentos ?? [],
+          )}
+        />
+        <Selector
+          id="equipos-estado"
+          etiqueta="Estado"
+          valor={estado}
+          onCambio={setEstado}
+          todas="Todos"
+          // Los deducidos (data V32): `operativo` solo queda en la
+          // historia, ningún equipo está hoy en ese estado.
+          opciones={[
+            ...(catalogo?.estados ?? [])
+              .filter((e) => e.deducido)
+              .map((e) => ({ valor: e.estado, texto: e.nombre })),
+            { valor: SIN_ESTADO, texto: "Sin estado" },
+          ]}
+        />
       </FilaFiltros>
 
-      {instrumentos && (
-        <p className="text-sm text-muted-foreground">
-          {visibles.length === instrumentos.length
-            ? `${instrumentos.length} equipos.`
-            : `${visibles.length} de ${instrumentos.length} equipos.`}
-        </p>
-      )}
       {visibles.length > 0 && (
         // Angosto (un teléfono, una notebook chica con la barra abierta):
         // una tarjeta por equipo con lo mismo que la fila.
