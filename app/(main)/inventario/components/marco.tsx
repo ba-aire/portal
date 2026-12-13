@@ -117,22 +117,28 @@ export default function MarcoInventario({
           description={descripcion}
           insignia={insignia}
           mayusculas={!nombrePropio}
+          accionesAlLado
           acciones={
             <div className="flex items-center gap-2">
               {onRecargar && (
+                // En un marco angosto, solo el ícono (cuadrado, como los demás
+                // botones de 32 px); el texto queda para el lector de pantalla.
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={onRecargar}
                   disabled={cargando}
                   title="Volver a leer el inventario"
+                  className="w-8 px-0 @min-[640px]/marco:w-auto @min-[640px]/marco:px-3"
                 >
                   {cargando ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <RefreshCw className="h-4 w-4" />
                   )}
-                  <span className="sr-only sm:not-sr-only">Actualizar</span>
+                  <span className="sr-only @min-[640px]/marco:not-sr-only">
+                    Actualizar
+                  </span>
                 </Button>
               )}
               {acciones}

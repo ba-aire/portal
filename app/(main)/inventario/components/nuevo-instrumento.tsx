@@ -1,11 +1,10 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +30,7 @@ import {
   ahoraBuenosAires,
   buenosAiresAIso,
 } from "@/lib/inventario/presentacion";
+import { BotonDarDeAlta } from "./boton-alta";
 import { CampoInstante, CampoMotivo } from "./campos";
 
 // marca y modelo viajan juntos en el valor del select: "THERMO|42i".
@@ -122,10 +122,7 @@ export default function NuevoInstrumento({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Plus className="h-4 w-4" />
-          Dar de alta
-        </Button>
+        <BotonDarDeAlta />
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>

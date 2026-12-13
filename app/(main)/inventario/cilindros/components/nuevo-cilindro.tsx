@@ -1,11 +1,10 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +35,7 @@ import {
   sitiosActivos,
 } from "@/lib/inventario/presentacion";
 import type { Proveedor } from "@/lib/inventario/proveedores/models";
+import { BotonDarDeAlta } from "../../components/boton-alta";
 import {
   CampoInstante,
   CampoMotivo,
@@ -170,10 +170,7 @@ export default function NuevoCilindro({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Plus className="h-4 w-4" />
-          Dar de alta
-        </Button>
+        <BotonDarDeAlta />
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>

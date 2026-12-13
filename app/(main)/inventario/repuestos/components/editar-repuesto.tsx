@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Pencil, Plus } from "lucide-react";
+import { Loader2, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { faltante } from "@/lib/faltante";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import type { Repuesto } from "@/lib/inventario/repuestos/models";
+import { BotonDarDeAlta } from "../../components/boton-alta";
 import { enviar } from "../../components/enviar-movimiento";
 
 // Las unidades más comunes, para sugerir; se puede escribir otra.
@@ -137,10 +138,7 @@ export default function EditarRepuesto({
             Editar
           </Button>
         ) : (
-          <Button variant="outline">
-            <Plus className="h-4 w-4" />
-            Dar de alta
-          </Button>
+          <BotonDarDeAlta />
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
