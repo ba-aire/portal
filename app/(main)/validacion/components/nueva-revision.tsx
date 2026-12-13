@@ -3,6 +3,7 @@
 import { AlertTriangle, Eye, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BOTON } from "@/components/campos-consulta";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -150,7 +151,7 @@ export default function NuevaRevision({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button>
+        <Button className={BOTON}>
           <Plus className="h-4 w-4" />
           Nueva revisión
         </Button>

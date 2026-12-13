@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, Search } from "lucide-react";
+import { ChevronDownIcon, Loader2, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -70,6 +70,20 @@ export const promedioOptions = [
   { label: "Media móvil 8 h", value: "mov8h" },
   { label: "Media móvil 24 h", value: "mov24h" },
 ];
+
+/**
+ * El valor del botón de estaciones: el nombre si es una, la cantidad si son
+ * más (el patrón de Primer para selecciones múltiples).
+ */
+function textoEstaciones(codigos: string[]): string {
+  if (codigos.length === 0) return "Elegir estaciones";
+  if (codigos.length === 1) {
+    return (
+      OPCIONES_ESTACION.find((o) => o.value === codigos[0])?.label ?? codigos[0]
+    );
+  }
+  return `${codigos.length} estaciones`;
+}
 
 interface FiltrosProps {
   currentFilters: FiltrosType;
@@ -259,12 +273,7 @@ export default function Filtros({
                   className={cn("w-44 justify-between font-normal", CONTROL)}
                   disabled={isLoading}
                 >
-                  {selectedLocations.length > 0
-                    ? `${selectedLocations.length} seleccionada$${""}`.replace(
-                        "$",
-                        selectedLocations.length === 1 ? "" : "s",
-                      )
-                    : "Elegir estaciones"}
+                  {textoEstaciones(selectedLocations)}
                   <ChevronDownIcon />
                 </Button>
               </PopoverTrigger>
@@ -386,7 +395,12 @@ export default function Filtros({
             </div>
           )}
           <Button className={BOTON} onClick={handleApply} disabled={isLoading}>
-            <Search className="h-4 w-4" />
+            {/* Mientras busca, el botón lo dice (estado "cargando"). */}
+            {isLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}
             Buscar datos
           </Button>
         </div>

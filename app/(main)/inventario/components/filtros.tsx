@@ -39,7 +39,11 @@ import { cn } from "@/lib/utils";
 // Con el marco angosto (un teléfono, `@container/marco` < 640 px) los
 // selectores no entran: queda el buscador y un botón «Filtros» con la cantidad
 // aplicada, que abre una hoja con los mismos selectores, uno debajo del otro y
-// con su etiqueta encima.
+// con su etiqueta encima. Con la hoja cerrada, los filtros aplicados quedan a
+// la vista debajo del buscador, cada uno con su «×» para quitarlo, y «Limpiar»
+// si hay más de uno: sin esa vista hay que abrir la hoja para saber qué filtra
+// la lista y para sacar un filtro (Baymard, «Applied Filters» overview; el
+// patrón de filtrado de Carbon pide la cantidad y limpiar sin reabrir).
 
 export const TODAS = "__todas__";
 
@@ -49,8 +53,12 @@ export const TODAS = "__todas__";
  */
 const APLICADO = "border-secondary bg-secondary/10";
 
-/** Si los selectores van en la barra o apilados en la hoja de «Filtros». */
-const EnHoja = createContext(false);
+/**
+ * Cómo se dibuja cada selector: en la barra, apilado en la hoja de «Filtros»,
+ * o, con el marco angosto, solo si está aplicado, como un chip que lo quita.
+ */
+type Modo = "barra" | "hoja" | "chip";
+const ModoSelector = createContext<Modo>("barra");
 
 /** La barra: buscador, selectores, «Limpiar» y la cuenta de resultados. */
 export function FilaFiltros({
@@ -117,9 +125,9 @@ export function FilaFiltros({
               {resultado}
             </SheetDescription>
           </SheetHeader>
-          <EnHoja.Provider value={true}>
+          <ModoSelector.Provider value="hoja">
             <div className="grid gap-4 py-4">{children}</div>
-          </EnHoja.Provider>
+          </ModoSelector.Provider>
           <SheetFooter className="flex-row justify-end gap-2">
             <Button variant="outline" onClick={onLimpiar}>
               Limpiar
@@ -128,6 +136,13 @@ export function FilaFiltros({
           </SheetFooter>
         </SheetContent>
       </Sheet>
+      {/* Angosto: los aplicados a la vista, en su propia línea. */}
+      {activos > 0 && (
+        <div className="flex basis-full flex-wrap items-center gap-1.5 @min-[640px]/marco:hidden">
+          <ModoSelector.Provider value="chip">{children}</ModoSelector.Provider>
+          {activos > 1 && limpiar}
+        </div>
+      )}
       {resultado && (
         <p role="status" className="ml-auto text-[13px] text-muted-foreground">
           {resultado}
@@ -192,7 +207,7 @@ export function Selector({
    */
   predeterminado?: string;
 }) {
-  const enHoja = useContext(EnHoja);
+  const modo = useContext(ModoSelector);
   const aplicado = valor !== predeterminado;
   const texto =
     valor === TODAS
@@ -209,7 +224,26 @@ export function Selector({
     </SelectContent>
   );
 
-  if (enHoja) {
+  if (modo === "chip") {
+    if (!aplicado) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => onCambio(predeterminado)}
+        aria-label={`Quitar el filtro ${etiqueta}: ${texto}`}
+        className={cn(
+          "inline-flex h-8 max-w-full items-center gap-1 rounded-full border pl-3 pr-2 text-[13px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+          APLICADO,
+        )}
+      >
+        <span className="shrink-0 text-muted-foreground">{etiqueta}:</span>
+        <span className="truncate font-semibold">{texto}</span>
+        <X className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      </button>
+    );
+  }
+
+  if (modo === "hoja") {
     // En la hoja hay lugar: la etiqueta encima, el control a todo el ancho.
     return (
       <div className="grid gap-1.5">
