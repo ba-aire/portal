@@ -24,7 +24,6 @@ import MarcoInventario from "../../components/marco";
 import { UsoDelCilindro } from "../../components/uso";
 import AdjuntarCertificado from "./adjuntar-certificado";
 import { BadgeConectado, BadgeVigencia } from "./badges";
-import NuevoCilindro from "./nuevo-cilindro";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
 import TablaMovimientosCilindro from "./tabla-movimientos";
 import { useCilindros } from "./use-cilindros";
@@ -42,8 +41,9 @@ export default function FichaCilindro({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { cilindros, proveedores, movimientos, error, cargando, recargar } =
-    useCilindros({ cilindro_id: id });
+  const { cilindros, movimientos, error, cargando, recargar } = useCilindros({
+    cilindro_id: id,
+  });
   const cilindro = cilindros?.find((c) => c.cilindro_id === id) ?? null;
 
   return (
@@ -54,16 +54,7 @@ export default function FichaCilindro({
       cargando={cargando}
       error={error}
       onRecargar={recargar}
-      acciones={
-        puedeEditar &&
-        catalogo && (
-          <NuevoCilindro
-            catalogo={catalogo}
-            proveedores={proveedores}
-            onProveedores={recargar}
-          />
-        )
-      }
+      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
       <div>
         <Button variant="outline" size="sm" asChild>

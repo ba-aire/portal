@@ -43,12 +43,7 @@ export default function FichaRepuesto({
       cargando={cargando}
       error={error}
       onRecargar={recargar}
-      acciones={
-        puedeEditar &&
-        catalogo && (
-          <EditarRepuesto catalogo={catalogo} marcas={marcasDe(repuestos)} />
-        )
-      }
+      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
       <div>
         <Button variant="outline" size="sm" asChild>

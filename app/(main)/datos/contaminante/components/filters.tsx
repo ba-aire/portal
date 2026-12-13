@@ -214,7 +214,7 @@ export default function Filtros({
           {/* Select contaminante (metrica) */}
           <div className={CAMPO}>
             <Label className={ETIQUETA} htmlFor="metrica">
-              Métrica
+              Contaminante
             </Label>
             <Select
               name="metrica"

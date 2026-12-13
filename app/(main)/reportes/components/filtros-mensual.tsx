@@ -5,6 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
+import {
+  BOTON,
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import MonthPicker from "@/components/month-picker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -23,6 +30,7 @@ import {
   ESTACIONES,
   type Estacion,
 } from "@/lib/reportes/config";
+import { cn } from "@/lib/utils";
 
 /** El mes anterior al actual, "AAAA-MM": el que normalmente se publica. */
 export function mesAnterior(hoy = new Date()): string {
@@ -121,11 +129,11 @@ export default function FiltrosMensualPanel({
     vistaPrevia.mes === mes;
 
   return (
-    // En el teléfono, un filtro debajo del otro y todos del mismo ancho; desde
-    // md, en fila con los botones alineados abajo.
-    <div className="flex w-full max-w-sm flex-col gap-4 text-primary md:max-w-none md:flex-row md:flex-wrap md:items-end">
-      <div className="flex flex-col gap-3">
-        <Label htmlFor="mes" className="px-1">
+    // La fila de las consultas de Datos (campos de 32 px, la etiqueta encima),
+    // que baja entera cuando no entra.
+    <div className={cn(FILA_CAMPOS, "text-primary")}>
+      <div className={CAMPO}>
+        <Label htmlFor="mes" className={ETIQUETA}>
           Mes
         </Label>
         <MonthPicker
@@ -134,12 +142,12 @@ export default function FiltrosMensualPanel({
           onChange={setMes}
           desde={primerMes()}
           disabled={ocupado}
-          className="w-full md:w-48"
+          className={cn("w-44", CONTROL)}
         />
       </div>
 
-      <div className="flex flex-col gap-3">
-        <Label htmlFor="estacion" className="px-1">
+      <div className={CAMPO}>
+        <Label htmlFor="estacion" className={ETIQUETA}>
           Estación
         </Label>
         <Select
@@ -147,7 +155,7 @@ export default function FiltrosMensualPanel({
           onValueChange={(x) => setEstacion(x as Estacion)}
           disabled={ocupado}
         >
-          <SelectTrigger id="estacion" className="w-full md:w-[190px]">
+          <SelectTrigger id="estacion" className={cn("w-44", CONTROL)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -160,8 +168,8 @@ export default function FiltrosMensualPanel({
         </Select>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <Label htmlFor="contaminante" className="px-1">
+      <div className={CAMPO}>
+        <Label htmlFor="contaminante" className={ETIQUETA}>
           Contaminante
         </Label>
         <Select
@@ -169,7 +177,7 @@ export default function FiltrosMensualPanel({
           onValueChange={(x) => setContaminante(x as Contaminante)}
           disabled={ocupado}
         >
-          <SelectTrigger id="contaminante" className="w-full md:w-[230px]">
+          <SelectTrigger id="contaminante" className={cn("w-52", CONTROL)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -183,7 +191,7 @@ export default function FiltrosMensualPanel({
       </div>
 
       <Button
-        className={BOTON_PRINCIPAL}
+        className={cn(BOTON_PRINCIPAL, BOTON)}
         onClick={verVistaPrevia}
         disabled={ocupado}
       >
@@ -198,7 +206,7 @@ export default function FiltrosMensualPanel({
           qué falta. Mientras arma o descarga, sí deshabilitado. */}
       <BotonInactivo
         variant="outline"
-        className={BOTON_SECUNDARIO}
+        className={cn(BOTON_SECUNDARIO, BOTON)}
         onClick={descargar}
         disabled={ocupado}
         motivoInactivo={

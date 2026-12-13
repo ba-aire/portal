@@ -94,12 +94,18 @@ export default function RegistrarMovimientoRepuesto({
   proveedores,
   onProveedores,
   onRegistrado,
+  compacto = false,
+  claseTexto,
 }: {
   repuesto: Repuesto;
   catalogo: CatalogoInventario;
   proveedores: Proveedor[];
   onProveedores: () => void;
   onRegistrado: () => void;
+  /** Con el texto corto, para la fila de la tabla o la tarjeta. */
+  compacto?: boolean;
+  /** Clases del texto del botón compacto: la tabla lo esconde si no entra. */
+  claseTexto?: string;
 }) {
   const origenes = origenesDeTraslado(repuesto);
   const tipos: TipoMovimientoStock[] =
@@ -186,10 +192,25 @@ export default function RegistrarMovimientoRepuesto({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <ArrowRightLeft className="h-4 w-4" />
-          Movimiento
-        </Button>
+        {/* Un verbo y un sustantivo, como «Cambiar ubicación o estado» de
+            los equipos; en la fila de la tabla, el verbo solo (`compacto`). */}
+        {compacto ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 px-2"
+            title="Registrar movimiento"
+            aria-label={`Registrar movimiento del repuesto ${repuesto.marca} ${repuesto.numero_parte}`}
+          >
+            <ArrowRightLeft />
+            <span className={claseTexto}>Registrar</span>
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm">
+            <ArrowRightLeft className="h-4 w-4" />
+            Registrar movimiento
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>

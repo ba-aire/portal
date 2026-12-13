@@ -1,12 +1,10 @@
 "use client";
-import { AlertCircle, Loader2 } from "lucide-react";
-import Image from "next/image";
+import { AlertCircle, ChartLine, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FiltrosType } from "@/app/(main)/datos/contaminante/components/filters";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
-import { SinDatos } from "@/components/sin-datos";
+import { EmpezarConsulta, SinDatos } from "@/components/sin-datos";
 import useFetchDatos from "@/hooks/useFetchDatos";
-import { withBasePath } from "@/lib/base-path";
 import {
   FUENTES_INICIAL,
   type Fuentes,
@@ -67,7 +65,7 @@ export default function CrudosPage() {
             <Loader2 className="w-16 h-16 text-primary animate-spin" />
           </div>
           <h3 className={cn("font-bold text-primary mb-3", ESCALA_ESTADO)}>
-            Cargando Datos
+            Cargando datos
           </h3>
         </div>
       )}
@@ -119,14 +117,11 @@ export default function CrudosPage() {
         <SinDatos />
       )}
       {data === undefined && !isLoading && !error && (
-        <div className="w-full h-full flex flex-col items-center justify-center text-center">
-          <Image
-            src={withBasePath("/data-search.png")}
-            alt="No hay datos"
-            width={400}
-            height={400}
-          />
-        </div>
+        <EmpezarConsulta
+          icono={ChartLine}
+          titulo="Elegí qué datos ver"
+          texto="Con el contaminante, la integración, las estaciones y las fechas, «Buscar datos» los muestra en un gráfico y una tabla."
+        />
       )}
     </div>
   );

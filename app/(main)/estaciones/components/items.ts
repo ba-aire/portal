@@ -131,7 +131,7 @@ export const meteorologica: Meteorologica[] = [
   },
   {
     key: METRIC_KEYS.DV_MEAN,
-    nombre: "Dirección Viento",
+    nombre: "Dirección del viento",
     nombreCompleto: "Dirección del Viento",
     unidad: "°",
     decimales: 0,
@@ -139,7 +139,7 @@ export const meteorologica: Meteorologica[] = [
   },
   {
     key: METRIC_KEYS.VV_MEAN,
-    nombre: "Velocidad Viento",
+    nombre: "Velocidad del viento",
     nombreCompleto: "Velocidad del Viento",
     unidad: "m/s",
     decimales: 1,
@@ -155,7 +155,7 @@ export const meteorologica: Meteorologica[] = [
   },
   {
     key: METRIC_KEYS.PA_MEAN,
-    nombre: "Presión Atm",
+    nombre: "Presión atmosférica",
     nombreCompleto: "Presión Atmosférica",
     unidad: "hPa",
     decimales: 0,
@@ -163,7 +163,7 @@ export const meteorologica: Meteorologica[] = [
   },
   {
     key: METRIC_KEYS.RS_MEAN,
-    nombre: "Radiación Solar",
+    nombre: "Radiación solar",
     nombreCompleto: "Radiación Solar",
     unidad: "W/m²",
     decimales: 0,

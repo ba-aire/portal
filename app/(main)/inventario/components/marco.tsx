@@ -120,20 +120,22 @@ export default function MarcoInventario({
           aria-label="Vistas del inventario"
           className="border-b border-border"
         >
-          <ul className="-mb-px flex flex-wrap gap-1">
+          {/* En una fila siempre: partidas en dos, en un teléfono, la pestaña de
+              abajo parecía de otro nivel. Si un día no entran, se desplazan. */}
+          <ul className="-mb-px flex gap-1 overflow-x-auto">
             {VISTAS.map((v) => (
               <li key={v.url}>
                 <Link
                   href={v.url}
                   aria-current={activa(v.url, v.subrutas) ? "page" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                    "inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-2 text-sm font-medium transition-colors @min-[640px]/marco:px-3",
                     activa(v.url, v.subrutas)
                       ? "border-secondary text-primary"
                       : "border-transparent text-muted-foreground hover:text-primary",
                   )}
                 >
-                  <v.icon className="h-4 w-4" />
+                  <v.icon className="h-4 w-4" aria-hidden />
                   {v.title}
                 </Link>
               </li>
@@ -143,14 +145,20 @@ export default function MarcoInventario({
       )}
 
       {catalogo === null && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           No se pudo leer el catálogo de estaciones y modelos.
         </p>
       )}
       {error && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           {error}
         </p>
       )}

@@ -1,10 +1,8 @@
 "use client";
 
-import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -14,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  type Cilindro,
   GASES_CILINDRO,
   VENCE_PRONTO_DIAS,
 } from "@/lib/inventario/cilindros/models";
@@ -38,6 +37,11 @@ import {
   TODAS,
 } from "../../components/filtros";
 import MarcoInventario from "../../components/marco";
+import {
+  BotonVerFicha,
+  LISTA_TARJETAS,
+  TarjetaInventario,
+} from "../../components/tarjeta";
 import { UsoDelCilindro } from "../../components/uso";
 import { BadgeVencimiento } from "./badges";
 import NuevoCilindro from "./nuevo-cilindro";
@@ -75,6 +79,43 @@ function resumen(
     ? `${cuenta} ${cilindros}: ${partes.join(", ")}`
     : `${cuenta} ${cilindros}`;
 }
+
+function Ubicacion({ cilindro: c }: { cilindro: Cilindro }) {
+  return c.de_baja ? (
+    <span className="text-muted-foreground">De baja</span>
+  ) : (
+    (c.sitio_nombre ?? "—")
+  );
+}
+
+function Vencimiento({ cilindro: c }: { cilindro: Cilindro }) {
+  return c.de_baja ? (
+    // Sin ícono (ya no se usa), pero alineada con las otras.
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums text-muted-foreground">
+      <span className="size-[18px]" aria-hidden />
+      {formatearFecha(c.vence_el)}
+    </span>
+  ) : (
+    <BadgeVencimiento cilindro={c} />
+  );
+}
+
+function ProveedorCelda({ cilindro: c }: { cilindro: Cilindro }) {
+  return c.proveedor ? (
+    c.proveedor
+  ) : (
+    <span className="text-muted-foreground">—</span>
+  );
+}
+
+const COLUMNA = "whitespace-nowrap pr-3";
+const ACCIONES = "w-px whitespace-nowrap pr-3";
+// Anchos del marco (`@container/marco`), como en Equipos: la tabla con el texto
+// de los botones pide ~995 px; sin él, ~880 (medido con los datos de dev). Debajo,
+// una tarjeta por cilindro.
+const SOLO_TABLA = "hidden @min-[900px]/marco:block";
+const SOLO_TARJETAS = "@min-[900px]/marco:hidden";
+const TEXTO_BOTON = "hidden @min-[1010px]/marco:inline";
 
 /**
  * Todos los cilindros de gas patrón en una tabla, con filtros. Cada uno lleva
@@ -203,28 +244,73 @@ export default function Cilindros({
       </FilaFiltros>
 
       {visibles.length > 0 && (
+        // Angosto: una tarjeta por cilindro con lo mismo que la fila.
+        <ul className={`${SOLO_TARJETAS} ${LISTA_TARJETAS}`}>
+          {visibles.map((c) => (
+            <li key={c.cilindro_id}>
+              <TarjetaInventario
+                href={`/inventario/cilindros/${c.cilindro_id}`}
+                titulo={
+                  <>
+                    <ConSubindices texto={c.gas} /> · {textoConcentracion(c)}
+                  </>
+                }
+                subtitulo={
+                  <span className="font-mono">{c.numero_cilindro}</span>
+                }
+                datos={[
+                  ["Ubicación", <Ubicacion key="u" cilindro={c} />],
+                  ["Uso", <UsoDelCilindro key="uso" cilindro={c} />],
+                  ["Vence", <Vencimiento key="v" cilindro={c} />],
+                  ["Proveedor", <ProveedorCelda key="p" cilindro={c} />],
+                ]}
+                acciones={
+                  <>
+                    {puedeEditar && catalogo && (
+                      <RegistrarMovimientoCilindro
+                        cilindro={c}
+                        catalogo={catalogo}
+                        onRegistrado={recargar}
+                        compacto
+                      />
+                    )}
+                    <BotonVerFicha
+                      href={`/inventario/cilindros/${c.cilindro_id}`}
+                      de={`del cilindro ${c.numero_cilindro}`}
+                    />
+                  </>
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {visibles.length > 0 && (
         // Scrollea la tabla, no la página, como la de Equipos.
-        <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto">
+        <div
+          className={`${SOLO_TABLA} overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto`}
+        >
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Número</TableHead>
-                <TableHead>Gas</TableHead>
-                <TableHead className="text-right">Concentración</TableHead>
-                <TableHead>Ubicación</TableHead>
-                <TableHead>Uso</TableHead>
-                <TableHead>Vencimiento</TableHead>
-                <TableHead>Proveedor</TableHead>
-                {puedeEditar && <TableHead />}
-                <TableHead>
-                  <span className="sr-only">Ficha</span>
+                <TableHead className={COLUMNA}>Número</TableHead>
+                <TableHead className={COLUMNA}>Gas</TableHead>
+                <TableHead className={`${COLUMNA} text-right`}>
+                  Concentración
+                </TableHead>
+                <TableHead className={COLUMNA}>Ubicación</TableHead>
+                <TableHead className={COLUMNA}>Uso</TableHead>
+                <TableHead className={COLUMNA}>Vencimiento</TableHead>
+                <TableHead className={COLUMNA}>Proveedor</TableHead>
+                <TableHead className={ACCIONES}>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visibles.map((c) => (
                 <TableRow key={c.cilindro_id}>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">
+                  <TableCell className={`${COLUMNA} font-mono text-xs`}>
                     <Link
                       href={`/inventario/cilindros/${c.cilindro_id}`}
                       className="text-primary underline-offset-4 hover:underline"
@@ -232,59 +318,41 @@ export default function Cilindros({
                       {c.numero_cilindro}
                     </Link>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap font-medium text-primary">
+                  <TableCell className={`${COLUMNA} font-medium text-primary`}>
                     <ConSubindices texto={c.gas} />
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums">
+                  <TableCell className={`${COLUMNA} text-right tabular-nums`}>
                     {textoConcentracion(c)}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {c.de_baja ? (
-                      <span className="text-muted-foreground">De baja</span>
-                    ) : (
-                      (c.sitio_nombre ?? "—")
-                    )}
+                  <TableCell className={COLUMNA}>
+                    <Ubicacion cilindro={c} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={COLUMNA}>
                     <UsoDelCilindro cilindro={c} />
                   </TableCell>
-                  <TableCell>
-                    {c.de_baja ? (
-                      // Sin ícono (ya no se usa), pero alineada con las otras.
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums text-muted-foreground">
-                        <span className="size-[18px]" aria-hidden />
-                        {formatearFecha(c.vence_el)}
-                      </span>
-                    ) : (
-                      <BadgeVencimiento cilindro={c} />
-                    )}
+                  <TableCell className={COLUMNA}>
+                    <Vencimiento cilindro={c} />
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {c.proveedor ?? (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                  <TableCell className={COLUMNA}>
+                    <ProveedorCelda cilindro={c} />
                   </TableCell>
-                  {puedeEditar && (
-                    <TableCell className="text-right">
-                      {catalogo && (
+                  <TableCell className={ACCIONES}>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {puedeEditar && catalogo && (
                         <RegistrarMovimientoCilindro
                           cilindro={c}
                           catalogo={catalogo}
                           onRegistrado={recargar}
+                          compacto
+                          claseTexto={TEXTO_BOTON}
                         />
                       )}
-                    </TableCell>
-                  )}
-                  <TableCell className="w-0 pr-3 text-right">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
+                      <BotonVerFicha
                         href={`/inventario/cilindros/${c.cilindro_id}`}
-                        aria-label={`Ver ficha del cilindro ${c.numero_cilindro}`}
-                      >
-                        <FileText />
-                        Ver ficha
-                      </Link>
-                    </Button>
+                        de={`del cilindro ${c.numero_cilindro}`}
+                        claseTexto={TEXTO_BOTON}
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

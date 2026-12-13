@@ -182,7 +182,7 @@ export default function NuevaCarga({
         horas,
       });
       toast.success(
-        `Carga #${carga_id} registrada: ${horas.length} valores horarios. Se publican en la próxima corrida del pipeline.`,
+        `Carga #${carga_id} registrada: ${horas.length} valores horarios. Se publican en el próximo procesamiento, en menos de 5 minutos.`,
       );
       setAbierto(false);
       onCargada();

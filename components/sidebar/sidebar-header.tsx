@@ -10,7 +10,11 @@ import balogo from "../../public/BA-primary.png";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 export function Header() {
-  const { open } = useSidebar();
+  // En el teléfono el menú es un panel que se abre entero: el nombre va
+  // siempre (`open` es el estado de la barra de escritorio, y ahí quedaba solo
+  // el logo).
+  const { open: abierta, isMobile } = useSidebar();
+  const open = abierta || isMobile;
 
   return (
     <SidebarHeader className="my-5">

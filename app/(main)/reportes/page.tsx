@@ -24,7 +24,7 @@ export default async function ReportesPage({ searchParams }: Props) {
   );
   const pedido = pedidoDe(params);
   return (
-    <div className="space-y-8 p-2">
+    <div className="space-y-6 p-4 md:p-6">
       <ReportesPanel reporte={reporte} pedido={pedido} />
       {pedido?.tipo === "mensual" && (
         <Suspense

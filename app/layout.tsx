@@ -8,7 +8,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "BA Aire - Inicio",
-  description: "Sistema de Gestion de la Red de Calidad del Aire.",
+  description: "Sistema de Gestión de la Red de Calidad del Aire.",
 };
 
 export default function RootLayout({

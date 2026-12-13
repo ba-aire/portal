@@ -1,21 +1,14 @@
 "use server";
 
-import { ChevronUp, LogOutIcon, PlusIcon, UserPenIcon } from "lucide-react";
+import { ChevronUp, LogOutIcon, UserPlusIcon } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth/";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -26,7 +19,6 @@ import {
 } from "@/components/ui/sidebar";
 import { verifySession } from "@/lib/auth-session";
 import { Avatar, AvatarFallback } from "../ui/avatar";
-import { Button } from "../ui/button";
 
 interface CookieResponse {
   isAuth: boolean;
@@ -46,6 +38,14 @@ function iniciales(nombre: string): string {
   return letras.join("") || "?";
 }
 
+// Cómo se llama cada rol en pantalla: el código (VIEWER, EDITOR, ADMIN) es el
+// de la base, en inglés.
+const NOMBRE_ROL: Record<string, string> = {
+  VIEWER: "Lectura",
+  EDITOR: "Edición",
+  ADMIN: "Administración",
+};
+
 export async function Footer() {
   // user cookie sesion data
   const cookie: CookieResponse = await verifySession();
@@ -54,60 +54,51 @@ export async function Footer() {
 
   return (
     <SidebarFooter>
+      {/* Cerrar sesión es un formulario: funciona sin JavaScript y sin un
+          diálogo de confirmación, que sólo agregaba un paso (se vuelve a
+          entrar con el correo y la contraseña). */}
+      <form id="cerrar-sesion" action={logout} hidden />
       <SidebarMenu>
         <SidebarMenuItem>
-          <Dialog>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size={"lg"}>
-                  <Avatar className="h-7 w-7 rounded-lg" aria-hidden>
-                    <AvatarFallback className="rounded-lg bg-secondary text-primary text-xs font-bold">
-                      {iniciales(userName)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <p className="font-bold text-base">{userName}</p>
-                  <ChevronUp className="ml-auto" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                side="top"
-                className="w-(--radix-popper-anchor-width)"
-              >
-                <DropdownMenuItem>
-                  <UserPenIcon />
-                  <span>Mi Perfil</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SidebarMenuButton size={"lg"}>
+                <Avatar className="h-7 w-7 rounded-lg" aria-hidden>
+                  <AvatarFallback className="rounded-lg bg-secondary text-primary text-xs font-bold">
+                    {iniciales(userName)}
+                  </AvatarFallback>
+                </Avatar>
+                <p className="font-bold text-base">{userName}</p>
+                <ChevronUp className="ml-auto" aria-hidden />
+              </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side="top"
+              className="w-(--radix-popper-anchor-width) min-w-56"
+            >
+              <DropdownMenuLabel className="font-normal">
+                <span className="block truncate font-medium">{userName}</span>
+                <span className="block truncate text-xs text-neutral-600">
+                  {NOMBRE_ROL[userRole] ?? userRole}
+                </span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {userRole === "ADMIN" && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin">
+                    <UserPlusIcon aria-hidden />
+                    <span>Registrar usuario</span>
+                  </Link>
                 </DropdownMenuItem>
-                {userRole === "ADMIN" && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin">
-                      <PlusIcon />
-                      <span>Registrar Usuario</span>
-                    </Link>
-                  </DropdownMenuItem>
-                )}
-                <DialogTrigger className="w-full">
-                  <DropdownMenuItem>
-                    <LogOutIcon />
-                    <span>Salir</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>¿Estas seguro?</DialogTitle>
-                <DialogDescription>
-                  Presiona salir para cerrar la sesión, o cualquier parte de la
-                  pantalla para continuar trabajando
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="destructive" onClick={logout}>
-                  Salir
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              )}
+              <DropdownMenuItem asChild>
+                <button type="submit" form="cerrar-sesion" className="w-full">
+                  <LogOutIcon aria-hidden />
+                  <span>Cerrar sesión</span>
+                </button>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
     </SidebarFooter>

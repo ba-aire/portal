@@ -22,7 +22,7 @@ export interface AuthResponse {
 // Un único mensaje para las dos causas de fallo. Distinguir "Usuario no encontrado"
 // de "Contraseña incorrecta" convierte al login en un oráculo para enumerar qué
 // correos están registrados.
-const CREDENCIALES_INVALIDAS = "Correo o contraseña incorrectos";
+const CREDENCIALES_INVALIDAS = "Correo o contraseña incorrectos.";
 
 // Hash real (cost 10) contra el que se compara cuando el usuario no existe, para
 // que esa rama cueste lo mismo que la de un usuario válido. Sin esto, responder
@@ -120,7 +120,7 @@ export async function registerUser(data: UserInsert): Promise<AuthResponse> {
       if (pgError.detail?.includes("email")) {
         return {
           success: false,
-          message: "El correo electrónico ya está registrado",
+          message: "Ese correo ya tiene un usuario.",
         };
       }
       return {
@@ -132,7 +132,7 @@ export async function registerUser(data: UserInsert): Promise<AuthResponse> {
     // Otros errores genéricos
     return {
       success: false,
-      message: "Error al registrar el usuario. Por favor, intente nuevamente",
+      message: "No se pudo registrar el usuario. Intentá de nuevo.",
     };
   }
 }

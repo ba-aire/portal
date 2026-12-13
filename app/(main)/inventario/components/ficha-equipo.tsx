@@ -18,7 +18,6 @@ import CambiarEstado from "./cambiar-estado";
 import DarDeBaja from "./dar-de-baja";
 import { ConDesde, Dato, Tarjeta } from "./ficha";
 import MarcoInventario from "./marco";
-import NuevoInstrumento from "./nuevo-instrumento";
 import TablaMovimientos from "./tabla-movimientos";
 import { useInventario } from "./use-inventario";
 
@@ -55,9 +54,7 @@ export default function FichaEquipo({
       cargando={cargando}
       error={error}
       onRecargar={recargar}
-      acciones={
-        puedeEditar && catalogo && <NuevoInstrumento catalogo={catalogo} />
-      }
+      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
       <div>
         <Button variant="outline" size="sm" asChild>

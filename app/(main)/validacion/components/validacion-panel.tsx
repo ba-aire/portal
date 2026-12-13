@@ -85,7 +85,7 @@ export default function ValidacionPanel({
       <div className="space-y-4">
         <PageHeader
           title="Validación de datos"
-          description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en la próxima corrida del pipeline (cada 5 minutos): la horaria y gold se recalculan sin borrar nada."
+          description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en el próximo procesamiento (cada 5 minutos): los promedios horarios y los datos validados se recalculan sin borrar nada."
         />
         {puedeEditar && catalogo && (
           <NuevaRevision catalogo={catalogo} onRegistrada={cargar} />
@@ -93,8 +93,11 @@ export default function ValidacionPanel({
       </div>
 
       {!catalogo && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           No se pudo leer el catálogo de estaciones y parámetros.
         </p>
       )}
@@ -151,15 +154,22 @@ export default function ValidacionPanel({
       </div>
 
       {error && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           {error}
         </p>
       )}
 
       {revisiones && revisiones.length === 0 && !error && (
-        <p className="text-sm text-muted-foreground">
-          No hay revisiones con estos filtros.
+        // Qué no hay, dicho con los filtros puestos: «con estos filtros» no
+        // decía nada cuando eran los de siempre.
+        <p role="status" className="text-sm text-muted-foreground">
+          No hay revisiones{estado === "vigentes" ? " vigentes" : ""}
+          {estacion !== TODAS ? " en esta estación" : ""}.
+          {puedeEditar && " «Nueva revisión» registra una."}
         </p>
       )}
 

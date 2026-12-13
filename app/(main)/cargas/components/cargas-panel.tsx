@@ -85,7 +85,7 @@ export default function CargasPanel({
       <div className="space-y-4">
         <PageHeader
           title="Carga manual de datos"
-          description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como válida en la próxima corrida del pipeline (cada 5 minutos)."
+          description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como validada en el próximo procesamiento (cada 5 minutos)."
         />
         {puedeEditar && catalogo && (
           <NuevaCarga catalogo={catalogo} onCargada={cargar} />
@@ -93,8 +93,11 @@ export default function CargasPanel({
       </div>
 
       {!catalogo && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           No se pudo leer el catálogo de estaciones y parámetros.
         </p>
       )}
@@ -151,15 +154,22 @@ export default function CargasPanel({
       </div>
 
       {error && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           {error}
         </p>
       )}
 
       {cargas && cargas.length === 0 && !error && (
-        <p className="text-sm text-muted-foreground">
-          No hay cargas con estos filtros.
+        // Qué no hay, dicho con los filtros puestos: «con estos filtros» no
+        // decía nada cuando eran los de siempre.
+        <p role="status" className="text-sm text-muted-foreground">
+          No hay cargas{estado === "vigentes" ? " vigentes" : ""}
+          {estacion !== TODAS ? " en esta estación" : ""}.
+          {puedeEditar && " «Nueva carga» registra una."}
         </p>
       )}
 

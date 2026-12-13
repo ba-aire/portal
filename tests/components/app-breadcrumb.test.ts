@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { etiquetaSegmento } from "@/components/app-breadcrumb";
+import { etiquetaSegmento, partesDeMigas } from "@/components/app-breadcrumb";
 
 describe("etiquetaSegmento", () => {
   it("las estaciones van con su nombre, no con el código de airedb", () => {
@@ -18,13 +18,26 @@ describe("etiquetaSegmento", () => {
     expect(etiquetaSegmento("reporte-mensual")).toBe("Reporte Mensual");
   });
 
-  it("la ficha de un equipo del inventario dice qué equipo es", () => {
-    expect(etiquetaSegmento("12", "equipos")).toBe("Equipo 12");
+  it("la ficha de un equipo, cilindro o repuesto dice «Ficha»: el id no es su número", () => {
+    expect(etiquetaSegmento("12", "equipos")).toBe("Ficha");
     expect(etiquetaSegmento("12", "otra")).toBe("12");
-  });
-
-  it("la de un cilindro o un repuesto dice «Ficha»: el id no es su número", () => {
     expect(etiquetaSegmento("3", "cilindros")).toBe("Ficha");
     expect(etiquetaSegmento("7", "repuestos")).toBe("Ficha");
+  });
+});
+
+describe("partesDeMigas", () => {
+  it("Carga manual, Validación y Descargas cuelgan de «Datos», como en el menú", () => {
+    expect(partesDeMigas(["cargas"])).toEqual(["datos", "cargas"]);
+    expect(partesDeMigas(["validacion"])).toEqual(["datos", "validacion"]);
+    expect(partesDeMigas(["descargas"])).toEqual(["datos", "descargas"]);
+    expect(partesDeMigas(["datos", "contaminante"])).toEqual([
+      "datos",
+      "contaminante",
+    ]);
+    expect(partesDeMigas(["inventario", "equipos"])).toEqual([
+      "inventario",
+      "equipos",
+    ]);
   });
 });

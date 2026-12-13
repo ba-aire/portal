@@ -28,13 +28,13 @@ const ETIQUETAS: Record<string, string> = {
  * segmento con mayúscula inicial ("reporte-mensual" → "Reporte Mensual").
  */
 export function etiquetaSegmento(parte: string, anterior?: string): string {
-  // La ficha de un equipo del inventario: /inventario/equipos/12.
-  if (anterior === "equipos" && /^\d+$/.test(parte)) return `Equipo ${parte}`;
-  // La de un cilindro o un repuesto: /inventario/cilindros/3. El id no se
-  // muestra (a un cilindro se lo conoce por su número, a un repuesto por su
-  // número de parte, y la URL no tiene ninguno de los dos).
+  // La ficha de un equipo, un cilindro o un repuesto: /inventario/equipos/12.
+  // El id no se muestra: no es el número de serie, ni el del cilindro, ni el de
+  // parte, que es como se conoce a cada uno (y la URL no tiene ninguno).
   if (
-    (anterior === "cilindros" || anterior === "repuestos") &&
+    (anterior === "equipos" ||
+      anterior === "cilindros" ||
+      anterior === "repuestos") &&
     /^\d+$/.test(parte)
   ) {
     return "Ficha";
@@ -47,11 +47,21 @@ export function etiquetaSegmento(parte: string, anterior?: string): string {
     .join(" ");
 }
 
+// Pantallas de Datos que cuelgan de la raíz de la URL (las urls conservan su
+// nombre viejo) pero que en el menú están bajo «Datos»: las migas lo dicen igual
+// que el Explorador, que sí vive en /datos/contaminante.
+const BAJO_DATOS = new Set(["cargas", "validacion", "descargas"]);
+
+/** Las partes de la ruta que se muestran, con «datos» delante si corresponde. */
+export function partesDeMigas(partes: string[]): string[] {
+  return BAJO_DATOS.has(partes[0] ?? "") ? ["datos", ...partes] : partes;
+}
+
 // Las migas son solo texto: varias rutas intermedias ("/datos") no tienen
 // página, así que no se muestran como links. La última es la página actual.
 export function AppBreadCrumb() {
   const pathName = usePathname();
-  const partesRuta = splitPathName(pathName);
+  const partesRuta = partesDeMigas(splitPathName(pathName));
 
   return (
     <Breadcrumb className={cn("flex items-center ml-5")}>

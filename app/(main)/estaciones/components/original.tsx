@@ -74,6 +74,22 @@ export function ContaminantesOriginales({ data }: { data: FullLocationData }) {
     }
   };
 
+  // Una tarjeta se esconde si su analizador no manda estado. Si no manda
+  // ninguno, la sección quedaba vacía, sin decir por qué.
+  const conDatos = contaminantes.filter((c) => {
+    const key =
+      c.key === "no2_mean" || c.key === "no_mean" ? "nox_mean" : c.key;
+    return data[`${key}_status` as keyof FullLocationData] != null;
+  });
+  if (conDatos.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed border-primary/30 bg-white px-4 py-6 text-sm text-primary">
+        Ahora no llegan lecturas de los analizadores de esta estación. La vista
+        Detallada muestra cuándo llegó la última de cada uno.
+      </p>
+    );
+  }
+
   return (
     <>
       {/* Grid Contaminantes */}
@@ -172,8 +188,11 @@ export function MeteorologicaOriginal({ data }: { data: FullLocationData }) {
                       value == null ? "text-primary/70" : "text-primary",
                     )}
                   >
-                    {formatoValor(value, meteo.decimales)}{" "}
-                    <span className="text-xs">{meteo.unidad}</span>
+                    {formatoValor(value, meteo.decimales)}
+                    {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
+                    {value != null && (
+                      <span className="text-xs"> {meteo.unidad}</span>
+                    )}
                   </div>
                 </CardContent>
               </Card>

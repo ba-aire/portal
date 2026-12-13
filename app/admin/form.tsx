@@ -51,7 +51,14 @@ function SubmitButton({
           : "Completá los campos: hay datos que faltan o no son válidos."
       }
     >
-      {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Registrar"}
+      {isPending ? (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          Registrando…
+        </>
+      ) : (
+        "Registrar usuario"
+      )}
     </BotonInactivo>
   );
 }
@@ -171,19 +178,22 @@ export function RegisterForm() {
     });
   }, []);
 
-  // Resetea el formulario cuando se envía la acción
-  // los valores de los input los resetea el useActionState.
+  // Los campos son controlados: React no los vacía al enviar, así que un error
+  // del servidor (correo repetido) no obliga a escribir todo de nuevo. Se vacían
+  // sólo cuando el usuario quedó registrado.
   useEffect(() => {
-    if (state && !state.success) {
+    if (state?.success) {
       resetForm();
     }
   }, [state, resetForm]);
 
   return (
-    <Card className="w-[350px]">
-      <CardHeader className="text-center">
-        <CardTitle>ADMIN</CardTitle>
-        <CardDescription>Registra un nuevo usuario</CardDescription>
+    <Card className="w-full max-w-[350px]">
+      <CardHeader>
+        <CardTitle>Nuevo usuario</CardTitle>
+        <CardDescription>
+          Con su correo, una contraseña inicial y sus permisos.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form action={action}>
@@ -192,19 +202,26 @@ export function RegisterForm() {
             <Input
               id="name"
               name="name"
-              placeholder="Jhon"
+              value={formData.name}
+              autoComplete="off"
+              aria-invalid={
+                (localErrors?.errors?.name?.length ?? 0) > 0 || undefined
+              }
+              aria-describedby="name-error"
               onChange={handleInputChange}
               className={`w-full ${
                 (localErrors?.errors?.name?.length ?? 0) > 0
-                  ? "border-red-500 focus-visible:ring-red-500"
+                  ? "border-red-600 focus-visible:ring-red-600"
                   : ""
               }`}
             />
-            {localErrors?.errors?.name?.map((error) => (
-              <p key={error} className="text-sm text-red-500">
-                {error}
-              </p>
-            ))}
+            <div id="name-error">
+              {localErrors?.errors?.name?.map((error) => (
+                <p key={error} className="text-sm text-red-700">
+                  {error}
+                </p>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-col space-y-1.5 my-4">
@@ -212,19 +229,26 @@ export function RegisterForm() {
             <Input
               id="lastName"
               name="lastName"
-              placeholder="Doe"
+              value={formData.lastName}
+              autoComplete="off"
+              aria-invalid={
+                (localErrors?.errors?.lastName?.length ?? 0) > 0 || undefined
+              }
+              aria-describedby="lastName-error"
               onChange={handleInputChange}
               className={`w-full ${
                 (localErrors?.errors?.lastName?.length ?? 0) > 0
-                  ? "border-red-500 focus-visible:ring-red-500"
+                  ? "border-red-600 focus-visible:ring-red-600"
                   : ""
               }`}
             />
-            {localErrors?.errors?.lastName?.map((error) => (
-              <p key={error} className="text-sm text-red-500">
-                {error}
-              </p>
-            ))}
+            <div id="lastName-error">
+              {localErrors?.errors?.lastName?.map((error) => (
+                <p key={error} className="text-sm text-red-700">
+                  {error}
+                </p>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-col space-y-1.5 my-4">
@@ -232,19 +256,30 @@ export function RegisterForm() {
             <Input
               id="email"
               name="email"
-              placeholder="correo@ejemplo.com"
+              type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              autoComplete="off"
+              value={formData.email}
+              aria-invalid={
+                (localErrors?.errors?.email?.length ?? 0) > 0 || undefined
+              }
+              aria-describedby="email-error"
               onChange={handleInputChange}
               className={`w-full ${
                 (localErrors?.errors?.email?.length ?? 0) > 0
-                  ? "border-red-500 focus-visible:ring-red-500"
+                  ? "border-red-600 focus-visible:ring-red-600"
                   : ""
               }`}
             />
-            {localErrors?.errors?.email?.map((error) => (
-              <p key={error} className="text-sm text-red-500">
-                {error}
-              </p>
-            ))}
+            <div id="email-error">
+              {localErrors?.errors?.email?.map((error) => (
+                <p key={error} className="text-sm text-red-700">
+                  {error}
+                </p>
+              ))}
+            </div>
           </div>
 
           <div className="relative flex flex-col space-y-1.5 my-4">
@@ -252,63 +287,89 @@ export function RegisterForm() {
             <Input
               id="password"
               name="password"
+              value={formData.password}
+              autoComplete="new-password"
+              aria-invalid={
+                (localErrors?.errors?.password?.length ?? 0) > 0 || undefined
+              }
+              aria-describedby="password-error"
               type={showPassword ? "text" : "password"}
-              placeholder="********"
               onChange={handleInputChange}
-              className={`w-full ${
+              className={`w-full pr-11 ${
                 (localErrors?.errors?.password?.length ?? 0) > 0
-                  ? "border-red-500 focus-visible:ring-red-500"
+                  ? "border-red-600 focus-visible:ring-red-600"
                   : ""
               }`}
             />
             <button
               type="button"
-              className="absolute right-3 top-8 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+              className="absolute right-0 top-[1.625rem] flex h-9 w-10 items-center justify-center rounded-r-md text-neutral-600 hover:text-neutral-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={
+                showPassword ? "Ocultar la contraseña" : "Mostrar la contraseña"
+              }
+              aria-pressed={showPassword}
+              title={
+                showPassword ? "Ocultar la contraseña" : "Mostrar la contraseña"
+              }
             >
               {showPassword ? (
-                <EyeOffIcon className="h-5 w-5" />
+                <EyeOffIcon className="h-5 w-5" aria-hidden />
               ) : (
-                <EyeIcon className="h-5 w-5" />
+                <EyeIcon className="h-5 w-5" aria-hidden />
               )}
             </button>
-            {localErrors?.errors?.password?.map((error) => (
-              <p key={error} className="text-sm text-red-500">
-                {error}
-              </p>
-            ))}
+            <div id="password-error">
+              {localErrors?.errors?.password?.map((error) => (
+                <p key={error} className="text-sm text-red-700">
+                  {error}
+                </p>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-col space-y-1.5 my-4">
             <Label htmlFor="role">Permisos de acceso</Label>
             <Select
               name="role"
-              defaultValue={formData.role}
+              value={formData.role}
               onValueChange={(value) => handleSelectChange(value)}
             >
               <SelectTrigger id="role">
-                <SelectValue placeholder="Selecciona un rol" />
+                <SelectValue placeholder="Elegí los permisos" />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value="VIEWER">Viewer</SelectItem>
-                <SelectItem value="EDITOR">Editor</SelectItem>
-                <SelectItem value="ADMIN">Admin</SelectItem>
+                <SelectItem value="VIEWER">
+                  Lectura: ve todo, no registra
+                </SelectItem>
+                <SelectItem value="EDITOR">
+                  Edición: registra revisiones, cargas e inventario
+                </SelectItem>
+                <SelectItem value="ADMIN">
+                  Administración: además, crea usuarios
+                </SelectItem>
               </SelectContent>
             </Select>
-            {localErrors?.errors?.role?.map((error) => (
-              <p key={error} className="text-sm text-red-500">
-                {error}
-              </p>
-            ))}
+            <div id="role-error">
+              {localErrors?.errors?.role?.map((error) => (
+                <p key={error} className="text-sm text-red-700">
+                  {error}
+                </p>
+              ))}
+            </div>
           </div>
 
           <SubmitButton isPending={isPending} isValid={isValid} />
         </form>
       </CardContent>
-      <CardFooter className="flex justify-between">
-        {state?.success && <p>Bienvenido! {state.data?.name}</p>}
-        {!state?.success && (
-          <p className="text-sm text-red-500">{state?.message}</p>
+      <CardFooter role="status" className="flex justify-between">
+        {state?.success && (
+          <p className="text-sm font-medium text-emerald-800">
+            Usuario registrado: {state.data?.name}.
+          </p>
+        )}
+        {!state?.success && state?.message && (
+          <p className="text-sm font-medium text-red-700">{state.message}</p>
         )}
       </CardFooter>
     </Card>

@@ -1,9 +1,7 @@
 "use client";
 
-import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -27,10 +25,23 @@ import {
   TODAS,
 } from "../../components/filtros";
 import MarcoInventario from "../../components/marco";
+import {
+  BotonVerFicha,
+  LISTA_TARJETAS,
+  TarjetaInventario,
+} from "../../components/tarjeta";
 import EditarRepuesto from "./editar-repuesto";
 import RegistrarMovimientoRepuesto from "./registrar-movimiento";
 import { SirvePara, StockResumido } from "./stock";
 import { useRepuestos } from "./use-repuestos";
+
+const ACCIONES = "w-px whitespace-nowrap pr-3";
+// Anchos del marco (`@container/marco`), como en Equipos: la tabla con el texto
+// de los botones pide ~855 px; sin él, ~740 (la descripción y «Sirve para» se
+// parten en líneas). Debajo, una tarjeta por repuesto.
+const SOLO_TABLA = "hidden @min-[760px]/marco:block";
+const SOLO_TARJETAS = "@min-[760px]/marco:hidden";
+const TEXTO_BOTON = "hidden @min-[870px]/marco:inline";
 
 /** «12 repuestos: 3 sin stock». */
 function resumen(visibles: Repuesto[], total: number) {
@@ -172,8 +183,51 @@ export default function Repuestos({
       )}
 
       {visibles.length > 0 && (
+        // Angosto: una tarjeta por repuesto con lo mismo que la fila.
+        <ul className={`${SOLO_TARJETAS} ${LISTA_TARJETAS}`}>
+          {visibles.map((r) => (
+            <li key={r.repuesto_id}>
+              <TarjetaInventario
+                href={`/inventario/repuestos/${r.repuesto_id}`}
+                titulo={r.descripcion}
+                subtitulo={
+                  <>
+                    {r.marca}{" "}
+                    <span className="font-mono">{r.numero_parte}</span>
+                  </>
+                }
+                datos={[
+                  ["Sirve para", <SirvePara key="s" repuesto={r} />],
+                  ["Stock", <StockResumido key="st" repuesto={r} />],
+                ]}
+                acciones={
+                  <>
+                    {puedeEditar && catalogo && (
+                      <RegistrarMovimientoRepuesto
+                        repuesto={r}
+                        catalogo={catalogo}
+                        proveedores={proveedores}
+                        onProveedores={recargar}
+                        onRegistrado={recargar}
+                        compacto
+                      />
+                    )}
+                    <BotonVerFicha
+                      href={`/inventario/repuestos/${r.repuesto_id}`}
+                      de={`del repuesto ${r.marca} ${r.numero_parte}`}
+                    />
+                  </>
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {visibles.length > 0 && (
         // Scrollea la tabla, no la página, como la de Equipos.
-        <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto">
+        <div
+          className={`${SOLO_TABLA} overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto`}
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -181,9 +235,8 @@ export default function Repuestos({
                 <TableHead>Descripción</TableHead>
                 <TableHead>Sirve para</TableHead>
                 <TableHead>Stock</TableHead>
-                {puedeEditar && <TableHead />}
-                <TableHead>
-                  <span className="sr-only">Ficha</span>
+                <TableHead className={ACCIONES}>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -205,32 +258,28 @@ export default function Repuestos({
                   <TableCell className="min-w-32 text-sm">
                     <SirvePara repuesto={r} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <StockResumido repuesto={r} />
                   </TableCell>
-                  {puedeEditar && (
-                    <TableCell className="text-right">
-                      {catalogo && (
+                  <TableCell className={ACCIONES}>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {puedeEditar && catalogo && (
                         <RegistrarMovimientoRepuesto
                           repuesto={r}
                           catalogo={catalogo}
                           proveedores={proveedores}
                           onProveedores={recargar}
                           onRegistrado={recargar}
+                          compacto
+                          claseTexto={TEXTO_BOTON}
                         />
                       )}
-                    </TableCell>
-                  )}
-                  <TableCell className="w-0 pr-3 text-right">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
+                      <BotonVerFicha
                         href={`/inventario/repuestos/${r.repuesto_id}`}
-                        aria-label={`Ver ficha del repuesto ${r.marca} ${r.numero_parte}`}
-                      >
-                        <FileText />
-                        Ver ficha
-                      </Link>
-                    </Button>
+                        de={`del repuesto ${r.marca} ${r.numero_parte}`}
+                        claseTexto={TEXTO_BOTON}
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

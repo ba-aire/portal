@@ -48,7 +48,7 @@ import TablaValores from "./valores-vista-previa";
 
 const AYUDA: Record<Accion, string> = {
   invalidar:
-    "Los minutos OK o con alarma del período dejan de entrar al promedio horario. Una hora con menos de 45 minutos válidos deja de publicarse en gold.",
+    "Los minutos OK o con alarma del período dejan de entrar al promedio horario. Una hora con menos de 45 minutos válidos deja de publicarse como validada.",
   reincorporar:
     "Las alarmas del equipo en el período vuelven a contar como minutos válidos (por defecto quedan afuera).",
   reincorporar_mantenimiento:
@@ -149,7 +149,7 @@ export default function NuevaRevision({
         motivo,
       });
       toast.success(
-        `Revisión #${revision_id} registrada. Se aplica en la próxima corrida del pipeline.`,
+        `Revisión #${revision_id} registrada. Se aplica en el próximo procesamiento, en menos de 5 minutos.`,
       );
       setAbierto(false);
       setSerie("");
@@ -331,7 +331,7 @@ function TablaVistaPrevia({
                   {s.label}
                 </th>
               ))}
-              <th className="p-2 text-right">Horas válidas en gold</th>
+              <th className="p-2 text-right">Horas validadas</th>
             </tr>
           </thead>
           <tbody>

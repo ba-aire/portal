@@ -9,7 +9,9 @@ export const LoginFormSchema = z.object({
     // Se guarda y se busca en minúsculas (ver db/schema/user.ts).
     .trim()
     .toLowerCase()
-    .email({ message: "Por favor, introduce un correo válido." }),
+    .email({
+      message: "Escribí un correo válido, como nombre@dominio.gob.ar.",
+    }),
   password: z
     .string()
     .min(8, { message: "Debe tener al menos 8 caracteres." })
@@ -37,7 +39,9 @@ export const RegisterFormSchema = z.object({
     // Se guarda y se busca en minúsculas (ver db/schema/user.ts).
     .trim()
     .toLowerCase()
-    .email({ message: "Por favor, introduce un correo válido." }),
+    .email({
+      message: "Escribí un correo válido, como nombre@dominio.gob.ar.",
+    }),
   password: z
     .string()
     .min(8, { message: "Debe tener al menos 8 caracteres." })
@@ -48,7 +52,7 @@ export const RegisterFormSchema = z.object({
     })
     .trim(),
   role: z.enum(ROLES, {
-    message: "Por favor, selecciona un rol.",
+    message: "Elegí los permisos de acceso.",
   }),
 });
 
@@ -59,6 +63,9 @@ export type LoginFormState =
         password?: string[];
       };
       message?: string;
+      success?: boolean;
+      /** El correo que se escribió, para no borrarlo si el ingreso falla. */
+      email?: string;
     }
   | undefined;
 

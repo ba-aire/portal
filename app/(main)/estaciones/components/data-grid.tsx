@@ -3,6 +3,13 @@
 import { Droplets, Thermometer } from "lucide-react";
 import { IBM_Plex_Mono } from "next/font/google";
 import { useEffect, useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import useHistoria from "@/hooks/useHistoria";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
@@ -83,12 +90,12 @@ export default function DataGrid({
       <header className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-primary/30 pb-6">
         <div className="flex gap-4">
           <CardCabina
-            label="Temperatura Cabina"
+            label="Temperatura de cabina"
             icon={<Thermometer className="w-4 h-4 text-primary" />}
             value={conUnidad(formatoValor(num(data.temp_in_mean), 1), "°C")}
           />
           <CardCabina
-            label="Humedad Cabina"
+            label="Humedad de cabina"
             icon={<Droplets className="w-4 h-4 text-primary " />}
             value={conUnidad(formatoValor(num(data.hr_in_mean), 0), "%")}
           />
@@ -110,20 +117,25 @@ export default function DataGrid({
                 Contaminantes
               </h2>
             </div>
-            <label className="inline-flex items-center gap-2 text-xs text-[#4c5d68]">
-              Vista
-              <select
-                value={vista}
-                onChange={(e) => setVista(e.target.value as Vista)}
-                className="h-8 cursor-pointer rounded-lg border border-[#c3d0d6] bg-white pr-7 pl-2.5 text-[13px] text-[#13394f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d8f]"
+            {/* El mismo desplegable que el resto del portal (era el nativo del
+                navegador, distinto en cada sistema), con el rótulo adentro
+                como en los filtros del inventario. */}
+            <Select value={vista} onValueChange={(v) => setVista(v as Vista)}>
+              <SelectTrigger
+                aria-label="Vista de los analizadores"
+                className="h-8 w-auto gap-2 bg-white px-2.5 text-[13px]"
               >
+                <span className="text-muted-foreground">Vista:</span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
                 {VISTAS.map((v) => (
-                  <option key={v.valor} value={v.valor}>
+                  <SelectItem key={v.valor} value={v.valor}>
                     {v.nombre}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
