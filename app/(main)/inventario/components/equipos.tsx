@@ -68,7 +68,7 @@ function UbicacionCelda({
  * mide lo justo (`ACCIONES`): en una pantalla ancha no queda un hueco entre el
  * estado y los botones. Si no entra, la tabla se desplaza de costado.
  */
-/** «Ficha», al final de la fila o de la tarjeta. */
+/** «Ver ficha», al final de la fila o de la tarjeta. */
 function BotonFicha({
   instrumento: i,
   claseTexto,
@@ -81,11 +81,11 @@ function BotonFicha({
     <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2" asChild>
       <Link
         href={`/inventario/equipos/${i.instrument_id}`}
-        title="Ficha"
-        aria-label={`Ficha de ${i.marca} ${i.modelo} ${i.serie}`}
+        title="Ver ficha"
+        aria-label={`Ver ficha de ${i.marca} ${i.modelo} ${i.serie}`}
       >
         <FileText />
-        <span className={claseTexto}>Ficha</span>
+        <span className={claseTexto}>Ver ficha</span>
       </Link>
     </Button>
   );
@@ -139,14 +139,14 @@ const ACCIONES = "w-px whitespace-nowrap pr-3";
 
 // Los anchos son los del marco (`@container/marco`, su ancho sin el padding),
 // no los de la ventana: con la barra lateral abierta el marco es 280 px más
-// angosto. La tabla con el texto de los botones pide ~1030 px; sin él, ~940.
+// angosto. La tabla con el texto de los botones («Cambiar», «Ver ficha») pide ~1055 px; sin él, ~940.
 // Debajo de eso no entra: una tarjeta por equipo. Con la barra abierta: 1440
 // lleva texto, 1366 y 1280 solo íconos, 1024 tarjetas.
 /** Desde este ancho del marco, la tabla; debajo, las tarjetas. */
 const SOLO_TABLA = "hidden @min-[940px]/marco:block";
 const SOLO_TARJETAS = "@min-[940px]/marco:hidden";
 /** El texto de los botones de la fila: debajo de este ancho, solo el ícono. */
-const TEXTO_BOTON = "hidden @min-[1040px]/marco:inline";
+const TEXTO_BOTON = "hidden @min-[1060px]/marco:inline";
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({

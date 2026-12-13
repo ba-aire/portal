@@ -4,6 +4,7 @@ import { Download, Loader2, Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import MonthPicker from "@/components/month-picker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -48,7 +49,7 @@ export const BOTON_SECUNDARIO =
 
 /**
  * Los filtros de los reportes de tipo "mensual" (todas sus plantillas): mes,
- * estación y contaminante, más "Vista previa" y "Descargar".
+ * estación y contaminante, más "Ver vista previa" y "Descargar".
  *
  * `vistaPrevia` son los filtros del reporte que se está mostrando (los de la
  * URL), o null si no hay ninguno.
@@ -191,18 +192,21 @@ export default function FiltrosMensualPanel({
         ) : (
           <Search className="w-4 h-4" />
         )}
-        Vista previa
+        Ver vista previa
       </Button>
-      <Button
+      {/* Sin vista previa queda inactivo, no deshabilitado: al tocarlo dice
+          qué falta. Mientras arma o descarga, sí deshabilitado. */}
+      <BotonInactivo
         variant="outline"
         className={BOTON_SECUNDARIO}
         onClick={descargar}
-        disabled={ocupado || !hayVistaPrevia}
-        title={
+        disabled={ocupado}
+        motivoInactivo={
           hayVistaPrevia
-            ? "Descargar en PDF el reporte de la vista previa"
-            : "Generá la vista previa para poder descargarlo"
+            ? null
+            : "Primero generá la vista previa: se descarga el reporte que está en pantalla."
         }
+        title="Descargar en PDF el reporte de la vista previa"
       >
         {descargando ? (
           <Loader2 className="w-4 h-4 animate-spin" />
@@ -210,7 +214,7 @@ export default function FiltrosMensualPanel({
           <Download className="w-4 h-4" />
         )}
         Descargar
-      </Button>
+      </BotonInactivo>
     </div>
   );
 }

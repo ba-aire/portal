@@ -16,7 +16,7 @@ type Props = {
 };
 
 // Lo que se está mirando vive en la URL (?reporte=mensual-nuevo&estacion=…):
-// el selector y "Vista previa" la cambian, y el reporte se arma en el servidor.
+// el selector y "Ver vista previa" la cambian, y el reporte se arma en el servidor.
 // Así también se puede recargar o compartir el link.
 export default async function ReportesPage({ searchParams }: Props) {
   const params = await searchParams;

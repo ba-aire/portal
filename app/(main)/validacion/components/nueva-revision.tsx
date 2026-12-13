@@ -270,7 +270,7 @@ export default function NuevaRevision({
             disabled={!pedido || ocupado}
           >
             <Eye className="h-4 w-4" />
-            Vista previa
+            Ver vista previa
           </Button>
           <Button
             onClick={registrar}

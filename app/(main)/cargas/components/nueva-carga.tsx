@@ -298,7 +298,7 @@ export default function NuevaCarga({
             disabled={!horas || demasiadas || !estacion || ocupado}
           >
             <Eye className="h-4 w-4" />
-            Vista previa
+            Ver vista previa
           </Button>
           <Button
             onClick={cargar}

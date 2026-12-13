@@ -279,10 +279,10 @@ export default function Cilindros({
                     <Button variant="outline" size="sm" asChild>
                       <Link
                         href={`/inventario/cilindros/${c.cilindro_id}`}
-                        aria-label={`Ficha del cilindro ${c.numero_cilindro}`}
+                        aria-label={`Ver ficha del cilindro ${c.numero_cilindro}`}
                       >
                         <FileText />
-                        Ficha
+                        Ver ficha
                       </Link>
                     </Button>
                   </TableCell>

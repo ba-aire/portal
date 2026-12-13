@@ -3,6 +3,7 @@
 import { Archive, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -81,20 +82,21 @@ export default function DarDeBaja({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button
+        {/* Con puesto queda inactivo, no deshabilitado: al tocarlo dice
+            qué falta. */}
+        <BotonInactivo
           variant="ghost"
           size="sm"
           className="text-destructive hover:text-destructive"
-          disabled={conPuesto}
-          title={
+          motivoInactivo={
             conPuesto
-              ? "Para darlo de baja, primero pasarlo a fuera de servicio o a mantenimiento"
-              : undefined
+              ? "Para darlo de baja, primero pasalo a fuera de servicio o a mantenimiento con «Cambiar ubicación o estado»."
+              : null
           }
         >
           <Archive className="h-4 w-4" />
           Dar de baja
-        </Button>
+        </BotonInactivo>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>

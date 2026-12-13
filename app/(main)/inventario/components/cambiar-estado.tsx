@@ -85,7 +85,7 @@ const ETIQUETA_SITIO: Record<EstadoElegible, string> = {
  *
  * Se llama «Cambiar ubicación o estado»: mudar un equipo también es esto, con
  * el mismo estado en otro sitio. En la tabla es un botón corto, «Cambiar», al
- * final de la fila junto a «Ficha» (`compacto`); en la ficha, con el nombre
+ * final de la fila junto a «Ver ficha» (`compacto`); en la ficha, con el nombre
  * entero.
  */
 export default function CambiarEstado({

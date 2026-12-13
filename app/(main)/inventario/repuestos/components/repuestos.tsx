@@ -225,10 +225,10 @@ export default function Repuestos({
                     <Button variant="outline" size="sm" asChild>
                       <Link
                         href={`/inventario/repuestos/${r.repuesto_id}`}
-                        aria-label={`Ficha del repuesto ${r.marca} ${r.numero_parte}`}
+                        aria-label={`Ver ficha del repuesto ${r.marca} ${r.numero_parte}`}
                       >
                         <FileText />
-                        Ficha
+                        Ver ficha
                       </Link>
                     </Button>
                   </TableCell>
