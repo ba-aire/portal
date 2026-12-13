@@ -136,13 +136,20 @@ export default function MonthPicker({
             const valor = `${anio}-${String(i + 1).padStart(2, "0")}`;
             const elegido = valor === value;
             return (
-              <Button
+              // Fuera de rango, inactivo: al tocarlo dice qué meses hay.
+              <BotonInactivo
                 key={nombre}
                 variant="ghost"
                 size="sm"
                 aria-label={`${nombre} ${anio}`}
                 aria-pressed={elegido}
-                disabled={!mesEnRango(valor, desde, hasta)}
+                motivoInactivo={
+                  valor < desde
+                    ? `El primer mes que se puede elegir es ${etiquetaMes(desde)}.`
+                    : valor > hasta
+                      ? `El último mes que se puede elegir es ${etiquetaMes(hasta)}.`
+                      : null
+                }
                 onClick={() => {
                   onChange(valor);
                   setAbierto(false);
@@ -154,7 +161,7 @@ export default function MonthPicker({
                 )}
               >
                 {nombre.slice(0, 3)}
-              </Button>
+              </BotonInactivo>
             );
           })}
         </div>
