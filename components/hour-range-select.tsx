@@ -26,17 +26,15 @@ export default function HourRangeSelect({
 }: HourRangeSelectProps) {
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <Label htmlFor="startHour" className="px-1">
-          Hora desde
-        </Label>
+      <div className="grid gap-1.5">
+        <Label htmlFor="startHour">Hora desde</Label>
         <Select
           name="startHour"
           value={String(startHour)}
           onValueChange={(value) => onChange("startHour", Number(value))}
           disabled={disabled}
         >
-          <SelectTrigger id="startHour" className="w-[110px]">
+          <SelectTrigger id="startHour" className="w-28 bg-white">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -48,17 +46,15 @@ export default function HourRangeSelect({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex flex-col gap-3">
-        <Label htmlFor="endHour" className="px-1">
-          Hora hasta
-        </Label>
+      <div className="grid gap-1.5">
+        <Label htmlFor="endHour">Hora hasta</Label>
         <Select
           name="endHour"
           value={String(endHour)}
           onValueChange={(value) => onChange("endHour", Number(value))}
           disabled={disabled}
         >
-          <SelectTrigger id="endHour" className="w-[110px]">
+          <SelectTrigger id="endHour" className="w-28 bg-white">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

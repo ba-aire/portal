@@ -7,6 +7,7 @@ import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { SinDatos } from "@/components/sin-datos";
 import SonnerToaster from "@/components/sonner-toaster";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -66,7 +67,7 @@ export default function DescargasPage() {
     }
   };
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 p-4 md:p-6">
       <SonnerToaster />
       <Filtros
         currentFilters={filters}
@@ -103,22 +104,18 @@ export default function DescargasPage() {
       )}
       {Array.isArray(data) && data.length > 0 && !isLoading && !error && (
         <>
-          <div className="flex flex-col sm:flex-row gap-4 sm:items-center p-2">
-            <div className="flex gap-2 border border-primary/20 p-2 rounded-md">
-              <Button
-                onClick={handleDownload}
-                className="btn btn-primary text-primary bg-secondary hover:bg-secondary/90 hover:shadow-primary active:shadow-none active:scale-99 cursor-pointer select-none transition-all"
-              >
-                <FileDown className="w-4 h-4" />
-                Guardar Archivo
-              </Button>
+          {/* Como la fila de filtros de Validación: el campo con su etiqueta y
+              el botón al final. */}
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="grid gap-1.5">
+              <Label htmlFor="download-format">Formato</Label>
               <Select
                 value={downloadFormat}
                 onValueChange={(value: "csv" | "xlsx") =>
                   setDownloadFormat(value)
                 }
               >
-                <SelectTrigger id="download-format" className="w-[130px]">
+                <SelectTrigger id="download-format" className="w-32 bg-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -127,6 +124,10 @@ export default function DescargasPage() {
                 </SelectContent>
               </Select>
             </div>
+            <Button onClick={handleDownload}>
+              <FileDown className="h-4 w-4" />
+              Guardar archivo
+            </Button>
           </div>
           <Table data={data} interval={filters.integration} />
         </>

@@ -56,7 +56,7 @@ export default function CrudosPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 p-4 md:p-6">
       <SonnerToaster />
       <Filtros
         currentFilters={filters}

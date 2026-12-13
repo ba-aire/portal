@@ -87,13 +87,13 @@ export default function SeriesControls({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-6 px-2">
+    <div className="flex flex-wrap items-center gap-6">
       {interval === "minute" ? (
         <Popover>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              className="w-[240px] justify-between font-normal"
+              className="w-60 justify-between bg-white font-normal"
             >
               {statuses.size === STATUS_MINUTO.length
                 ? "Todos los status"
@@ -138,7 +138,7 @@ export default function SeriesControls({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="w-[240px] justify-between font-normal"
+                  className="w-60 justify-between bg-white font-normal"
                 >
                   {crudasPrendidas === 0
                     ? "Columnas crudas: ninguna"
