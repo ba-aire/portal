@@ -2,7 +2,7 @@
 // 400 con un mensaje para mostrar. Cualquier otro error sigue siendo un 500.
 export class InventarioRechazado extends Error {}
 
-// Mensajes de las CHECK de los logs del inventario (V22, V30, V31) y de sus
+// Mensajes de las CHECK de los logs del inventario (V22, V30, V31, V33) y de sus
 // tablas, por nombre de constraint. Las funciones validan casi todo antes de
 // insertar, con su propio mensaje: estas quedan para lo que se escape.
 const MOTIVO_CORTO = "El motivo necesita al menos 10 caracteres";
@@ -20,6 +20,15 @@ const CHECKS: Record<string, string> = {
   cilindros_concentracion_ck: "La concentración tiene que ser positiva",
   cilindros_vencimiento_ck:
     "El vencimiento tiene que ser posterior a la certificación",
+  cilindros_incertidumbre_ck:
+    "La incertidumbre tiene que ser mayor que 0 y menor que 100 %",
+  cilindros_nox_incertidumbre_ck:
+    "La incertidumbre del NOx tiene que ser mayor que 0 y menor que 100 %",
+  cilindros_nox_ck:
+    "El NOx solo va en un cilindro de NO, y su incertidumbre con su concentración",
+  cilindros_valvula_cga_ck: "La válvula es un número CGA de tres cifras",
+  cilindros_presiones_ck:
+    "La presión mínima de uso tiene que ser menor que la de llenado",
   documentos_es_pdf_ck: "El archivo no es un PDF",
   documentos_tamano_ck: "El PDF pesa más de 10 MB",
   documentos_nombre_ck: "Falta el nombre del archivo",

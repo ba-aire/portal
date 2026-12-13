@@ -25,14 +25,48 @@ export function formatearFecha(fecha: string) {
   return `${d}/${m}/${a}`;
 }
 
+/** "3.998", "0,5": coma decimal, sin ceros de más. */
+export function textoNumero(n: number) {
+  return n.toLocaleString("es-AR", { maximumFractionDigits: 3 });
+}
+
 /** "40,1 ppm": coma decimal, sin ceros de más. */
 export function textoConcentracion(
   c: Pick<Cilindro, "concentracion" | "unidad">,
 ) {
-  const n = c.concentracion.toLocaleString("es-AR", {
-    maximumFractionDigits: 3,
-  });
-  return `${n} ${c.unidad}`;
+  return `${textoNumero(c.concentracion)} ${c.unidad}`;
+}
+
+/**
+ * "3.998 ppm ± 0,5 %": la concentración certificada con su incertidumbre. Un
+ * cilindro dado de alta antes de data V33 no la tiene: queda sin el «±».
+ */
+export function textoCertificado(
+  c: Pick<Cilindro, "concentracion" | "unidad" | "incertidumbre">,
+) {
+  const base = textoConcentracion(c);
+  return c.incertidumbre === null
+    ? base
+    : `${base} ± ${textoNumero(c.incertidumbre)} %`;
+}
+
+/**
+ * El NOx de un cilindro de NO: "80,3 ppm ± 1,4 %", o "80,3 ppm, de referencia"
+ * si el certificado no le da incertidumbre. Null si no tiene.
+ */
+export function textoNox(
+  c: Pick<Cilindro, "nox_concentracion" | "nox_incertidumbre" | "unidad">,
+) {
+  if (c.nox_concentracion === null) return null;
+  const base = `${textoNumero(c.nox_concentracion)} ${c.unidad}`;
+  return c.nox_incertidumbre === null
+    ? `${base}, de referencia`
+    : `${base} ± ${textoNumero(c.nox_incertidumbre)} %`;
+}
+
+/** "2.215 psig", "83,4 ft³", o null si el dato falta. */
+export function conMedida(n: number | null, unidad: string) {
+  return n === null ? null : `${textoNumero(n)} ${unidad}`;
 }
 
 export type Vigencia = "vencido" | "vence_pronto" | "vigente";

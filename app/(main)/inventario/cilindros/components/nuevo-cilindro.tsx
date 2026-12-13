@@ -79,6 +79,14 @@ export default function NuevoCilindro({
   const [gas, setGas] = useState("");
   const [concentracion, setConcentracion] = useState("");
   const [unidad, setUnidad] = useState<string>("ppm");
+  const [incertidumbre, setIncertidumbre] = useState("");
+  const [nox, setNox] = useState("");
+  const [noxIncertidumbre, setNoxIncertidumbre] = useState("");
+  const [valvula, setValvula] = useState("");
+  const [presionLlenado, setPresionLlenado] = useState("");
+  const [presionMinima, setPresionMinima] = useState("");
+  const [volumen, setVolumen] = useState("");
+  const [numeroParte, setNumeroParte] = useState("");
   const [certificado, setCertificado] = useState("");
   const [certificadoEl, setCertificadoEl] = useState("");
   const [venceEl, setVenceEl] = useState("");
@@ -95,6 +103,14 @@ export default function NuevoCilindro({
       setGas("");
       setConcentracion("");
       setUnidad("ppm");
+      setIncertidumbre("");
+      setNox("");
+      setNoxIncertidumbre("");
+      setValvula("");
+      setPresionLlenado("");
+      setPresionMinima("");
+      setVolumen("");
+      setNumeroParte("");
       setCertificado("");
       setCertificadoEl("");
       setVenceEl("");
@@ -109,6 +125,21 @@ export default function NuevoCilindro({
 
   const iso = buenosAiresAIso(instante);
   const conc = numero(concentracion);
+  const inc = numero(incertidumbre);
+  // El NOx solo se pide (y solo se manda) en un cilindro de NO.
+  const esNo = gas === "no";
+  const noxN = esNo ? numero(nox) : null;
+  const noxInc = esNo ? numero(noxIncertidumbre) : null;
+  const llenado = numero(presionLlenado);
+  const minima = numero(presionMinima);
+  const vol = numero(volumen);
+  const valvulaOk = /^\d{3}$/.test(valvula.trim());
+  const presionesMal = llenado !== null && minima !== null && minima >= llenado;
+  /** Escrito y no es un número mayor que cero. */
+  const mal = (texto: string, n: number | null) =>
+    texto.trim() !== "" && (n === null || n <= 0);
+  const porcentajeMal = (texto: string, n: number | null) =>
+    mal(texto, n) || (n !== null && n >= 100);
   const fechasMal =
     certificadoEl !== "" && venceEl !== "" && venceEl <= certificadoEl;
   const pdfMal = pdf ? problemaDelPdf(pdf) : null;
@@ -120,6 +151,23 @@ export default function NuevoCilindro({
       conc === null || conc > 0,
       "La concentración tiene que ser mayor que cero.",
     ],
+    [inc !== null, "Escribí la incertidumbre de la concentración, en %."],
+    [
+      !porcentajeMal(incertidumbre, inc),
+      "La incertidumbre tiene que ser mayor que 0 y menor que 100 %.",
+    ],
+    [
+      !esNo || !mal(nox, noxN),
+      "La concentración de NOx tiene que ser mayor que cero.",
+    ],
+    [
+      !esNo || !porcentajeMal(noxIncertidumbre, noxInc),
+      "La incertidumbre del NOx tiene que ser mayor que 0 y menor que 100 %.",
+    ],
+    [
+      noxInc === null || noxN !== null,
+      "La incertidumbre del NOx va con su concentración: escribí el NOx.",
+    ],
     [certificado.trim() !== "", "Escribí el número de certificado."],
     [certificadoEl !== "", "Falta la fecha del certificado."],
     [venceEl !== "", "Falta la fecha de vencimiento."],
@@ -127,6 +175,20 @@ export default function NuevoCilindro({
       !fechasMal,
       "El vencimiento tiene que ser posterior a la fecha del certificado.",
     ],
+    [valvulaOk, "Escribí la válvula: el número CGA de tres cifras."],
+    [
+      !mal(presionLlenado, llenado),
+      "La presión de llenado tiene que ser mayor que cero.",
+    ],
+    [
+      !mal(presionMinima, minima),
+      "La presión mínima de uso tiene que ser mayor que cero.",
+    ],
+    [
+      !presionesMal,
+      "La presión mínima de uso tiene que ser menor que la de llenado.",
+    ],
+    [!mal(volumen, vol), "El volumen tiene que ser mayor que cero."],
     [sitio !== "", "Elegí dónde queda."],
     requisitoInstante(iso),
     [!pdfMal, `El PDF no sirve: ${pdfMal ?? ""}`],
@@ -144,10 +206,18 @@ export default function NuevoCilindro({
             gas,
             concentracion: conc,
             unidad,
+            incertidumbre: inc,
+            nox_concentracion: noxN,
+            nox_incertidumbre: noxInc,
             certificado,
             certificado_el: certificadoEl,
             vence_el: venceEl,
             proveedor_id: proveedor,
+            valvula_cga: valvula.trim(),
+            presion_llenado_psig: llenado,
+            presion_minima_psig: minima,
+            volumen_ft3: vol,
+            numero_parte: numeroParte.trim() || null,
             sitio,
             instante: iso,
             motivo,
@@ -182,7 +252,7 @@ export default function NuevoCilindro({
             el mismo número (el anterior tiene que estar dado de baja).
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor="cilindro-numero">Número de cilindro</Label>
             <Input
@@ -233,6 +303,34 @@ export default function NuevoCilindro({
               </Select>
             </div>
           </div>
+          <CampoNumero
+            id="cilindro-incertidumbre"
+            etiqueta="Incertidumbre"
+            unidad="%"
+            valor={incertidumbre}
+            onCambio={setIncertidumbre}
+            ayuda="La del certificado: el «± 1 %» de la concentración."
+          />
+          {esNo && (
+            <>
+              <CampoNumero
+                id="cilindro-nox"
+                etiqueta="NOx (opcional)"
+                unidad={unidad}
+                valor={nox}
+                onCambio={setNox}
+                ayuda="El NOx total del certificado."
+              />
+              <CampoNumero
+                id="cilindro-nox-incertidumbre"
+                etiqueta="Incertidumbre del NOx (opcional)"
+                unidad="%"
+                valor={noxIncertidumbre}
+                onCambio={setNoxIncertidumbre}
+                ayuda="Sin ella, el NOx queda de referencia."
+              />
+            </>
+          )}
           <div className="grid gap-1.5">
             <Label htmlFor="cilindro-certificado">Número de certificado</Label>
             <Input
@@ -274,6 +372,61 @@ export default function NuevoCilindro({
             onCambio={setProveedor}
             onNuevo={onProveedores}
           />
+          <div className="grid gap-1.5">
+            <Label htmlFor="cilindro-valvula">Válvula (CGA)</Label>
+            <Input
+              id="cilindro-valvula"
+              inputMode="numeric"
+              maxLength={3}
+              value={valvula}
+              onChange={(e) => setValvula(e.target.value)}
+              placeholder="350, 660"
+              aria-describedby="cilindro-valvula-ayuda"
+            />
+            <p
+              id="cilindro-valvula-ayuda"
+              className="text-xs text-muted-foreground"
+            >
+              El número de la conexión, en el certificado.
+            </p>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="cilindro-numero-parte">
+              Número de parte (opcional)
+            </Label>
+            <Input
+              id="cilindro-numero-parte"
+              value={numeroParte}
+              onChange={(e) => setNumeroParte(e.target.value)}
+              className="font-mono"
+            />
+          </div>
+          <CampoNumero
+            id="cilindro-presion-llenado"
+            etiqueta="Presión de llenado (opcional)"
+            unidad="psig"
+            valor={presionLlenado}
+            onCambio={setPresionLlenado}
+          />
+          <CampoNumero
+            id="cilindro-presion-minima"
+            etiqueta="Presión mínima de uso (opcional)"
+            unidad="psig"
+            valor={presionMinima}
+            onCambio={setPresionMinima}
+            error={
+              presionesMal
+                ? "Tiene que ser menor que la de llenado."
+                : undefined
+            }
+          />
+          <CampoNumero
+            id="cilindro-volumen"
+            etiqueta="Volumen (opcional)"
+            unidad="ft³"
+            valor={volumen}
+            onCambio={setVolumen}
+          />
           <CampoSitio
             id="cilindro-sitio"
             sitios={sitiosActivos(catalogo.sitios)}
@@ -312,5 +465,55 @@ export default function NuevoCilindro({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Un número con su unidad al lado, su ayuda y su error debajo. */
+function CampoNumero({
+  id,
+  etiqueta,
+  unidad,
+  valor,
+  onCambio,
+  ayuda,
+  error,
+}: {
+  id: string;
+  etiqueta: string;
+  unidad: string;
+  valor: string;
+  onCambio: (v: string) => void;
+  ayuda?: string;
+  error?: string;
+}) {
+  const nota = error ?? ayuda;
+  return (
+    <div className="grid content-start gap-1.5">
+      <Label htmlFor={id}>{etiqueta}</Label>
+      <div className="flex items-center gap-2">
+        <Input
+          id={id}
+          inputMode="decimal"
+          value={valor}
+          onChange={(e) => onCambio(e.target.value)}
+          className="min-w-0 flex-1"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={nota ? `${id}-nota` : undefined}
+        />
+        <span className="w-10 shrink-0 text-sm text-muted-foreground">
+          {unidad}
+        </span>
+      </div>
+      {nota && (
+        <p
+          id={`${id}-nota`}
+          className={
+            error ? "text-xs text-red-700" : "text-xs text-muted-foreground"
+          }
+        >
+          {nota}
+        </p>
+      )}
+    </div>
   );
 }

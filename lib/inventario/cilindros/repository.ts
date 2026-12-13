@@ -26,7 +26,15 @@ const CILINDROS = `
          c.sitio_code, c.sitio_nombre, c.sitio_tipo, c.ubicado_desde,
          c.en_uso, c.en_uso_desde, c.de_baja, c.de_baja_desde, c.alta_el,
          c.certificado_documento_id::int AS certificado_documento_id,
-         c.certificado_archivo
+         c.certificado_archivo,
+         c.incertidumbre::float8 AS incertidumbre,
+         c.nox_concentracion::float8 AS nox_concentracion,
+         c.nox_incertidumbre::float8 AS nox_incertidumbre,
+         c.valvula_cga,
+         c.presion_llenado_psig::float8 AS presion_llenado_psig,
+         c.presion_minima_psig::float8 AS presion_minima_psig,
+         c.volumen_ft3::float8 AS volumen_ft3,
+         c.numero_parte
   FROM inventario.v_cilindros c
   LEFT JOIN dim.site_types t ON t.site_type = c.sitio_tipo
   ORDER BY c.de_baja, t.sort_order NULLS LAST, c.sitio_nombre,
@@ -142,17 +150,27 @@ export async function altaCilindro(
 ): Promise<number> {
   return escribir(async (consulta) => {
     const [fila] = await consulta<{ cilindro_id: number }>(
-      `SELECT inventario.alta_cilindro($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `SELECT inventario.alta_cilindro($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                                       $11, $12, $13, $14, $15, $16, $17, $18,
+                                       $19, $20)
          AS cilindro_id`,
       [
         pedido.numero_cilindro,
         pedido.gas,
         pedido.concentracion,
         pedido.unidad,
+        pedido.incertidumbre,
+        pedido.nox_concentracion ?? null,
+        pedido.nox_incertidumbre ?? null,
         pedido.certificado,
         pedido.certificado_el,
         pedido.vence_el,
         pedido.proveedor_id ?? null,
+        pedido.valvula_cga,
+        pedido.presion_llenado_psig ?? null,
+        pedido.presion_minima_psig ?? null,
+        pedido.volumen_ft3 ?? null,
+        pedido.numero_parte || null,
         pedido.sitio,
         pedido.instante,
         pedido.motivo,

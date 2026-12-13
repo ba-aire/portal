@@ -4,6 +4,7 @@ import {
   fechaBuenosAires,
   formatearBuenosAires,
 } from "@/lib/inventario/presentacion";
+import { cn } from "@/lib/utils";
 
 // Las piezas de las fichas del inventario (equipos y cilindros): tarjetas con
 // título e ícono, y pares término/valor.
@@ -16,14 +17,22 @@ import {
 export function Tarjeta({
   titulo,
   icono: Icono,
+  className,
   children,
 }: {
   titulo: string;
   icono: LucideIcon;
+  /** Su lugar en la grilla de la ficha. */
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-border bg-white shadow-sm">
+    <section
+      className={cn(
+        "rounded-lg border border-border bg-white shadow-sm",
+        className,
+      )}
+    >
       <h2 className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-sm font-semibold text-primary">
         <Icono className="h-4 w-4 text-primary/60" aria-hidden />
         {titulo}

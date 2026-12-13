@@ -1,12 +1,16 @@
 "use client";
 
-import { FileBadge, FileText, History, MapPin } from "lucide-react";
+import { Cylinder, FileBadge, FileText, History, MapPin } from "lucide-react";
+import type { ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
 import { Badge } from "@/components/ui/badge";
 import { withBasePath } from "@/lib/base-path";
 import {
+  conMedida,
   formatearFecha,
+  textoCertificado,
   textoConcentracion,
+  textoNox,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 import type { CatalogoInventario } from "@/lib/inventario/models";
@@ -19,6 +23,13 @@ import { BadgeConectado, BadgeVigencia } from "./badges";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
 import TablaMovimientosCilindro from "./tabla-movimientos";
 import { useCilindros } from "./use-cilindros";
+
+/** Un dato que el alta no trajo (o anterior a data V33). */
+function oSinDato(valor: ReactNode | null) {
+  return (
+    valor ?? <span className="font-normal text-muted-foreground">Sin dato</span>
+  );
+}
 
 /**
  * La ficha de un cilindro: qué gas tiene y su certificado, dónde está, si está
@@ -92,7 +103,10 @@ export default function FichaCilindro({
       )}
 
       {cilindro && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        // En dos columnas: «Dónde está» y «Cilindro» a la izquierda, el
+        // certificado (el más alto) a la derecha. En una, en ese orden de
+        // importancia: dónde está, el certificado, el cilindro.
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <Tarjeta titulo="Dónde está" icono={MapPin}>
             <dl className="divide-y divide-border">
               <Dato termino="Ubicación">
@@ -133,11 +147,19 @@ export default function FichaCilindro({
             )}
           </Tarjeta>
 
-          <Tarjeta titulo="Certificado" icono={FileBadge}>
+          <Tarjeta
+            titulo="Certificado"
+            icono={FileBadge}
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          >
             <dl className="divide-y divide-border">
               <Dato termino="Número">
                 <span className="font-mono">{cilindro.certificado}</span>
               </Dato>
+              <Dato termino="Concentración">{textoCertificado(cilindro)}</Dato>
+              {cilindro.parameter_code === "no" && (
+                <Dato termino="NOx">{oSinDato(textoNox(cilindro))}</Dato>
+              )}
               <Dato termino="Certificado el">
                 {formatearFecha(cilindro.certificado_el)}
               </Dato>
@@ -169,13 +191,7 @@ export default function FichaCilindro({
                   </span>
                 )}
               </Dato>
-              <Dato termino="Proveedor">
-                {cilindro.proveedor ?? (
-                  <span className="font-normal text-muted-foreground">
-                    Sin dato
-                  </span>
-                )}
-              </Dato>
+              <Dato termino="Proveedor">{oSinDato(cilindro.proveedor)}</Dato>
             </dl>
             {puedeEditar && (
               <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
@@ -185,6 +201,36 @@ export default function FichaCilindro({
                 />
               </div>
             )}
+          </Tarjeta>
+
+          <Tarjeta
+            titulo="Cilindro"
+            icono={Cylinder}
+            className="lg:col-start-1"
+          >
+            <dl className="divide-y divide-border">
+              <Dato termino="Válvula">
+                {oSinDato(
+                  cilindro.valvula_cga && `CGA ${cilindro.valvula_cga}`,
+                )}
+              </Dato>
+              <Dato termino="Presión de llenado">
+                {oSinDato(conMedida(cilindro.presion_llenado_psig, "psig"))}
+              </Dato>
+              <Dato termino="Presión mínima de uso">
+                {oSinDato(conMedida(cilindro.presion_minima_psig, "psig"))}
+              </Dato>
+              <Dato termino="Volumen">
+                {oSinDato(conMedida(cilindro.volumen_ft3, "ft³"))}
+              </Dato>
+              <Dato termino="Número de parte">
+                {oSinDato(
+                  cilindro.numero_parte && (
+                    <span className="font-mono">{cilindro.numero_parte}</span>
+                  ),
+                )}
+              </Dato>
+            </dl>
           </Tarjeta>
         </div>
       )}

@@ -19,10 +19,12 @@ const ALTA = {
   gas: "co",
   concentracion: 40.1,
   unidad: "ppm",
+  incertidumbre: 1,
   certificado: "CERT-9",
   certificado_el: "2026-11-01",
   vence_el: "2028-11-01",
   proveedor_id: 3,
+  valvula_cga: "350",
   sitio: "catalinas",
   instante: "2026-12-01T10:00:00-03:00",
   motivo: "Llega del proveedor con su certificado",
@@ -80,6 +82,60 @@ describe("alta de un cilindro", () => {
       AltaCilindroSchema.safeParse({ ...ALTA, certificado_el: "1/11/2026" })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("los datos del certificado y del cilindro (data V33)", () => {
+  it("la incertidumbre es obligatoria, mayor que 0 y menor que 100", () => {
+    const { incertidumbre: _, ...sin } = ALTA;
+    expect(error(AltaCilindroSchema.safeParse(sin))).toBe(
+      "Falta la incertidumbre de la concentración",
+    );
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, incertidumbre: 100 })),
+    ).toBe("La incertidumbre tiene que ser menor que 100 %");
+  });
+
+  it("la válvula es un CGA de tres cifras", () => {
+    expect(
+      AltaCilindroSchema.safeParse({ ...ALTA, valvula_cga: " 660 " }).data
+        ?.valvula_cga,
+    ).toBe("660");
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, valvula_cga: "CGA350" })),
+    ).toBe("La válvula es un número CGA de tres cifras");
+  });
+
+  it("el NOx solo en un cilindro de NO, y su incertidumbre con él", () => {
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, nox_concentracion: 80 })),
+    ).toBe("El NOx solo va en un cilindro de NO");
+    const no = { ...ALTA, gas: "no" };
+    expect(
+      AltaCilindroSchema.safeParse({
+        ...no,
+        nox_concentracion: 80.3,
+        nox_incertidumbre: 1.4,
+      }).success,
+    ).toBe(true);
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...no, nox_incertidumbre: 1.4 })),
+    ).toBe("La incertidumbre del NOx va con su concentración");
+  });
+
+  it("la presión mínima, menor que la de llenado", () => {
+    expect(
+      error(
+        AltaCilindroSchema.safeParse({
+          ...ALTA,
+          presion_llenado_psig: 150,
+          presion_minima_psig: 150,
+        }),
+      ),
+    ).toBe("La presión mínima de uso tiene que ser menor que la de llenado");
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, volumen_ft3: 0 })),
+    ).toBe("El volumen tiene que ser mayor que cero");
   });
 });
 

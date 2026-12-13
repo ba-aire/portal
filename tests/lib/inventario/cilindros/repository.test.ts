@@ -55,10 +55,12 @@ const ALTA = {
   gas: "co" as const,
   concentracion: 40.1,
   unidad: "ppm" as const,
+  incertidumbre: 1,
   certificado: "CERT-9",
   certificado_el: "2026-11-01",
   vence_el: "2028-11-01",
   proveedor_id: 3,
+  valvula_cga: "350",
   sitio: "catalinas",
   instante: INSTANTE,
   motivo: MOTIVO,
@@ -124,16 +126,49 @@ describe("escritura", () => {
       "co",
       40.1,
       "ppm",
+      1,
+      null,
+      null,
       "CERT-9",
       "2026-11-01",
       "2028-11-01",
       3,
+      "350",
+      null,
+      null,
+      null,
+      null,
       "catalinas",
       INSTANTE,
       MOTIVO,
       "ana@example.com",
     ]);
     expect(sqls()).toHaveLength(2);
+  });
+
+  it("el alta pasa el NOx, las presiones, el volumen y el número de parte", async () => {
+    await altaCilindro(
+      {
+        ...ALTA,
+        gas: "no",
+        nox_concentracion: 80.3,
+        nox_incertidumbre: 1.4,
+        presion_llenado_psig: 2215,
+        presion_minima_psig: 150,
+        volumen_ft3: 83.4,
+        numero_parte: "E02NI99E80ACC9C",
+      },
+      "ana@example.com",
+    );
+    const params = consulta.mock.calls[1][1] as unknown[];
+    expect(params.slice(4, 7)).toEqual([1, 80.3, 1.4]);
+    expect(params.slice(11, 16)).toEqual([
+      "350",
+      2215,
+      150,
+      83.4,
+      "E02NI99E80ACC9C",
+    ]);
   });
 
   it("con PDF, lo adjunta al cilindro nuevo en la misma transacción", async () => {

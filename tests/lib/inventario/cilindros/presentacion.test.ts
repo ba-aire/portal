@@ -5,11 +5,14 @@ import type {
   MovimientoCilindro,
 } from "@/lib/inventario/cilindros/models";
 import {
+  conMedida,
   detalleMovimientoCilindro,
   filtrarCilindros,
   formatearFecha,
   movimientosPosiblesCilindro,
+  textoCertificado,
   textoConcentracion,
+  textoNox,
   textoVigencia,
   usoDelCilindro,
   vigencia,
@@ -22,6 +25,14 @@ const CILINDRO: Cilindro = {
   gas: "CO",
   concentracion: 39.8,
   unidad: "ppm",
+  incertidumbre: 1,
+  nox_concentracion: null,
+  nox_incertidumbre: null,
+  valvula_cga: "350",
+  presion_llenado_psig: 2000,
+  presion_minima_psig: 150,
+  volumen_ft3: 144,
+  numero_parte: null,
   certificado: "CERT-9",
   certificado_el: "2026-11-12",
   vence_el: "2028-11-11",
@@ -256,5 +267,47 @@ describe("filtros", () => {
     expect(ids({ texto: "a-3" })).toEqual([3]);
     expect(ids({ texto: "PATRON" })).toEqual([1, 2, 3, 5]);
     expect(ids({ texto: "cert-9" })).toEqual([1, 2, 3, 5]);
+  });
+});
+
+describe("los datos del certificado y del cilindro (data V33)", () => {
+  it("la concentración con su incertidumbre, o sin ella si es anterior a V33", () => {
+    expect(
+      textoCertificado({
+        concentracion: 3998,
+        unidad: "ppm",
+        incertidumbre: 0.5,
+      }),
+    ).toBe("3.998 ppm ± 0,5 %");
+    expect(
+      textoCertificado({
+        concentracion: 39.8,
+        unidad: "ppm",
+        incertidumbre: null,
+      }),
+    ).toBe("39,8 ppm");
+  });
+
+  it("el NOx certificado, de referencia o ninguno", () => {
+    const nox = { unidad: "ppm", nox_concentracion: 80.3 };
+    expect(textoNox({ ...nox, nox_incertidumbre: 1.4 })).toBe(
+      "80,3 ppm ± 1,4 %",
+    );
+    expect(textoNox({ ...nox, nox_incertidumbre: null })).toBe(
+      "80,3 ppm, de referencia",
+    );
+    expect(
+      textoNox({
+        unidad: "ppm",
+        nox_concentracion: null,
+        nox_incertidumbre: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("presiones y volumen con su unidad", () => {
+    expect(conMedida(2215, "psig")).toBe("2.215 psig");
+    expect(conMedida(83.4, "ft³")).toBe("83,4 ft³");
+    expect(conMedida(null, "psig")).toBeNull();
   });
 });
