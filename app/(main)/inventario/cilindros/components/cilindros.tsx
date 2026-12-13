@@ -22,6 +22,7 @@ import {
   type EstadoFiltro,
   filtrarCilindros,
   textoConcentracion,
+  textoNumero,
   USOS_FILTRO,
   type UsoCilindro,
   VIGENCIAS_FILTRO,
@@ -85,6 +86,23 @@ function Ubicacion({ cilindro: c }: { cilindro: Cilindro }) {
     <span className="text-muted-foreground">De baja</span>
   ) : (
     (c.sitio_nombre ?? "—")
+  );
+}
+
+/**
+ * La concentración, a la derecha como todo número de una tabla, con cifras
+ * tabulares, y la unidad en gris: así el número es lo que se lee y la columna
+ * se ve como una sola. Se probó alinearla por la coma decimal, como una
+ * planilla, pero mezcla enteros de miles con decimales chicos (4.005 y 40,25)
+ * y dejaba huecos: no hay que sumar ni comparar cifra a cifra cilindros de
+ * gases distintos.
+ */
+function ConcentracionCelda({ cilindro: c }: { cilindro: Cilindro }) {
+  return (
+    <span className="whitespace-nowrap tabular-nums">
+      {textoNumero(c.concentracion)}{" "}
+      <span className="text-muted-foreground">{c.unidad}</span>
+    </span>
   );
 }
 
@@ -284,7 +302,9 @@ export default function Cilindros({
               <TableRow>
                 <TableHead className={COLUMNA}>Número</TableHead>
                 <TableHead className={COLUMNA}>Gas</TableHead>
-                <TableHead className={`${COLUMNA} text-right`}>
+                {/* Números a la derecha, como su encabezado; pr-6 la separa
+                    de Ubicación, que arranca a la izquierda. */}
+                <TableHead className={`${COLUMNA} pr-6 text-right`}>
                   Concentración
                 </TableHead>
                 <TableHead className={COLUMNA}>Ubicación</TableHead>
@@ -310,8 +330,8 @@ export default function Cilindros({
                   <TableCell className={`${COLUMNA} font-medium text-primary`}>
                     <ConSubindices texto={c.gas} />
                   </TableCell>
-                  <TableCell className={`${COLUMNA} text-right tabular-nums`}>
-                    {textoConcentracion(c)}
+                  <TableCell className={`${COLUMNA} pr-6 text-right`}>
+                    <ConcentracionCelda cilindro={c} />
                   </TableCell>
                   <TableCell className={COLUMNA}>
                     <Ubicacion cilindro={c} />
