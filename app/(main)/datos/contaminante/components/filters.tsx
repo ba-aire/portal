@@ -5,6 +5,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import {
+  BOTON,
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import { ConSubindices } from "@/components/con-subindices";
 import HourRangeSelect from "@/components/hour-range-select";
 import { PageHeader } from "@/components/page-header";
@@ -33,6 +40,7 @@ import {
 import { filtrosSchema } from "@/lib/datos/models";
 import { OPCIONES_ESTACION } from "@/lib/estaciones";
 import { HORA_DESDE_DEFECTO, HORA_HASTA_DEFECTO } from "@/lib/rango-minutal";
+import { cn } from "@/lib/utils";
 
 export interface FiltrosType {
   metrica: string;
@@ -187,18 +195,20 @@ export default function Filtros({
       />
       {/* Dos grupos, qué y cuándo, que bajan enteros cuando no entran en una
           fila: el botón queda siempre al lado de las fechas (BAIRE-151). */}
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="flex flex-wrap items-end gap-4">
+      <div className={FILA_CAMPOS}>
+        <div className={FILA_CAMPOS}>
           {/* Select contaminante (metrica) */}
-          <div className="grid gap-1.5">
-            <Label htmlFor="metrica">Métrica</Label>
+          <div className={CAMPO}>
+            <Label className={ETIQUETA} htmlFor="metrica">
+              Métrica
+            </Label>
             <Select
               name="metrica"
               value={localFilters.metrica}
               onValueChange={(value) => handleChange("metrica", value)}
               disabled={isLoading}
             >
-              <SelectTrigger id="metrica" className="w-36 bg-white">
+              <SelectTrigger id="metrica" className={cn("w-36", CONTROL)}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -212,15 +222,17 @@ export default function Filtros({
           </div>
 
           {/* Select promedio (minutal, horario, diario) */}
-          <div className="grid gap-1.5">
-            <Label htmlFor="interval">Integración</Label>
+          <div className={CAMPO}>
+            <Label className={ETIQUETA} htmlFor="interval">
+              Integración
+            </Label>
             <Select
               name="interval"
               value={localFilters.interval ?? ""}
               onValueChange={(value) => handleChange("interval", value)}
               disabled={isLoading}
             >
-              <SelectTrigger id="interval" className="w-40 bg-white">
+              <SelectTrigger id="interval" className={cn("w-40", CONTROL)}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -235,14 +247,16 @@ export default function Filtros({
 
           {/* Select locations con selección múltiple (checkboxes) */}
           {/* Si metrica es NOx, permite seleccionar solo 1 estación */}
-          <div className="grid gap-1.5">
-            <Label htmlFor="locations">Estaciones</Label>
+          <div className={CAMPO}>
+            <Label className={ETIQUETA} htmlFor="locations">
+              Estaciones
+            </Label>
             <Popover open={openLocations} onOpenChange={setOpenLocations}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
                   id="locations"
-                  className="w-44 justify-between bg-white font-normal"
+                  className={cn("w-44 justify-between font-normal", CONTROL)}
                   disabled={isLoading}
                 >
                   {selectedLocations.length > 0
@@ -286,17 +300,19 @@ export default function Filtros({
             </Popover>
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-4">
+        <div className={FILA_CAMPOS}>
           {/* start date date picker */}
-          <div className="grid gap-1.5">
-            <Label htmlFor="startDate">{esMinutal ? "Día" : "Desde"}</Label>
+          <div className={CAMPO}>
+            <Label className={ETIQUETA} htmlFor="startDate">
+              {esMinutal ? "Día" : "Desde"}
+            </Label>
             <Popover open={openStartDate} onOpenChange={setOpenStartDate}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
                   id="startDate"
                   name="startDate"
-                  className="w-44 justify-between bg-white font-normal"
+                  className={cn("w-44 justify-between font-normal", CONTROL)}
                 >
                   {formatDateUI(localFilters.startDate)}
                   <ChevronDownIcon />
@@ -332,15 +348,17 @@ export default function Filtros({
               onChange={handleChange}
             />
           ) : (
-            <div className="grid gap-1.5">
-              <Label htmlFor="endDate">Hasta</Label>
+            <div className={CAMPO}>
+              <Label className={ETIQUETA} htmlFor="endDate">
+                Hasta
+              </Label>
               <Popover open={openEndDate} onOpenChange={setOpenEndDate}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     id="endDate"
                     name="endDate"
-                    className="w-44 justify-between bg-white font-normal"
+                    className={cn("w-44 justify-between font-normal", CONTROL)}
                   >
                     {formatDateUI(localFilters.endDate)}
                     <ChevronDownIcon />
@@ -367,7 +385,7 @@ export default function Filtros({
               </Popover>
             </div>
           )}
-          <Button onClick={handleApply} disabled={isLoading}>
+          <Button className={BOTON} onClick={handleApply} disabled={isLoading}>
             <Search className="h-4 w-4" />
             Buscar datos
           </Button>

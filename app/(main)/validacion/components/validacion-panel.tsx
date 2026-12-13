@@ -2,6 +2,13 @@
 
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import {
+  BOTON,
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import { PageHeader } from "@/components/page-header";
 import SonnerToaster from "@/components/sonner-toaster";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +36,7 @@ import {
   type Revision,
 } from "@/lib/revision/models";
 import { etiquetaSerie, formatearInstante } from "@/lib/revision/presentacion";
+import { cn } from "@/lib/utils";
 import AnularRevision from "./anular-revision";
 import NuevaRevision from "./nueva-revision";
 
@@ -93,11 +101,13 @@ export default function ValidacionPanel({
         </p>
       )}
 
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="grid gap-1.5">
-          <Label htmlFor="val-estacion">Estación</Label>
+      <div className={FILA_CAMPOS}>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="val-estacion">
+            Estación
+          </Label>
           <Select value={estacion} onValueChange={setEstacion}>
-            <SelectTrigger id="val-estacion" className="w-48 bg-white">
+            <SelectTrigger id="val-estacion" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -110,13 +120,15 @@ export default function ValidacionPanel({
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="val-estado">Mostrar</Label>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="val-estado">
+            Mostrar
+          </Label>
           <Select
             value={estado}
             onValueChange={(v) => setEstado(v as "vigentes" | "todas")}
           >
-            <SelectTrigger id="val-estado" className="w-48 bg-white">
+            <SelectTrigger id="val-estado" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -125,7 +137,12 @@ export default function ValidacionPanel({
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" onClick={cargar} disabled={cargando}>
+        <Button
+          variant="outline"
+          className={BOTON}
+          onClick={cargar}
+          disabled={cargando}
+        >
           {cargando ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (

@@ -3,6 +3,13 @@ import { AlertCircle, FileDown, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  BOTON,
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { SinDatos } from "@/components/sin-datos";
 import SonnerToaster from "@/components/sonner-toaster";
@@ -106,16 +113,21 @@ export default function DescargasPage() {
         <>
           {/* Como la fila de filtros de Validación: el campo con su etiqueta y
               el botón al final. */}
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="download-format">Formato</Label>
+          <div className={FILA_CAMPOS}>
+            <div className={CAMPO}>
+              <Label className={ETIQUETA} htmlFor="download-format">
+                Formato
+              </Label>
               <Select
                 value={downloadFormat}
                 onValueChange={(value: "csv" | "xlsx") =>
                   setDownloadFormat(value)
                 }
               >
-                <SelectTrigger id="download-format" className="w-32 bg-white">
+                <SelectTrigger
+                  id="download-format"
+                  className={cn("w-32", CONTROL)}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -124,7 +136,7 @@ export default function DescargasPage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button onClick={handleDownload}>
+            <Button className={BOTON} onClick={handleDownload}>
               <FileDown className="h-4 w-4" />
               Guardar archivo
             </Button>

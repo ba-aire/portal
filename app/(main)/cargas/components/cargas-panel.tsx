@@ -2,6 +2,13 @@
 
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import {
+  BOTON,
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import { PageHeader } from "@/components/page-header";
 import SonnerToaster from "@/components/sonner-toaster";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +34,7 @@ import type { Carga } from "@/lib/carga/models";
 import { formatearHoraArgentina } from "@/lib/carga/parser";
 import type { Catalogo } from "@/lib/revision/models";
 import { formatearInstante } from "@/lib/revision/presentacion";
+import { cn } from "@/lib/utils";
 import AnularCarga from "./anular-carga";
 import NuevaCarga from "./nueva-carga";
 
@@ -93,11 +101,13 @@ export default function CargasPanel({
         </p>
       )}
 
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="grid gap-1.5">
-          <Label htmlFor="carga-estacion">Estación</Label>
+      <div className={FILA_CAMPOS}>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="carga-estacion">
+            Estación
+          </Label>
           <Select value={estacion} onValueChange={setEstacion}>
-            <SelectTrigger id="carga-estacion" className="w-48 bg-white">
+            <SelectTrigger id="carga-estacion" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -110,13 +120,15 @@ export default function CargasPanel({
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="carga-estado">Mostrar</Label>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="carga-estado">
+            Mostrar
+          </Label>
           <Select
             value={estado}
             onValueChange={(v) => setEstado(v as "vigentes" | "todas")}
           >
-            <SelectTrigger id="carga-estado" className="w-48 bg-white">
+            <SelectTrigger id="carga-estado" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -125,7 +137,12 @@ export default function CargasPanel({
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" onClick={cargar} disabled={cargando}>
+        <Button
+          variant="outline"
+          className={BOTON}
+          onClick={cargar}
+          disabled={cargando}
+        >
           {cargando ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
