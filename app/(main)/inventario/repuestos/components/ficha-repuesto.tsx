@@ -1,14 +1,13 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Package, Tag, Warehouse } from "lucide-react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { BookOpen, Tag, Warehouse } from "lucide-react";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { formatearBuenosAires } from "@/lib/inventario/presentacion";
 import {
   conUnidad,
   nombreDeSitio,
 } from "@/lib/inventario/repuestos/presentacion";
+import { type NombreRepuesto, tituloRepuesto } from "@/lib/inventario/titulos";
 import { Dato, Tarjeta } from "../../components/ficha";
 import MarcoInventario from "../../components/marco";
 import EditarRepuesto from "./editar-repuesto";
@@ -24,66 +23,50 @@ import { useRepuestos } from "./use-repuestos";
  */
 export default function FichaRepuesto({
   id,
+  nombre,
   catalogo,
   puedeEditar,
 }: {
   id: number;
+  /** Leído en el servidor: el título y la pestaña ya lo llevan al cargar. */
+  nombre: NombreRepuesto | null;
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
   const { repuestos, proveedores, movimientos, error, cargando, recargar } =
     useRepuestos({ repuesto_id: id });
   const repuesto = repuestos?.find((r) => r.repuesto_id === id) ?? null;
+  const conNombre: NombreRepuesto | null = repuesto ?? nombre;
 
   return (
     <MarcoInventario
-      titulo="Ficha del repuesto"
-      descripcion="Sus datos, cuánto hay en cada lugar y todo lo que entró, se movió o se consumió. Las horas son de Buenos Aires."
+      titulo={conNombre ? tituloRepuesto(conNombre) : "Ficha del repuesto"}
+      nombrePropio={conNombre !== null}
+      descripcion={
+        repuesto?.descripcion ??
+        "Sus datos, cuánto hay en cada lugar y todo lo que entró, se movió o se consumió."
+      }
+      insignia={
+        repuesto &&
+        (repuesto.cantidad_total > 0 ? (
+          <span className="text-sm font-medium tabular-nums text-primary/80">
+            {conUnidad(repuesto.cantidad_total, repuesto.unidad)} en total
+          </span>
+        ) : (
+          <BadgeSinStock />
+        ))
+      }
+      volver={{ href: "/inventario/repuestos", texto: "Repuestos" }}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
       onRecargar={recargar}
       // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
-      <div>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/inventario/repuestos">
-            <ArrowLeft />
-            Todos los repuestos
-          </Link>
-        </Button>
-      </div>
-
       {repuestos && !repuesto && !error && (
         <p className="text-sm text-muted-foreground">
           No hay ningún repuesto con ese número.
         </p>
-      )}
-
-      {repuesto && (
-        <section className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-white px-4 py-3 shadow-sm">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Package className="h-5 w-5" aria-hidden />
-          </div>
-          <div className="min-w-48 flex-1">
-            <h2 className="text-lg font-semibold leading-tight text-primary">
-              {repuesto.marca}{" "}
-              <span className="font-mono">{repuesto.numero_parte}</span>
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {repuesto.descripcion}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {repuesto.cantidad_total > 0 ? (
-              <span className="text-sm font-medium tabular-nums text-primary">
-                {conUnidad(repuesto.cantidad_total, repuesto.unidad)} en total
-              </span>
-            ) : (
-              <BadgeSinStock />
-            )}
-          </div>
-        </section>
       )}
 
       {repuesto && (
@@ -154,6 +137,9 @@ export default function FichaRepuesto({
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
             <BookOpen className="h-4 w-4 text-primary/60" aria-hidden />
             Libro
+            <span className="text-xs font-normal text-muted-foreground">
+              Horas de Buenos Aires
+            </span>
           </h2>
           <TablaMovimientosStock
             movimientos={movimientos}

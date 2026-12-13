@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import { verifySession } from "@/lib/auth-session";
 import { Avatar, AvatarFallback } from "../ui/avatar";
+import { ContraerMenu } from "./contraer-menu";
 
 interface CookieResponse {
   isAuth: boolean;
@@ -58,6 +59,7 @@ export async function Footer() {
           diálogo de confirmación, que sólo agregaba un paso (se vuelve a
           entrar con el correo y la contraseña). */}
       <form id="cerrar-sesion" action={logout} hidden />
+      <ContraerMenu />
       <SidebarMenu>
         <SidebarMenuItem>
           <DropdownMenu>

@@ -1,5 +1,6 @@
 import { queryAiredb } from "@/db/airedb";
 import { type Consulta, escribir } from "../repository";
+import type { NombreCilindro } from "../titulos";
 import type {
   AltaCilindroPedido,
   ArchivoPdf,
@@ -45,6 +46,18 @@ export async function listarCilindros(): Promise<Cilindro[]> {
     de_baja_desde: iso(f.de_baja_desde),
     alta_el: iso(f.alta_el),
   }));
+}
+
+/** Lo que nombra a un cilindro, para el título de su ficha y de la pestaña. */
+export async function leerNombreCilindro(
+  id: number,
+): Promise<NombreCilindro | null> {
+  const [fila] = await queryAiredb<NombreCilindro>(
+    `SELECT numero_cilindro, gas FROM inventario.v_cilindros
+     WHERE cilindro_id = $1`,
+    [id],
+  );
+  return fila ?? null;
 }
 
 // El log de un cilindro, del más nuevo al más viejo. A una conexión se le suma

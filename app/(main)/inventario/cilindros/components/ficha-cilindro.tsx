@@ -1,17 +1,8 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Cylinder,
-  FileBadge,
-  FileText,
-  History,
-  MapPin,
-} from "lucide-react";
-import Link from "next/link";
+import { FileBadge, FileText, History, MapPin } from "lucide-react";
 import { ConSubindices } from "@/components/con-subindices";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { withBasePath } from "@/lib/base-path";
 import {
   formatearFecha,
@@ -19,6 +10,7 @@ import {
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 import type { CatalogoInventario } from "@/lib/inventario/models";
+import { type NombreCilindro, tituloCilindro } from "@/lib/inventario/titulos";
 import { ConDesde, Dato, Tarjeta } from "../../components/ficha";
 import MarcoInventario from "../../components/marco";
 import { UsoDelCilindro } from "../../components/uso";
@@ -34,10 +26,13 @@ import { useCilindros } from "./use-cilindros";
  */
 export default function FichaCilindro({
   id,
+  nombre,
   catalogo,
   puedeEditar,
 }: {
   id: number;
+  /** Leído en el servidor: el título y la pestaña ya lo llevan al cargar. */
+  nombre: NombreCilindro | null;
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
@@ -45,50 +40,27 @@ export default function FichaCilindro({
     cilindro_id: id,
   });
   const cilindro = cilindros?.find((c) => c.cilindro_id === id) ?? null;
+  const conNombre: NombreCilindro | null = cilindro ?? nombre;
 
   return (
     <MarcoInventario
-      titulo="Ficha del cilindro"
-      descripcion="Su certificado, dónde está, si está conectado y todo lo que se registró de él. Las horas son de Buenos Aires."
-      catalogo={catalogo}
-      cargando={cargando}
-      error={error}
-      onRecargar={recargar}
-      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
-    >
-      <div>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/inventario/cilindros">
-            <ArrowLeft />
-            Todos los cilindros
-          </Link>
-        </Button>
-      </div>
-
-      {cilindros && !cilindro && !error && (
-        <p className="text-sm text-muted-foreground">
-          {movimientos && movimientos.length > 0
-            ? "Este cilindro ya no está en el inventario: su alta fue anulada. Abajo queda su historia."
-            : "No hay ningún cilindro con ese número."}
-        </p>
-      )}
-
-      {cilindro && (
-        <section className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-white px-4 py-3 shadow-sm">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Cylinder className="h-5 w-5" aria-hidden />
-          </div>
-          <div className="min-w-48 flex-1">
-            <h2 className="text-lg font-semibold leading-tight text-primary">
-              Cilindro{" "}
-              <span className="font-mono">{cilindro.numero_cilindro}</span>
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              <ConSubindices texto={cilindro.gas} />
-              {" · "}
-              {textoConcentracion(cilindro)}
-            </p>
-          </div>
+      titulo={conNombre ? tituloCilindro(conNombre) : "Ficha del cilindro"}
+      nombrePropio={conNombre !== null}
+      descripcion={
+        cilindro ? (
+          <>
+            <ConSubindices texto={cilindro.gas} />
+            {" · "}
+            {textoConcentracion(cilindro)}
+          </>
+        ) : conNombre ? (
+          <ConSubindices texto={conNombre.gas} />
+        ) : (
+          "Su certificado, dónde está, si está conectado y todo lo que se registró de él."
+        )
+      }
+      insignia={
+        cilindro && (
           <div className="flex flex-wrap items-center gap-2">
             {cilindro.en_uso && <BadgeConectado />}
             {cilindro.de_baja ? (
@@ -102,7 +74,21 @@ export default function FichaCilindro({
               <BadgeVigencia cilindro={cilindro} />
             )}
           </div>
-        </section>
+        )
+      }
+      volver={{ href: "/inventario/cilindros", texto: "Cilindros" }}
+      catalogo={catalogo}
+      cargando={cargando}
+      error={error}
+      onRecargar={recargar}
+      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
+    >
+      {cilindros && !cilindro && !error && (
+        <p className="text-sm text-muted-foreground">
+          {movimientos && movimientos.length > 0
+            ? "Este cilindro ya no está en el inventario: su alta fue anulada. Abajo queda su historia."
+            : "No hay ningún cilindro con ese número."}
+        </p>
       )}
 
       {cilindro && (
@@ -208,6 +194,9 @@ export default function FichaCilindro({
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
             <History className="h-4 w-4 text-primary/60" aria-hidden />
             Historia
+            <span className="text-xs font-normal text-muted-foreground">
+              Horas de Buenos Aires
+            </span>
           </h2>
           <TablaMovimientosCilindro
             movimientos={movimientos}

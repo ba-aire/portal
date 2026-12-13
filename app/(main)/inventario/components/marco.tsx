@@ -2,6 +2,7 @@
 
 import {
   AlertCircle,
+  ArrowLeft,
   Cylinder,
   HardDrive,
   Loader2,
@@ -56,10 +57,22 @@ export default function MarcoInventario({
   onRecargar,
   llenarAlto = false,
   acciones,
+  volver,
+  insignia,
+  nombrePropio = false,
   children,
 }: {
   titulo: string;
   descripcion: ReactNode;
+  /**
+   * La lista de la que cuelga una ficha: un link arriba del título («← Equipos»),
+   * el lugar donde se lo busca para volver. Reemplaza a las migas.
+   */
+  volver?: { href: string; texto: string };
+  /** El estado, junto al título (ver PageHeader). */
+  insignia?: ReactNode;
+  /** El título es un nombre propio: va como se escribe, no en mayúsculas. */
+  nombrePropio?: boolean;
   /** `null`: no se pudo leer, y se avisa. */
   catalogo?: CatalogoInventario | null;
   cargando?: boolean;
@@ -89,31 +102,44 @@ export default function MarcoInventario({
         llenarAlto && "md:min-h-0 md:flex-1",
       )}
     >
-      <PageHeader
-        title={titulo}
-        description={descripcion}
-        acciones={
-          <div className="flex items-center gap-2">
-            {onRecargar && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onRecargar}
-                disabled={cargando}
-                title="Volver a leer el inventario"
-              >
-                {cargando ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                <span className="sr-only sm:not-sr-only">Actualizar</span>
-              </Button>
-            )}
-            {acciones}
-          </div>
-        }
-      />
+      <div className="space-y-1.5">
+        {volver && (
+          <Link
+            href={volver.href}
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary/70 hover:text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            {volver.texto}
+          </Link>
+        )}
+        <PageHeader
+          title={titulo}
+          description={descripcion}
+          insignia={insignia}
+          mayusculas={!nombrePropio}
+          acciones={
+            <div className="flex items-center gap-2">
+              {onRecargar && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onRecargar}
+                  disabled={cargando}
+                  title="Volver a leer el inventario"
+                >
+                  {cargando ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                  <span className="sr-only sm:not-sr-only">Actualizar</span>
+                </Button>
+              )}
+              {acciones}
+            </div>
+          }
+        />
+      </div>
 
       {VISTAS.length > 1 && (
         <nav

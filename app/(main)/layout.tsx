@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import { Suspense } from "react";
-import { AppBreadCrumb } from "@/components/app-breadcrumb";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import Loading from "../loading";
@@ -22,7 +21,7 @@ export default async function InicioLayout({
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       {/* Primer foco de cada página: con el teclado, saltea el menú lateral y
-          las migas (WCAG 2.4.1). Invisible hasta que recibe el foco. */}
+          la barra del teléfono (WCAG 2.4.1). Invisible hasta que recibe el foco. */}
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary focus:shadow-md focus:outline-hidden focus:ring-2 focus:ring-primary"
@@ -34,9 +33,15 @@ export default async function InicioLayout({
           el main más allá de la pantalla en vez de scrollear dentro de su caja. */}
       <main className="w-full min-w-0 h-screen p-3">
         <div className="flex flex-col h-full rounded bg-gray-50 shadow-md shadow-black/25 overflow-auto">
-          <div className="flex">
-            <SidebarTrigger />
-            <AppBreadCrumb />
+          {/* Sin migas: el menú marca dónde se está y el título de cada
+              página lo dice; las fichas llevan un link a su lista. En
+              escritorio el menú se contrae desde el propio menú; en el
+              teléfono, donde es un panel escondido, esta barra lo abre. */}
+          <div className="flex items-center gap-1 border-b border-border px-1 py-1 md:hidden">
+            <SidebarTrigger className="h-10 w-10 [&_svg]:size-5" />
+            <span className="text-sm font-semibold text-primary">
+              Red de Calidad del Aire
+            </span>
           </div>
           <div
             id="contenido"

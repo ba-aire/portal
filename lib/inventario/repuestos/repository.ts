@@ -1,5 +1,6 @@
 import { queryAiredb } from "@/db/airedb";
 import { escribir } from "../repository";
+import type { NombreRepuesto } from "../titulos";
 import type {
   MovimientoStock,
   MovimientoStockPedido,
@@ -40,6 +41,18 @@ export async function listarRepuestos(): Promise<Repuesto[]> {
       ultimo_movimiento: new Date(s.ultimo_movimiento).toISOString(),
     })),
   }));
+}
+
+/** Lo que nombra a un repuesto, para el título de su ficha y de la pestaña. */
+export async function leerNombreRepuesto(
+  id: number,
+): Promise<NombreRepuesto | null> {
+  const [fila] = await queryAiredb<NombreRepuesto>(
+    `SELECT marca, numero_parte FROM inventario.v_repuestos
+     WHERE repuesto_id = $1`,
+    [id],
+  );
+  return fila ?? null;
 }
 
 // El libro de un repuesto, del más nuevo al más viejo.

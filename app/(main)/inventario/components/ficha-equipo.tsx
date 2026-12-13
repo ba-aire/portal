@@ -1,9 +1,7 @@
 "use client";
 
-import { ArrowLeft, HardDrive, History, Info, MapPin } from "lucide-react";
-import Link from "next/link";
+import { History, Info, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import {
   proveedorDelEquipo,
@@ -13,6 +11,7 @@ import {
   textoRango,
   ubicadoDesde,
 } from "@/lib/inventario/presentacion";
+import { type NombreEquipo, tituloEquipo } from "@/lib/inventario/titulos";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
 import DarDeBaja from "./dar-de-baja";
@@ -28,10 +27,13 @@ import { useInventario } from "./use-inventario";
  */
 export default function FichaEquipo({
   id,
+  nombre,
   catalogo,
   puedeEditar,
 }: {
   id: number;
+  /** Leído en el servidor: el título y la pestaña ya lo llevan al cargar. */
+  nombre: NombreEquipo | null;
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
@@ -41,6 +43,8 @@ export default function FichaEquipo({
   const nombres = catalogo ?? {};
   const deBaja = equipo?.estado === ESTADO_BAJA;
   const limite = equipo ? textoLimiteDeteccion(equipo) : null;
+  // El que llegó con la lista, si ya llegó; si no, el del servidor.
+  const conNombre: NombreEquipo | null = equipo ?? nombre;
   const nombreClase = equipo
     ? (catalogo?.clases.find((c) => c.clase === equipo.clase)?.nombre ??
       equipo.clase)
@@ -48,50 +52,34 @@ export default function FichaEquipo({
 
   return (
     <MarcoInventario
-      titulo="Ficha del equipo"
-      descripcion="Sus datos, dónde está y todo lo que se registró de él. Las horas son de Buenos Aires."
+      titulo={conNombre ? tituloEquipo(conNombre) : "Ficha del equipo"}
+      nombrePropio={conNombre !== null}
+      descripcion={
+        conNombre ? (
+          <>
+            N.º de serie <span className="font-mono">{conNombre.serie}</span>
+            {nombreClase && ` · ${nombreClase}`}
+          </>
+        ) : (
+          "Sus datos, dónde está y todo lo que se registró de él."
+        )
+      }
+      insignia={
+        equipo && <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
+      }
+      volver={{ href: "/inventario/equipos", texto: "Equipos" }}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
       onRecargar={recargar}
       // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
-      <div>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/inventario/equipos">
-            <ArrowLeft />
-            Todos los equipos
-          </Link>
-        </Button>
-      </div>
-
       {instrumentos && !equipo && !error && (
         <p className="text-sm text-muted-foreground">
           {movimientos && movimientos.length > 0
             ? "Este equipo ya no está en el inventario: su alta fue anulada. Abajo queda su historia."
             : "No hay ningún equipo con ese número."}
         </p>
-      )}
-
-      {equipo && (
-        // La identidad del equipo, arriba y grande: es lo primero que se busca.
-        <section className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-white px-4 py-3 shadow-sm">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <HardDrive className="h-5 w-5" aria-hidden />
-          </div>
-          <div className="min-w-48 flex-1">
-            <h2 className="text-lg font-semibold leading-tight text-primary">
-              {equipo.marca} {equipo.modelo}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              N.º de serie{" "}
-              <span className="font-mono text-primary">{equipo.serie}</span>
-              {" · "}
-              {nombreClase}
-            </p>
-          </div>
-          <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
-        </section>
       )}
 
       {equipo && (
@@ -194,6 +182,9 @@ export default function FichaEquipo({
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
             <History className="h-4 w-4 text-primary/60" aria-hidden />
             Historia
+            <span className="text-xs font-normal text-muted-foreground">
+              Horas de Buenos Aires
+            </span>
           </h2>
           <TablaMovimientos
             movimientos={movimientos}

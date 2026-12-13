@@ -10,6 +10,7 @@ import type {
   Rol,
 } from "./models";
 import { LIMITE_LISTADO } from "./models";
+import type { NombreEquipo } from "./titulos";
 
 // El schema `inventario` de airedb (V22, V23 y V32 en ba-aire/data). El portal LEE las
 // vistas y ESCRIBE solo llamando a sus funciones SECURITY DEFINER: no tiene
@@ -68,6 +69,21 @@ export async function listarInstrumentos(): Promise<Instrumento[]> {
     ubicado_desde: iso(f.ubicado_desde),
     estado_desde: iso(f.estado_desde),
   }));
+}
+
+/**
+ * Lo que nombra a un equipo, para el título de su ficha y de la pestaña. `null`
+ * si no está (un alta anulada: la ficha muestra igual su historia).
+ */
+export async function leerNombreEquipo(
+  id: number,
+): Promise<NombreEquipo | null> {
+  const [fila] = await queryAiredb<NombreEquipo>(
+    `SELECT brand_name AS marca, model_name AS modelo, serial_number AS serie
+     FROM inventario.v_instrumentos WHERE instrument_id = $1`,
+    [id],
+  );
+  return fila ?? null;
 }
 
 // ---- Movimientos -------------------------------------------------------------------
