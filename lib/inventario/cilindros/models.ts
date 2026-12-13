@@ -19,8 +19,11 @@ export const GASES_CILINDRO = ["co", "no", "so2"] as const;
 export type GasCilindro = (typeof GASES_CILINDRO)[number];
 export const UNIDADES_CILINDRO = ["ppm", "ppb"] as const;
 
-/** Se marca como «vence pronto» desde este número de días antes (decidido el 2026-12-12). */
-export const VENCE_PRONTO_DIAS = 90;
+/**
+ * Se marca como «próximo a vencer» desde este número de días antes: un año
+ * (BAIRE-152, 2026-12-13; antes eran 90 días).
+ */
+export const VENCE_PRONTO_DIAS = 365;
 
 /** El PDF del certificado: el mismo límite que la base (data V30). */
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;

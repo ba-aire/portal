@@ -11,6 +11,7 @@ import {
   movimientosPosiblesCilindro,
   textoConcentracion,
   textoVigencia,
+  usoDelCilindro,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 
@@ -87,11 +88,11 @@ describe("formatos", () => {
 });
 
 describe("vigencia del certificado", () => {
-  it("vencido, por vencer dentro de 90 días, o vigente", () => {
+  it("vencido, próximo a vencer dentro de un año, o vigente", () => {
     expect(vigencia({ dias_para_vencer: -1 })).toBe("vencido");
     expect(vigencia({ dias_para_vencer: 0 })).toBe("vence_pronto");
-    expect(vigencia({ dias_para_vencer: 90 })).toBe("vence_pronto");
-    expect(vigencia({ dias_para_vencer: 91 })).toBe("vigente");
+    expect(vigencia({ dias_para_vencer: 365 })).toBe("vence_pronto");
+    expect(vigencia({ dias_para_vencer: 366 })).toBe("vigente");
   });
 
   it("el texto cuenta los días cuando importan, y si no da la fecha", () => {
@@ -101,7 +102,22 @@ describe("vigencia del certificado", () => {
     expect(t(-120)).toBe("Venció hace 120 días");
     expect(t(0)).toBe("Vence hoy");
     expect(t(45)).toBe("Vence en 45 días");
+    expect(t(365)).toBe("Vence en 365 días");
     expect(t(700)).toBe("Vence el 11/11/2028");
+  });
+});
+
+describe("uso en su sitio", () => {
+  it("conectado o guardado en una cabina", () => {
+    expect(usoDelCilindro(c({ en_uso: true }))).toBe("conectado");
+    expect(usoDelCilindro(CILINDRO)).toBe("guardado");
+  });
+
+  it("no aplica fuera de una cabina ni de baja", () => {
+    expect(usoDelCilindro(c({ sitio_tipo: "service_externo" }))).toBeNull();
+    expect(
+      usoDelCilindro(c({ de_baja: true, sitio_code: null, sitio_tipo: null })),
+    ).toBeNull();
   });
 });
 
@@ -189,13 +205,19 @@ describe("filtros", () => {
       dias_para_vencer: -3,
       sitio_code: "cifa",
     }),
-    c({ cilindro_id: 3, numero_cilindro: "A-3", dias_para_vencer: 30 }),
+    c({ cilindro_id: 3, numero_cilindro: "A-3", dias_para_vencer: 300 }),
     c({
       cilindro_id: 4,
       numero_cilindro: "A-4",
       de_baja: true,
       sitio_code: null,
       dias_para_vencer: -400,
+    }),
+    c({
+      cilindro_id: 5,
+      numero_cilindro: "A-5",
+      sitio_code: "service_externo",
+      sitio_tipo: "service_externo",
     }),
   ];
   const ids = (f: Partial<Parameters<typeof filtrarCilindros>[1]>) =>
@@ -208,15 +230,21 @@ describe("filtros", () => {
     }).map((x) => x.cilindro_id);
 
   it("por defecto oculta los de baja", () => {
-    expect(ids({})).toEqual([1, 2, 3]);
-    expect(ids({ estado: "todos" })).toEqual([1, 2, 3, 4]);
+    expect(ids({})).toEqual([1, 2, 3, 5]);
+    expect(ids({ estado: "todos" })).toEqual([1, 2, 3, 4, 5]);
     expect(ids({ estado: "de_baja" })).toEqual([4]);
   });
 
-  it("conectados, vencidos y por vencer (los de baja no cuentan como vencidos)", () => {
-    expect(ids({ estado: "conectados" })).toEqual([1]);
-    expect(ids({ estado: "vencidos" })).toEqual([2]);
-    expect(ids({ estado: "vence_pronto" })).toEqual([3]);
+  it("por uso: conectados, o guardados en una cabina", () => {
+    expect(ids({ uso: "conectado" })).toEqual([1]);
+    expect(ids({ uso: "guardado" })).toEqual([2, 3]);
+  });
+
+  it("por vigencia, sumado al estado", () => {
+    expect(ids({ vigencia: "vencido" })).toEqual([2]);
+    expect(ids({ vigencia: "vence_pronto" })).toEqual([3]);
+    expect(ids({ vigencia: "vigente" })).toEqual([1, 5]);
+    expect(ids({ vigencia: "vencido", estado: "todos" })).toEqual([2, 4]);
   });
 
   it("por sitio y por gas", () => {
@@ -226,7 +254,7 @@ describe("filtros", () => {
 
   it("el texto busca en número, certificado y proveedor, sin tildes", () => {
     expect(ids({ texto: "a-3" })).toEqual([3]);
-    expect(ids({ texto: "PATRON" })).toEqual([1, 2, 3]);
-    expect(ids({ texto: "cert-9" })).toEqual([1, 2, 3]);
+    expect(ids({ texto: "PATRON" })).toEqual([1, 2, 3, 5]);
+    expect(ids({ texto: "cert-9" })).toEqual([1, 2, 3, 5]);
   });
 });

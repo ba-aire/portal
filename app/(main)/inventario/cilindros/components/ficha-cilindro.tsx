@@ -21,6 +21,7 @@ import {
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { ConDesde, Dato, Tarjeta } from "../../components/ficha";
 import MarcoInventario from "../../components/marco";
+import { UsoDelCilindro } from "../../components/uso";
 import AdjuntarCertificado from "./adjuntar-certificado";
 import { BadgeConectado, BadgeVigencia } from "./badges";
 import NuevoCilindro from "./nuevo-cilindro";
@@ -130,16 +131,12 @@ export default function FichaCilindro({
                   </ConDesde>
                 )}
               </Dato>
-              <Dato termino="Conexión">
-                {cilindro.en_uso ? (
-                  <ConDesde desde={cilindro.en_uso_desde}>
-                    <BadgeConectado />
-                  </ConDesde>
-                ) : (
-                  <span className="font-normal text-muted-foreground">
-                    No está conectado
-                  </span>
-                )}
+              <Dato termino="Uso">
+                <ConDesde
+                  desde={cilindro.en_uso ? cilindro.en_uso_desde : null}
+                >
+                  <UsoDelCilindro cilindro={cilindro} />
+                </ConDesde>
               </Dato>
             </dl>
             {cilindro.de_baja && (

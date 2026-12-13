@@ -181,6 +181,50 @@ export function dondeEsta(i: Instrumento, nombres: Nombres = {}) {
   return i.sitio_tipo === "cabina" ? `${nombre} (sin medir)` : nombre;
 }
 
+/**
+ * El sitio de un equipo, sin el puesto: "La Boca", "Service externo", o null
+ * si no está ubicado. Es la columna Ubicación; si mide o no va en Uso
+ * (BAIRE-153). Un movimiento de V22 no tiene sitio: el de un equipo instalado
+ * es la cabina de su estación.
+ */
+export function sitioDelEquipo(
+  i: Pick<Instrumento, "sitio_code" | "sitio_nombre" | "station_code">,
+  nombres: Nombres = {},
+) {
+  if (i.sitio_code) return i.sitio_nombre ?? nombreSitio(i.sitio_code, nombres);
+  if (!i.station_code) return null;
+  return (
+    nombres.estaciones?.find((e) => e.station_code === i.station_code)
+      ?.station_name ?? i.station_code
+  );
+}
+
+/** Si un equipo se usa donde está: «Midiendo NOx» o «Guardado». */
+export type UsoEquipo =
+  | { uso: "midiendo"; texto: string }
+  | { uso: "guardado"; texto: string };
+
+/**
+ * Qué hace un equipo en su sitio (BAIRE-153): mide si tiene puesto, y está
+ * guardado si está en una cabina sin puesto. Null donde no aplica: fuera de
+ * una cabina (el service externo), sin ubicar, de baja, o una clase que no
+ * mide (un calibrador no tiene puesto, así que no se sabe si se usa).
+ */
+export function usoDelEquipo(
+  i: Pick<Instrumento, "station_code" | "measurement" | "mide" | "sitio_tipo">,
+): UsoEquipo | null {
+  if (i.station_code && i.measurement) {
+    return {
+      uso: "midiendo",
+      texto: `Midiendo ${nombreEquipo(i.measurement)}`,
+    };
+  }
+  if (i.mide && i.sitio_tipo === "cabina") {
+    return { uso: "guardado", texto: "Guardado" };
+  }
+  return null;
+}
+
 const UNIDADES: Record<string, string> = { "ug/m3": "µg/m³" };
 
 /** "0,5 ppb", "4,8 µg/m³": coma decimal y la unidad como se lee. */
@@ -291,6 +335,8 @@ export type FiltroEquipos = {
   texto?: string;
   /** Un `sitio_code` (lo que está en ese sitio, mida o no) o `SIN_UBICAR`. */
   ubicacion?: string | null;
+  /** Los que miden o los guardados en una cabina (`usoDelEquipo`). */
+  uso?: UsoEquipo["uso"] | null;
   /**
    * Un estado o `SIN_ESTADO`. Sin filtro ("Todos") se ven todos, también los
    * dados de baja; "De baja" muestra solo esos.
@@ -327,6 +373,7 @@ export function filtrarInstrumentos<T extends Instrumento>(
       // del inventario.
       if (i.sitio_code !== null || i.estado === ESTADO_BAJA) return false;
     } else if (f.ubicacion && i.sitio_code !== f.ubicacion) return false;
+    if (f.uso && usoDelEquipo(i)?.uso !== f.uso) return false;
     if (!pasaEstado(i, f.estado)) return false;
     if (f.clase && i.clase !== f.clase) return false;
     if (f.modelo && `${i.marca}|${i.modelo}` !== f.modelo) return false;

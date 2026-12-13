@@ -21,6 +21,15 @@ export function FilaFiltros({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-end gap-3">{children}</div>;
 }
 
+/**
+ * Filtros que bajan juntos cuando la fila no entra (qué es, dónde y cómo
+ * está): en una notebook quedan dos filas parejas en vez de un filtro suelto
+ * en la segunda (BAIRE-153, como Datos en BAIRE-151).
+ */
+export function GrupoFiltros({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-end gap-3">{children}</div>;
+}
+
 export function Buscador({
   id,
   valor,

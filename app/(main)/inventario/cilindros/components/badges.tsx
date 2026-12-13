@@ -2,16 +2,17 @@ import { Plug } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Cilindro } from "@/lib/inventario/cilindros/models";
 import {
+  ETIQUETA_VIGENCIA,
+  formatearFecha,
   textoVigencia,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 
 // Mismos colores que el estado de los equipos (badge-estado.tsx): vencido en
-// rojo, por vencer en ámbar, vigente sin alarma. El texto dice lo que pasa: el
-// color solo ayuda a escanear.
+// rojo, próximo a vencer (un año o menos) en amarillo, vigente en verde.
 const ESTILO = {
   vencido: "border-red-700/30 bg-red-50 text-red-800",
-  vence_pronto: "border-amber-700/30 bg-amber-50 text-amber-900",
+  vence_pronto: "border-yellow-600/40 bg-yellow-100 text-yellow-900",
   vigente: "border-emerald-700/30 bg-emerald-50 text-emerald-800",
 } as const;
 
@@ -27,6 +28,29 @@ export function BadgeVigencia({
       className={`whitespace-nowrap ${ESTILO[vigencia(cilindro)]}`}
     >
       {textoVigencia(cilindro)}
+    </Badge>
+  );
+}
+
+/**
+ * La fecha de vencimiento, siempre, con el color de su vigencia (BAIRE-152).
+ * Es la columna de la tabla: cuántos días faltan va en el title, y la
+ * vigencia se lee también sin ver el color.
+ */
+export function BadgeVencimiento({
+  cilindro,
+}: {
+  cilindro: Pick<Cilindro, "dias_para_vencer" | "vence_el">;
+}) {
+  const v = vigencia(cilindro);
+  return (
+    <Badge
+      variant="outline"
+      className={`whitespace-nowrap tabular-nums ${ESTILO[v]}`}
+      title={textoVigencia(cilindro)}
+    >
+      {formatearFecha(cilindro.vence_el)}
+      <span className="sr-only">: {ETIQUETA_VIGENCIA[v].toLowerCase()}</span>
     </Badge>
   );
 }

@@ -13,24 +13,53 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
+import {
+  type CatalogoInventario,
+  ESTADO_BAJA,
+  type Instrumento,
+} from "@/lib/inventario/models";
 import {
   dondeDesde,
-  dondeEsta,
   filtrarInstrumentos,
   formatearBuenosAires,
+  type Nombres,
   SIN_ESTADO,
   SIN_UBICAR,
+  sitioDelEquipo,
   sitiosActivos,
+  type UsoEquipo,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
-import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
+import {
+  Buscador,
+  FilaFiltros,
+  GrupoFiltros,
+  Selector,
+  TODAS,
+} from "./filtros";
 import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
 import RegistrarMovimiento from "./registrar-movimiento";
 import { useInventario } from "./use-inventario";
+import { UsoDelEquipo } from "./uso";
 
 const fecha = (iso: string | null) => (iso ? formatearBuenosAires(iso) : "");
+
+/** El sitio, o «Sin ubicar»; uno dado de baja no está en ningún lado. */
+function UbicacionCelda({
+  instrumento: i,
+  nombres,
+}: {
+  instrumento: Instrumento;
+  nombres: Nombres;
+}) {
+  const sitio = sitioDelEquipo(i, nombres);
+  if (sitio) return sitio;
+  if (i.estado === ESTADO_BAJA) {
+    return <span className="text-muted-foreground">—</span>;
+  }
+  return <Badge variant="outline">Sin ubicar</Badge>;
+}
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({
@@ -43,6 +72,7 @@ export default function Equipos({
   const { instrumentos, error, cargando, recargar } = useInventario();
   const [texto, setTexto] = useState("");
   const [ubicacion, setUbicacion] = useState(TODAS);
+  const [uso, setUso] = useState(TODAS);
   const [estado, setEstado] = useState(TODAS);
   const [clase, setClase] = useState(TODAS);
   const [modelo, setModelo] = useState(TODAS);
@@ -62,11 +92,12 @@ export default function Equipos({
       filtrarInstrumentos(instrumentos ?? [], {
         texto,
         ubicacion: ubicacion === TODAS ? null : ubicacion,
+        uso: uso === TODAS ? null : (uso as UsoEquipo["uso"]),
         estado: estado === TODAS ? null : estado,
         clase: clase === TODAS ? null : clase,
         modelo: modelo === TODAS ? null : modelo,
       }),
-    [instrumentos, texto, ubicacion, estado, clase, modelo],
+    [instrumentos, texto, ubicacion, uso, estado, clase, modelo],
   );
 
   return (
@@ -83,53 +114,69 @@ export default function Equipos({
       llenarAlto
     >
       <FilaFiltros>
-        <Buscador id="equipos-buscar" valor={texto} onCambio={setTexto} />
-        <Selector
-          id="equipos-ubicacion"
-          etiqueta="Ubicación"
-          valor={ubicacion}
-          onCambio={setUbicacion}
-          opciones={[
-            ...sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
-              valor: s.sitio_code,
-              texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
-            })),
-            { valor: SIN_UBICAR, texto: "Sin ubicar" },
-          ]}
-        />
-        <Selector
-          id="equipos-estado"
-          etiqueta="Estado"
-          valor={estado}
-          onCambio={setEstado}
-          todas="Todos"
-          opciones={[
-            ...(catalogo?.estados ?? []).map((e) => ({
-              valor: e.estado,
-              texto: e.nombre,
-            })),
-            { valor: SIN_ESTADO, texto: "Sin estado" },
-          ]}
-        />
-        <Selector
-          id="equipos-clase"
-          etiqueta="Clase"
-          valor={clase}
-          onCambio={setClase}
-          opciones={(catalogo?.clases ?? []).map((c) => ({
-            valor: c.clase,
-            texto: c.nombre,
-          }))}
-        />
-        <Selector
-          id="equipos-modelo"
-          etiqueta="Marca y modelo"
-          valor={modelo}
-          onCambio={setModelo}
-          opciones={modelos}
-          todas="Todos"
-          ancho="w-56"
-        />
+        <GrupoFiltros>
+          <Buscador id="equipos-buscar" valor={texto} onCambio={setTexto} />
+          <Selector
+            id="equipos-clase"
+            etiqueta="Clase"
+            valor={clase}
+            onCambio={setClase}
+            opciones={(catalogo?.clases ?? []).map((c) => ({
+              valor: c.clase,
+              texto: c.nombre,
+            }))}
+          />
+          <Selector
+            id="equipos-modelo"
+            etiqueta="Marca y modelo"
+            valor={modelo}
+            onCambio={setModelo}
+            opciones={modelos}
+            todas="Todos"
+            ancho="w-56"
+          />
+        </GrupoFiltros>
+        <GrupoFiltros>
+          <Selector
+            id="equipos-ubicacion"
+            etiqueta="Ubicación"
+            valor={ubicacion}
+            onCambio={setUbicacion}
+            opciones={[
+              ...sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
+                valor: s.sitio_code,
+                texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
+              })),
+              { valor: SIN_UBICAR, texto: "Sin ubicar" },
+            ]}
+          />
+          <Selector
+            id="equipos-uso"
+            etiqueta="Uso"
+            valor={uso}
+            onCambio={setUso}
+            todas="Todos"
+            ancho="w-36"
+            opciones={[
+              { valor: "midiendo", texto: "Midiendo" },
+              { valor: "guardado", texto: "Guardados" },
+            ]}
+          />
+          <Selector
+            id="equipos-estado"
+            etiqueta="Estado"
+            valor={estado}
+            onCambio={setEstado}
+            todas="Todos"
+            opciones={[
+              ...(catalogo?.estados ?? []).map((e) => ({
+                valor: e.estado,
+                texto: e.nombre,
+              })),
+              { valor: SIN_ESTADO, texto: "Sin estado" },
+            ]}
+          />
+        </GrupoFiltros>
       </FilaFiltros>
 
       {instrumentos && (
@@ -150,6 +197,7 @@ export default function Equipos({
                 <TableHead>Número de serie</TableHead>
                 <TableHead>Clase</TableHead>
                 <TableHead>Ubicación</TableHead>
+                <TableHead>Uso</TableHead>
                 <TableHead>Desde</TableHead>
                 <TableHead>Estado</TableHead>
                 {puedeEditar && <TableHead />}
@@ -175,13 +223,11 @@ export default function Equipos({
                   <TableCell className="whitespace-nowrap">
                     {nombreClase(i.clase)}
                   </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <UbicacionCelda instrumento={i} nombres={catalogo ?? {}} />
+                  </TableCell>
                   <TableCell>
-                    {dondeEsta(i, catalogo ?? {}) ??
-                      (i.estado === ESTADO_BAJA ? (
-                        "—"
-                      ) : (
-                        <Badge variant="outline">Sin ubicar</Badge>
-                      ))}
+                    <UsoDelEquipo instrumento={i} />
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {fecha(dondeDesde(i))}

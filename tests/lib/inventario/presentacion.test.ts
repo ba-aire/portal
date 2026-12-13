@@ -11,9 +11,11 @@ import {
   recorridoDelEquipo,
   SIN_ESTADO,
   SIN_UBICAR,
+  sitioDelEquipo,
   sitiosActivos,
   textoLimiteDeteccion,
   textoRango,
+  usoDelEquipo,
 } from "@/lib/inventario/presentacion";
 
 describe("hora de Buenos Aires", () => {
@@ -299,6 +301,51 @@ describe("vistas del inventario", () => {
         }),
       ),
     ).toBe("Parque Chacabuco (sin medir)");
+  });
+
+  it("ubicación y uso van aparte: el sitio, y si mide ahí o está guardado", () => {
+    const guardado = eq(7, "X", "Y", "Z", null, null, {
+      sitio_code: "cifa",
+      sitio_nombre: "Parque Chacabuco",
+      sitio_tipo: "cabina",
+    });
+    expect(sitioDelEquipo(EQUIPOS[0])).toBe("Nombre cifa");
+    expect(sitioDelEquipo(EQUIPOS[4])).toBe("Laboratorio");
+    expect(sitioDelEquipo(EQUIPOS[3])).toBeNull();
+    expect(sitioDelEquipo(EQUIPOS[5])).toBeNull();
+    // Un movimiento de V22 no tiene sitio: el de un equipo instalado es la
+    // cabina de su estación.
+    const nombres = {
+      estaciones: [{ station_code: "cifa", station_name: "Parque Chacabuco" }],
+    };
+    const sinSitio = { ...EQUIPOS[0], sitio_code: null, sitio_nombre: null };
+    expect(sitioDelEquipo(sinSitio, nombres)).toBe("Parque Chacabuco");
+    expect(sitioDelEquipo(sinSitio)).toBe("cifa");
+    expect(sitioDelEquipo({ ...guardado, sitio_nombre: null }, {})).toBe(
+      "cifa",
+    );
+
+    expect(usoDelEquipo(EQUIPOS[0])).toEqual({
+      uso: "midiendo",
+      texto: "Midiendo NOx",
+    });
+    expect(usoDelEquipo(guardado)).toEqual({
+      uso: "guardado",
+      texto: "Guardado",
+    });
+    // Sin ubicar, de baja, fuera de una cabina o una clase que no mide: no aplica.
+    expect(usoDelEquipo(EQUIPOS[3])).toBeNull();
+    expect(usoDelEquipo(EQUIPOS[5])).toBeNull();
+    expect(usoDelEquipo(EQUIPOS[4])).toBeNull();
+    expect(
+      usoDelEquipo({ ...guardado, sitio_tipo: "service_externo" }),
+    ).toBeNull();
+    expect(
+      filtrarInstrumentos([...EQUIPOS, guardado], { uso: "guardado" }).map(
+        (i) => i.instrument_id,
+      ),
+    ).toEqual([7]);
+    expect(ids({ uso: "midiendo" })).toEqual([1, 2, 3]);
   });
 
   it("qué movimientos admite cada equipo", () => {

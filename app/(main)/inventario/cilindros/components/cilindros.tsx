@@ -13,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { withBasePath } from "@/lib/base-path";
 import {
   GASES_CILINDRO,
   VENCE_PRONTO_DIAS,
@@ -24,6 +23,10 @@ import {
   filtrarCilindros,
   formatearFecha,
   textoConcentracion,
+  USOS_FILTRO,
+  type UsoCilindro,
+  VIGENCIAS_FILTRO,
+  type Vigencia,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 import type { CatalogoInventario } from "@/lib/inventario/models";
@@ -31,18 +34,26 @@ import { sitiosActivos } from "@/lib/inventario/presentacion";
 import {
   Buscador,
   FilaFiltros,
+  GrupoFiltros,
   Selector,
   TODAS,
 } from "../../components/filtros";
 import MarcoInventario from "../../components/marco";
-import { BadgeConectado, BadgeVigencia } from "./badges";
+import { UsoDelCilindro } from "../../components/uso";
+import { BadgeVencimiento } from "./badges";
 import NuevoCilindro from "./nuevo-cilindro";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
 import { useCilindros } from "./use-cilindros";
 
 const NOMBRE_GAS = { co: "CO", no: "NO", so2: "SO₂" } as const;
 
-/** «7 cilindros: 3 conectados, 2 vencidos, 1 vence en 90 días o menos». */
+/** «un año o menos»: el plazo de «próximo a vencer», dicho como se lee. */
+const PLAZO_PRONTO =
+  VENCE_PRONTO_DIAS === 365
+    ? "un año o menos"
+    : `${VENCE_PRONTO_DIAS} días o menos`;
+
+/** «7 cilindros: 3 conectados, 2 vencidos, 1 vence en un año o menos». */
 function resumen(
   visibles: { en_uso: boolean; de_baja: boolean; dias_para_vencer: number }[],
   total: number,
@@ -58,7 +69,7 @@ function resumen(
       `${conectados} ${conectados === 1 ? "conectado" : "conectados"}`,
     vencidos > 0 && `${vencidos} ${vencidos === 1 ? "vencido" : "vencidos"}`,
     pronto > 0 &&
-      `${pronto} ${pronto === 1 ? "vence" : "vencen"} en ${VENCE_PRONTO_DIAS} días o menos`,
+      `${pronto} ${pronto === 1 ? "vence" : "vencen"} en ${PLAZO_PRONTO}`,
   ].filter(Boolean);
   const cilindros = n === 1 ? "cilindro" : "cilindros";
   return partes.length > 0
@@ -68,7 +79,8 @@ function resumen(
 
 /**
  * Todos los cilindros de gas patrón en una tabla, con filtros. Cada uno lleva
- * a su ficha, donde está su certificado y su historia.
+ * a su ficha, donde está su certificado (con el PDF) y su historia: la tabla
+ * no muestra el certificado (BAIRE-152).
  */
 export default function Cilindros({
   catalogo,
@@ -81,6 +93,8 @@ export default function Cilindros({
   const [texto, setTexto] = useState("");
   const [sitio, setSitio] = useState(TODAS);
   const [gas, setGas] = useState(TODAS);
+  const [uso, setUso] = useState(TODAS);
+  const [vigenciaFiltro, setVigenciaFiltro] = useState(TODAS);
   const [estado, setEstado] = useState<EstadoFiltro>("activos");
 
   const visibles = useMemo(
@@ -89,15 +103,18 @@ export default function Cilindros({
         texto,
         sitio: sitio === TODAS ? null : sitio,
         gas: gas === TODAS ? null : gas,
+        uso: uso === TODAS ? null : (uso as UsoCilindro),
+        vigencia:
+          vigenciaFiltro === TODAS ? null : (vigenciaFiltro as Vigencia),
         estado,
       }),
-    [cilindros, texto, sitio, gas, estado],
+    [cilindros, texto, sitio, gas, uso, vigenciaFiltro, estado],
   );
 
   return (
     <MarcoInventario
       titulo="Cilindros"
-      descripcion={`Los cilindros de gas patrón: su certificado, dónde está cada uno y cuáles están conectados. Se marcan los vencidos y los que vencen en ${VENCE_PRONTO_DIAS} días o menos.`}
+      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. El vencimiento va en verde si está vigente, en amarillo si vence en ${PLAZO_PRONTO} y en rojo si ya venció.`}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
@@ -115,46 +132,67 @@ export default function Cilindros({
       }
     >
       <FilaFiltros>
-        <Buscador
-          id="cilindros-buscar"
-          valor={texto}
-          onCambio={setTexto}
-          placeholder="Número o certificado"
-        />
-        <Selector
-          id="cilindros-sitio"
-          etiqueta="Ubicación"
-          valor={sitio}
-          onCambio={setSitio}
-          opciones={sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
-            valor: s.sitio_code,
-            texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
-          }))}
-        />
-        <Selector
-          id="cilindros-gas"
-          etiqueta="Gas"
-          valor={gas}
-          onCambio={setGas}
-          todas="Todos"
-          ancho="w-32"
-          opciones={GASES_CILINDRO.map((g) => ({
-            valor: g,
-            texto: NOMBRE_GAS[g],
-          }))}
-        />
-        <Selector
-          id="cilindros-estado"
-          etiqueta="Estado"
-          valor={estado}
-          onCambio={(v) => setEstado(v as EstadoFiltro)}
-          todas={null}
-          ancho="w-52"
-          opciones={ESTADOS_FILTRO.map((e) => ({
-            valor: e.valor,
-            texto: e.texto,
-          }))}
-        />
+        <GrupoFiltros>
+          <Buscador
+            id="cilindros-buscar"
+            valor={texto}
+            onCambio={setTexto}
+            placeholder="Número o certificado"
+          />
+          <Selector
+            id="cilindros-gas"
+            etiqueta="Gas"
+            valor={gas}
+            onCambio={setGas}
+            todas="Todos"
+            ancho="w-32"
+            opciones={GASES_CILINDRO.map((g) => ({
+              valor: g,
+              texto: NOMBRE_GAS[g],
+            }))}
+          />
+          <Selector
+            id="cilindros-vigencia"
+            etiqueta="Vigencia"
+            valor={vigenciaFiltro}
+            onCambio={setVigenciaFiltro}
+            ancho="w-44"
+            opciones={VIGENCIAS_FILTRO}
+          />
+        </GrupoFiltros>
+        <GrupoFiltros>
+          <Selector
+            id="cilindros-sitio"
+            etiqueta="Ubicación"
+            valor={sitio}
+            onCambio={setSitio}
+            opciones={sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
+              valor: s.sitio_code,
+              texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
+            }))}
+          />
+          <Selector
+            id="cilindros-uso"
+            etiqueta="Uso"
+            valor={uso}
+            onCambio={setUso}
+            todas="Todos"
+            ancho="w-36"
+            opciones={USOS_FILTRO}
+          />
+          <Selector
+            id="cilindros-estado"
+            etiqueta="Estado"
+            valor={estado}
+            onCambio={(v) => setEstado(v as EstadoFiltro)}
+            todas={null}
+            ancho="w-44"
+            opciones={ESTADOS_FILTRO.map((e) => ({
+              valor: e.valor,
+              texto: e.texto,
+            }))}
+          />
+        </GrupoFiltros>
       </FilaFiltros>
 
       {cilindros && (
@@ -172,7 +210,7 @@ export default function Cilindros({
                 <TableHead>Gas</TableHead>
                 <TableHead className="text-right">Concentración</TableHead>
                 <TableHead>Ubicación</TableHead>
-                <TableHead>Certificado</TableHead>
+                <TableHead>Uso</TableHead>
                 <TableHead>Vencimiento</TableHead>
                 <TableHead>Proveedor</TableHead>
                 {puedeEditar && <TableHead />}
@@ -198,43 +236,23 @@ export default function Cilindros({
                   <TableCell className="whitespace-nowrap text-right tabular-nums">
                     {textoConcentracion(c)}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="whitespace-nowrap">
-                        {c.de_baja ? "De baja" : (c.sitio_nombre ?? "—")}
-                      </span>
-                      {c.en_uso && <BadgeConectado />}
-                    </div>
-                  </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs">{c.certificado}</span>
-                      {c.certificado_documento_id !== null && (
-                        <a
-                          href={withBasePath(
-                            `/api/inventario/documentos/${c.certificado_documento_id}`,
-                          )}
-                          target="_blank"
-                          rel="noopener"
-                          className="text-primary hover:text-secondary"
-                          title={`Abrir el PDF (${c.certificado_archivo})`}
-                          aria-label={`PDF del certificado ${c.certificado}`}
-                        >
-                          <FileText className="h-4 w-4" />
-                        </a>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      del {formatearFecha(c.certificado_el)}
-                    </div>
+                    {c.de_baja ? (
+                      <span className="text-muted-foreground">De baja</span>
+                    ) : (
+                      (c.sitio_nombre ?? "—")
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <UsoDelCilindro cilindro={c} />
                   </TableCell>
                   <TableCell>
                     {c.de_baja ? (
-                      <span className="whitespace-nowrap text-muted-foreground">
+                      <span className="whitespace-nowrap tabular-nums text-muted-foreground">
                         {formatearFecha(c.vence_el)}
                       </span>
                     ) : (
-                      <BadgeVigencia cilindro={c} />
+                      <BadgeVencimiento cilindro={c} />
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">

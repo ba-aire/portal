@@ -38,8 +38,8 @@ export function textoConcentracion(
 export type Vigencia = "vencido" | "vence_pronto" | "vigente";
 
 /**
- * Cómo está el certificado hoy: vencido, por vencer (dentro de
- * VENCE_PRONTO_DIAS) o vigente. El día de vencimiento todavía vale (la base
+ * Cómo está el certificado hoy: vencido, próximo a vencer (dentro de
+ * VENCE_PRONTO_DIAS, un año) o vigente. El día de vencimiento todavía vale (la base
  * deja conectarlo ese día).
  */
 export function vigencia(c: Pick<Cilindro, "dias_para_vencer">): Vigencia {
@@ -61,9 +61,32 @@ export function textoVigencia(
   return `Vence el ${formatearFecha(c.vence_el)}`;
 }
 
-/** "La Boca", "Service externo", o null si está de baja. */
-export function dondeEstaCilindro(c: Pick<Cilindro, "sitio_nombre">) {
-  return c.sitio_nombre;
+/** Cómo se nombra cada vigencia: en el filtro y para lectores de pantalla. */
+export const ETIQUETA_VIGENCIA: Record<Vigencia, string> = {
+  vigente: "Vigente",
+  vence_pronto: "Próximo a vencer",
+  vencido: "Vencido",
+};
+
+/** Si un cilindro se usa donde está: conectado como patrón, o guardado. */
+export type UsoCilindro = "conectado" | "guardado";
+
+export const ETIQUETA_USO_CILINDRO: Record<UsoCilindro, string> = {
+  conectado: "Conectado",
+  guardado: "Guardado",
+};
+
+/**
+ * Qué hace un cilindro en su sitio (BAIRE-153): conectado al analizador de la
+ * cabina, o guardado en una cabina sin conectar. Null donde no aplica: de baja
+ * o fuera de una cabina (el service externo), donde no se conecta.
+ */
+export function usoDelCilindro(
+  c: Pick<Cilindro, "de_baja" | "en_uso" | "sitio_tipo">,
+): UsoCilindro | null {
+  if (c.de_baja) return null;
+  if (c.en_uso) return "conectado";
+  return c.sitio_tipo === "cabina" ? "guardado" : null;
 }
 
 /**
@@ -133,16 +156,27 @@ export const EFECTO_ANULAR_CILINDRO: Partial<
 
 // ---- Filtros ---------------------------------------------------------------------
 
-/** Los estados del filtro. Por defecto, los que siguen en el inventario. */
+/**
+ * Los estados del filtro: si sigue en el inventario. Por defecto, los que
+ * siguen. El uso y la vigencia tienen sus propios filtros (BAIRE-152, 153).
+ */
 export const ESTADOS_FILTRO = [
   { valor: "activos", texto: "En el inventario" },
-  { valor: "conectados", texto: "Conectados" },
-  { valor: "vencidos", texto: "Vencidos" },
-  { valor: "vence_pronto", texto: `Vencen en ${VENCE_PRONTO_DIAS} días` },
   { valor: "de_baja", texto: "De baja" },
   { valor: "todos", texto: "Todos" },
 ] as const;
 export type EstadoFiltro = (typeof ESTADOS_FILTRO)[number]["valor"];
+
+export const USOS_FILTRO: { valor: UsoCilindro; texto: string }[] = [
+  { valor: "conectado", texto: "Conectados" },
+  { valor: "guardado", texto: "Guardados" },
+];
+
+export const VIGENCIAS_FILTRO: { valor: Vigencia; texto: string }[] = [
+  { valor: "vigente", texto: "Vigentes" },
+  { valor: "vence_pronto", texto: "Próximos a vencer" },
+  { valor: "vencido", texto: "Vencidos" },
+];
 
 export type FiltroCilindros = {
   texto: string;
@@ -150,6 +184,10 @@ export type FiltroCilindros = {
   sitio: string | null;
   /** co, no, so2, o null. */
   gas: string | null;
+  /** Conectados o guardados (`usoDelCilindro`), o null. */
+  uso?: UsoCilindro | null;
+  /** Por la fecha de vencimiento del certificado, o null. */
+  vigencia?: Vigencia | null;
   estado: EstadoFiltro;
 };
 
@@ -157,12 +195,6 @@ function cumpleEstado(c: Cilindro, estado: EstadoFiltro) {
   switch (estado) {
     case "activos":
       return !c.de_baja;
-    case "conectados":
-      return c.en_uso;
-    case "vencidos":
-      return !c.de_baja && vigencia(c) === "vencido";
-    case "vence_pronto":
-      return !c.de_baja && vigencia(c) === "vence_pronto";
     case "de_baja":
       return c.de_baja;
     case "todos":
@@ -187,6 +219,8 @@ export function filtrarCilindros<T extends Cilindro>(
   return cilindros.filter(
     (c) =>
       cumpleEstado(c, f.estado) &&
+      (!f.uso || usoDelCilindro(c) === f.uso) &&
+      (!f.vigencia || vigencia(c) === f.vigencia) &&
       (f.sitio === null || c.sitio_code === f.sitio) &&
       (f.gas === null || c.parameter_code === f.gas) &&
       (texto === "" ||
