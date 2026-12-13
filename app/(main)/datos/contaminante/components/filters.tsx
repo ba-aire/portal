@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, Loader2, Search } from "lucide-react";
+import { ChartLine, ChevronDownIcon, Loader2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -395,13 +395,15 @@ export default function Filtros({
             </div>
           )}
           <Button className={BOTON} onClick={handleApply} disabled={isLoading}>
-            {/* Mientras busca, el botón lo dice (estado "cargando"). */}
+            {/* «Ver datos»: un verbo y lo que muestra (era «Buscar datos», que
+                sonaba a una búsqueda por texto). Mientras consulta, el botón lo
+                dice (estado "cargando"). */}
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Search className="h-4 w-4" />
+              <ChartLine className="h-4 w-4" aria-hidden />
             )}
-            Buscar datos
+            Ver datos
           </Button>
         </div>
       </div>

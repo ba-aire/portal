@@ -143,7 +143,7 @@ export default function DescargasPage() {
         <EmpezarConsulta
           icono={FileDown}
           titulo="Elegí qué datos descargar"
-          texto="Con la estación, la integración y las fechas, «Buscar datos» los muestra en una tabla. Desde ahí se guardan en Excel o CSV."
+          texto="Con la estación, la integración y las fechas, «Ver datos» los muestra en una tabla. Desde ahí se guardan en Excel o CSV."
         />
       )}
     </div>

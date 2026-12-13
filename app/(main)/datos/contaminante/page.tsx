@@ -120,7 +120,7 @@ export default function CrudosPage() {
         <EmpezarConsulta
           icono={ChartLine}
           titulo="Elegí qué datos ver"
-          texto="Con el contaminante, la integración, las estaciones y las fechas, «Buscar datos» los muestra en un gráfico y una tabla."
+          texto="Con el contaminante, la integración, las estaciones y las fechas, «Ver datos» los muestra en un gráfico y una tabla."
         />
       )}
     </div>
