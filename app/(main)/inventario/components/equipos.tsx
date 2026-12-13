@@ -68,11 +68,14 @@ function UbicacionCelda({
 }
 
 /**
- * Las columnas de datos se ajustan a su texto más largo (`w-px` con
- * `whitespace-nowrap`); lo que sobra del ancho queda en la de los botones, que
- * van contra el borde derecho.
+ * Las columnas de datos nunca bajan de su texto más largo
+ * (`whitespace-nowrap`) y se reparten lo que sobra del ancho, cada una en
+ * proporción a su texto (el reparto automático de la tabla). La de los botones
+ * mide lo justo (`ACCIONES`): en una pantalla ancha no queda un hueco entre el
+ * estado y los botones. Si no entra, la tabla se desplaza de costado.
  */
-const COLUMNA = "w-px whitespace-nowrap pr-3";
+const COLUMNA = "whitespace-nowrap pr-3";
+const ACCIONES = "w-px whitespace-nowrap pr-3";
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({
@@ -231,11 +234,11 @@ export default function Equipos({
               <TableRow>
                 <TableHead className={COLUMNA}>Marca</TableHead>
                 <TableHead className={COLUMNA}>Modelo</TableHead>
-                <TableHead className={COLUMNA}>Número de serie</TableHead>
+                <TableHead className={COLUMNA}>N.º de serie</TableHead>
                 <TableHead className={COLUMNA}>Clase</TableHead>
                 <TableHead className={COLUMNA}>Ubicación</TableHead>
                 <TableHead className={COLUMNA}>Estado</TableHead>
-                <TableHead>
+                <TableHead className={ACCIONES}>
                   <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
@@ -270,7 +273,7 @@ export default function Equipos({
                       catalogo={catalogo}
                     />
                   </TableCell>
-                  <TableCell className="pr-3">
+                  <TableCell className={ACCIONES}>
                     <div className="flex items-center justify-end gap-1.5">
                       {puedeEditar && catalogo && instrumentos && (
                         <CambiarEstado
