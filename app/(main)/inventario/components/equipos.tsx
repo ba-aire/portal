@@ -2,7 +2,7 @@
 
 import { FileText } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,8 +74,85 @@ function UbicacionCelda({
  * mide lo justo (`ACCIONES`): en una pantalla ancha no queda un hueco entre el
  * estado y los botones. Si no entra, la tabla se desplaza de costado.
  */
+/** «Ficha», al final de la fila o de la tarjeta. */
+function BotonFicha({
+  instrumento: i,
+  claseTexto,
+}: {
+  instrumento: Instrumento;
+  /** La tabla esconde el texto si no entra: queda el ícono, con su título. */
+  claseTexto?: string;
+}) {
+  return (
+    <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2" asChild>
+      <Link
+        href={`/inventario/equipos/${i.instrument_id}`}
+        title="Ficha"
+        aria-label={`Ficha de ${i.marca} ${i.modelo} ${i.serie}`}
+      >
+        <FileText />
+        <span className={claseTexto}>Ficha</span>
+      </Link>
+    </Button>
+  );
+}
+
+/** Un equipo cuando la tabla no entra: lo mismo que su fila. */
+function TarjetaEquipo({
+  instrumento: i,
+  nombres,
+  catalogo,
+  acciones,
+}: {
+  instrumento: Instrumento;
+  nombres: Nombres;
+  catalogo: CatalogoInventario | null;
+  acciones: ReactNode;
+}) {
+  return (
+    <article className="flex h-full flex-col gap-3 rounded-lg border border-border bg-white p-3 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            href={`/inventario/equipos/${i.instrument_id}`}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {i.marca} {i.modelo}
+          </Link>
+          <p className="font-mono text-xs text-muted-foreground">{i.serie}</p>
+        </div>
+        <BadgeEstado estado={i.estado} catalogo={catalogo} />
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Clase</dt>
+        <dd>
+          {catalogo?.clases.find((x) => x.clase === i.clase)?.nombre ?? i.clase}
+        </dd>
+        <dt className="text-muted-foreground">Ubicación</dt>
+        <dd>
+          <UbicacionCelda instrumento={i} nombres={nombres} />
+        </dd>
+      </dl>
+      <div className="mt-auto flex items-center justify-end gap-1.5">
+        {acciones}
+      </div>
+    </article>
+  );
+}
+
 const COLUMNA = "whitespace-nowrap pr-3";
 const ACCIONES = "w-px whitespace-nowrap pr-3";
+
+// Los anchos son los del marco (`@container/marco`, su ancho sin el padding),
+// no los de la ventana: con la barra lateral abierta el marco es 280 px más
+// angosto. La tabla con el texto de los botones pide ~1030 px; sin él, ~940.
+// Debajo de eso no entra: una tarjeta por equipo. Con la barra abierta: 1440
+// lleva texto, 1366 y 1280 solo íconos, 1024 tarjetas.
+/** Desde este ancho del marco, la tabla; debajo, las tarjetas. */
+const SOLO_TABLA = "hidden @min-[940px]/marco:block";
+const SOLO_TARJETAS = "@min-[940px]/marco:hidden";
+/** El texto de los botones de la fila: debajo de este ancho, solo el ícono. */
+const TEXTO_BOTON = "hidden @min-[1040px]/marco:inline";
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({
@@ -226,9 +303,42 @@ export default function Equipos({
         </p>
       )}
       {visibles.length > 0 && (
+        // Angosto (un teléfono, una notebook chica con la barra abierta):
+        // una tarjeta por equipo con lo mismo que la fila.
+        <ul
+          className={`${SOLO_TARJETAS} grid content-start gap-3 @min-[640px]/marco:grid-cols-2 md:min-h-0 md:overflow-y-auto`}
+        >
+          {visibles.map((i) => (
+            <li key={i.instrument_id}>
+              <TarjetaEquipo
+                instrumento={i}
+                nombres={catalogo ?? {}}
+                catalogo={catalogo}
+                acciones={
+                  <>
+                    {puedeEditar && catalogo && instrumentos && (
+                      <CambiarEstado
+                        instrumento={i}
+                        instrumentos={instrumentos}
+                        catalogo={catalogo}
+                        onRegistrado={recargar}
+                        compacto
+                      />
+                    )}
+                    <BotonFicha instrumento={i} />
+                  </>
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {visibles.length > 0 && (
         // Scrollea la tabla, no la página (el encabezado de la tabla es
         // sticky). Se achica hasta el alto que deja el marco.
-        <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto">
+        <div
+          className={`${SOLO_TABLA} overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto`}
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -267,11 +377,7 @@ export default function Equipos({
                     <UbicacionCelda instrumento={i} nombres={catalogo ?? {}} />
                   </TableCell>
                   <TableCell className={COLUMNA}>
-                    <BadgeEstado
-                      estado={i.estado}
-                      measurement={i.measurement}
-                      catalogo={catalogo}
-                    />
+                    <BadgeEstado estado={i.estado} catalogo={catalogo} />
                   </TableCell>
                   <TableCell className={ACCIONES}>
                     <div className="flex items-center justify-end gap-1.5">
@@ -282,22 +388,10 @@ export default function Equipos({
                           catalogo={catalogo}
                           onRegistrado={recargar}
                           compacto
+                          claseTexto={TEXTO_BOTON}
                         />
                       )}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1.5 px-2"
-                        asChild
-                      >
-                        <Link
-                          href={`/inventario/equipos/${i.instrument_id}`}
-                          aria-label={`Ficha de ${i.marca} ${i.modelo} ${i.serie}`}
-                        >
-                          <FileText />
-                          Ficha
-                        </Link>
-                      </Button>
+                      <BotonFicha instrumento={i} claseTexto={TEXTO_BOTON} />
                     </div>
                   </TableCell>
                 </TableRow>

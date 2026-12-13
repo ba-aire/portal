@@ -93,11 +93,7 @@ export default function FichaEquipo({
               {nombreClase}
             </p>
           </div>
-          <BadgeEstado
-            estado={equipo.estado}
-            measurement={equipo.measurement}
-            catalogo={catalogo}
-          />
+          <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
         </section>
       )}
 
@@ -129,11 +125,7 @@ export default function FichaEquipo({
               )}
               <Dato termino="Estado">
                 <ConDesde desde={equipo.estado_desde}>
-                  <BadgeEstado
-                    estado={equipo.estado}
-                    measurement={equipo.measurement}
-                    catalogo={catalogo}
-                  />
+                  <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
                 </ConDesde>
               </Dato>
             </dl>

@@ -40,7 +40,7 @@ export default function TablaMovimientosCilindro({
         <TableHeader className="bg-white">
           <TableRow className="hover:bg-transparent">
             <TableHead>#</TableHead>
-            <TableHead>Cuándo pasó</TableHead>
+            <TableHead>Fecha y hora</TableHead>
             <TableHead>Movimiento</TableHead>
             <TableHead>Motivo</TableHead>
             <TableHead>Registrado</TableHead>

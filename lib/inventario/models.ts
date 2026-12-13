@@ -361,7 +361,18 @@ export type CatalogoInventario = {
   /** Las tablas de bronze: un equipo por measurement (co, nox, meteo...). */
   measurements: string[];
   /** dim.models; el id lo usan los modelos compatibles de un repuesto (V31). */
-  modelos: { model_id: number; marca: string; modelo: string; clase: string }[];
+  modelos: {
+    model_id: number;
+    marca: string;
+    modelo: string;
+    clase: string;
+    /**
+     * Qué puede medir (data V32, `dim.models.measurements`): uno casi siempre,
+     * pm10 y pm25 los de material particulado. Null si nadie lo relevó: se
+     * ofrecen todos y la base no restringe.
+     */
+    measurements: string[] | null;
+  }[];
   /** Los vocabularios de V23, en su orden (cabinas primero). */
   sitios: Sitio[];
   estados: Estado[];

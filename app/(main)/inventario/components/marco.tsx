@@ -84,7 +84,9 @@ export default function MarcoInventario({
   return (
     <div
       className={cn(
-        "flex flex-col gap-5 p-4 md:p-6",
+        // Contenedor: las pantallas se acomodan a su ancho, no al de la
+        // ventana (con la barra lateral abierta o cerrada).
+        "@container/marco flex flex-col gap-5 p-4 md:p-6",
         llenarAlto && "md:min-h-0 md:flex-1",
       )}
     >

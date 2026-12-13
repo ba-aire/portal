@@ -149,23 +149,17 @@ export function nombreEstado(estado: string, nombres: Nombres = {}) {
 }
 
 /**
- * El estado como se lee en la tabla y la ficha (BAIRE-155): «Midiendo NOx»,
- * «A prueba (O3)», y los demás por su nombre («Fuera de servicio», «En
- * mantenimiento», «En uso», «De baja»). Null si no tiene estado.
+ * El estado como se lee en la tabla y la ficha (BAIRE-155): su nombre,
+ * «Midiendo», «A prueba», «En uso», «Fuera de servicio», «En
+ * mantenimiento», «De baja». Sin el contaminante: casi todos los analizadores
+ * miden uno solo, el que dice su modelo, y el puesto ya lo nombra la ubicación
+ * y la historia. Null si no tiene estado.
  */
 export function textoEstado(
-  e: { estado: string | null; measurement: string | null },
+  e: { estado: string | null },
   nombres: Nombres = {},
 ) {
-  if (!e.estado) return null;
-  const nombre = nombreEstado(e.estado, nombres);
-  if (!e.measurement || !ESTADOS_CON_CONTAMINANTE.includes(e.estado)) {
-    return nombre;
-  }
-  const contaminante = nombreEquipo(e.measurement);
-  return e.estado === "midiendo"
-    ? `${nombre} ${contaminante}`
-    : `${nombre} (${contaminante})`;
+  return e.estado ? nombreEstado(e.estado, nombres) : null;
 }
 
 /** "con Service Sur": el proveedor de mantenimiento con el que quedó (data V32). */
@@ -323,8 +317,7 @@ export type TrasMovimiento = {
 /**
  * El recorrido de un equipo: para cada movimiento vigente, en qué sitio quedó y
  * en qué estado. El estado es el que deduce la base (`estado_resultante` de
- * v_movimiento, data V32), con el contaminante del puesto en que quedó; el
- * sitio sale de aplicar el log en orden, con la misma regla con la que data
+ * v_movimiento, data V32); el sitio sale de aplicar el log en orden, con la misma regla con la que data
  * arma v_ubicacion. Las anulaciones y los movimientos anulados no cuentan y no
  * tienen entrada. Un cambio de estado de antes de V32 no mueve al equipo: su
  * fila muestra el estado deducido, y el declarado queda en el detalle.
@@ -349,7 +342,6 @@ export function recorridoDelEquipo(
     );
   const recorrido = new Map<number, TrasMovimiento>();
   let sitio: string | null = null;
-  let measurement: string | null = null;
   let estado: string | null = null;
   for (const m of vigentes) {
     const antes = { sitio, estado };
@@ -361,21 +353,18 @@ export function recorridoDelEquipo(
           : m.destino
             ? dePuesto(m.destino)
             : null;
-        measurement = m.destino?.measurement ?? null;
         break;
       case "retiro":
       case "ubicacion":
         sitio = deSitio(m.destino_sitio);
-        measurement = null;
         break;
       case "baja":
         sitio = null;
-        measurement = null;
         break;
     }
     const codigo =
       m.estado_resultante ?? (m.tipo === "baja" ? ESTADO_BAJA : null);
-    estado = textoEstado({ estado: codigo, measurement }, nombres);
+    estado = textoEstado({ estado: codigo }, nombres);
     recorrido.set(m.movimiento_id, {
       sitio,
       estado,
@@ -518,6 +507,34 @@ export function estadosPosibles(
 }
 
 /** Si el estado pide contaminante (midiendo, a prueba). */
+/**
+ * Qué contaminantes puede medir un equipo: los de su modelo (data V32,
+ * `dim.models.measurements`), o todos si el modelo no lo tiene relevado. Casi
+ * siempre uno, y entonces el formulario no pregunta; los de material
+ * particulado, pm10 o pm25.
+ */
+export function contaminantesDelEquipo(
+  instrumento: Pick<Instrumento, "marca" | "modelo">,
+  catalogo: Pick<CatalogoInventario, "modelos" | "measurements">,
+): string[] {
+  const modelo = catalogo.modelos.find(
+    (m) => m.marca === instrumento.marca && m.modelo === instrumento.modelo,
+  );
+  return modelo?.measurements ?? catalogo.measurements;
+}
+
+/**
+ * El contaminante con que arranca el formulario: el de su puesto si el modelo
+ * lo admite, o el único que mide; si no, ninguno (que elija).
+ */
+export function contaminanteInicial(
+  actual: string | null,
+  opciones: string[],
+): string {
+  if (actual && opciones.includes(actual)) return actual;
+  return opciones.length === 1 ? opciones[0] : "";
+}
+
 export function pideContaminante(estado: string) {
   return ESTADOS_CON_CONTAMINANTE.includes(estado);
 }

@@ -91,7 +91,7 @@ export default function TablaMovimientos({
         <TableHeader className="bg-white">
           <TableRow className="hover:bg-transparent">
             <TableHead>#</TableHead>
-            <TableHead>Cuándo pasó</TableHead>
+            <TableHead>Fecha y hora</TableHead>
             <TableHead>Movimiento</TableHead>
             {conEquipo && <TableHead>Equipo</TableHead>}
             {recorrido ? (

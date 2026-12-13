@@ -4,8 +4,8 @@ import { textoEstado } from "@/lib/inventario/presentacion";
 
 // El estado deducido (data V32): midiendo en verde, a prueba en celeste, en
 // uso en verde azulado; lo que no está trabajando, en rojo (fuera de servicio)
-// o ámbar (en mantenimiento); la baja, apagada. El texto dice el estado («Midiendo
-// NOx»): el color solo ayuda a escanear. `operativo` aparece solo en los cambios
+// o ámbar (en mantenimiento); la baja, apagada. El texto dice el estado
+// («Midiendo», «A prueba»), sin contaminante: el color solo ayuda a escanear. `operativo` aparece solo en los cambios
 // de estado de antes de V32.
 const ESTILO: Record<string, string> = {
   midiendo: "border-emerald-700/30 bg-emerald-50 text-emerald-800",
@@ -19,15 +19,12 @@ const ESTILO: Record<string, string> = {
 
 export function BadgeEstado({
   estado,
-  measurement = null,
   catalogo,
 }: {
   estado: string | null;
-  /** El contaminante de su puesto: «Midiendo NOx», «A prueba (O3)». */
-  measurement?: string | null;
   catalogo: CatalogoInventario | null;
 }) {
-  const texto = textoEstado({ estado, measurement }, catalogo ?? {});
+  const texto = textoEstado({ estado }, catalogo ?? {});
   if (!estado || !texto) return <Badge variant="outline">Sin estado</Badge>;
   return (
     <Badge variant="outline" className={ESTILO[estado]}>

@@ -3,6 +3,8 @@ import type { Instrumento, Movimiento } from "@/lib/inventario/models";
 import {
   ahoraBuenosAires,
   buenosAiresAIso,
+  contaminanteInicial,
+  contaminantesDelEquipo,
   detalleMovimiento,
   estadosPosibles,
   fechaBuenosAires,
@@ -502,14 +504,11 @@ describe("vistas del inventario", () => {
         },
       ],
     };
-    expect(textoEstado(EQUIPOS[0], nombres)).toBe("Midiendo NOx");
-    expect(
-      textoEstado({ estado: "en_prueba", measurement: "o3" }, nombres),
-    ).toBe("A prueba (O3)");
-    // Sin contaminante: el nombre del estado.
-    expect(textoEstado({ estado: "en_uso", measurement: null }, nombres)).toBe(
-      "En uso",
-    );
+    // Solo el nombre del estado: el contaminante lo dice el modelo y el
+    // puesto, no el estado.
+    expect(textoEstado(EQUIPOS[0], nombres)).toBe("Midiendo");
+    expect(textoEstado({ estado: "en_prueba" }, nombres)).toBe("A prueba");
+    expect(textoEstado({ estado: "en_uso" }, nombres)).toBe("En uso");
     expect(textoEstado(EQUIPOS[4])).toBe("en_mantenimiento");
     expect(textoEstado(EQUIPOS[3])).toBeNull();
   });
@@ -578,6 +577,56 @@ describe("vistas del inventario", () => {
     expect(ocupanteDelPuesto(lista, "cifa", "nox", 1)).toBeNull();
     expect(ocupanteDelPuesto(lista, "cifa", "o3", 99)).toBeNull();
     expect(ocupanteDelPuesto(lista, null, "nox", 99)).toBeNull();
+  });
+});
+
+describe("contaminantesDelEquipo", () => {
+  const catalogo = {
+    measurements: ["co", "meteo", "nox", "o3", "pm10", "pm25", "so2"],
+    modelos: [
+      {
+        model_id: 1,
+        marca: "THERMO",
+        modelo: "48i",
+        clase: "analizador",
+        measurements: ["co"],
+      },
+      {
+        model_id: 2,
+        marca: "METONE",
+        modelo: "BAM1020",
+        clase: "analizador",
+        measurements: ["pm10", "pm25"],
+      },
+      {
+        model_id: 3,
+        marca: "THERMO",
+        modelo: "F64C14",
+        clase: "analizador",
+        measurements: null,
+      },
+    ],
+  };
+
+  it("lo que mide su modelo; todos si nadie lo relevó", () => {
+    expect(
+      contaminantesDelEquipo({ marca: "THERMO", modelo: "48i" }, catalogo),
+    ).toEqual(["co"]);
+    expect(
+      contaminantesDelEquipo({ marca: "METONE", modelo: "BAM1020" }, catalogo),
+    ).toEqual(["pm10", "pm25"]);
+    expect(
+      contaminantesDelEquipo({ marca: "THERMO", modelo: "F64C14" }, catalogo),
+    ).toEqual(catalogo.measurements);
+  });
+
+  it("arranca en el de su puesto, o en el único que mide", () => {
+    expect(contaminanteInicial("pm25", ["pm10", "pm25"])).toBe("pm25");
+    expect(contaminanteInicial(null, ["co"])).toBe("co");
+    // Un puesto viejo que el modelo no admite: el único que mide.
+    expect(contaminanteInicial("pm10", ["co"])).toBe("co");
+    // Varios y ninguno elegido: que elija.
+    expect(contaminanteInicial(null, ["pm10", "pm25"])).toBe("");
   });
 });
 
@@ -808,21 +857,21 @@ describe("recorridoDelEquipo", () => {
     });
     expect(r.get(2)).toEqual({
       sitio: "Córdoba",
-      estado: "Midiendo CO",
+      estado: "Midiendo",
       estadoCodigo: "midiendo",
       cambiaSitio: true,
       cambiaEstado: true,
     });
     expect(r.get(3)).toMatchObject({
       sitio: "Córdoba",
-      estado: "Midiendo CO",
+      estado: "Midiendo",
       cambiaSitio: false,
       cambiaEstado: false,
     });
     // Recambio: pasa a prueba en la misma cabina.
     expect(r.get(4)).toMatchObject({
       sitio: "Córdoba",
-      estado: "A prueba (CO)",
+      estado: "A prueba",
       cambiaSitio: false,
       cambiaEstado: true,
     });

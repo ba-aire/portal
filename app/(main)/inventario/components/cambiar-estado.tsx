@@ -34,6 +34,8 @@ import {
 import {
   ahoraBuenosAires,
   buenosAiresAIso,
+  contaminanteInicial,
+  contaminantesDelEquipo,
   estadosPosibles,
   formatearBuenosAires,
   nombreAparato,
@@ -92,6 +94,7 @@ export default function CambiarEstado({
   catalogo,
   onRegistrado,
   compacto = false,
+  claseTexto,
 }: {
   instrumento: Instrumento;
   /** Todos los equipos: con ellos se sabe quién mide en el puesto elegido. */
@@ -100,6 +103,8 @@ export default function CambiarEstado({
   onRegistrado: () => void;
   /** Con el texto corto, para la fila de la tabla. */
   compacto?: boolean;
+  /** Clases del texto del botón compacto: la tabla lo esconde si no entra. */
+  claseTexto?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState<EstadoElegible | "">("");
@@ -132,6 +137,8 @@ export default function CambiarEstado({
     ? sitiosParaEstado(estado, catalogo.sitios, instrumento)
     : [];
   const conContaminante = estado !== "" && pideContaminante(estado);
+  // Lo que mide su modelo: con uno solo, no se pregunta.
+  const contaminantes = contaminantesDelEquipo(instrumento, catalogo);
   const elegido = catalogo.estados.find((e) => e.estado === estado);
   const station = catalogo.sitios.find(
     (s) => s.sitio_code === sitio,
@@ -188,7 +195,12 @@ export default function CambiarEstado({
     if (v) {
       setEstado("");
       setSitio("");
-      setMeasurement(instrumento.measurement ?? "");
+      setMeasurement(
+        contaminanteInicial(
+          instrumento.measurement,
+          contaminantesDelEquipo(instrumento, catalogo),
+        ),
+      );
       setSalienteEstado("");
       setSalienteSitio("");
       setProveedor(null);
@@ -240,10 +252,7 @@ export default function CambiarEstado({
         motivo,
       };
       const id = await enviarMovimiento(pedido);
-      const texto = textoEstado(
-        { estado, measurement: pedido.measurement ?? null },
-        catalogo,
-      );
+      const texto = textoEstado({ estado }, catalogo);
       toast.success(`Registrado: ${texto} (#${id})`);
       setAbierto(false);
       onRegistrado();
@@ -272,7 +281,7 @@ export default function CambiarEstado({
             aria-label={`Cambiar ubicación o estado de ${nombreAparato(instrumento)}`}
           >
             <ArrowLeftRight />
-            Cambiar
+            <span className={claseTexto}>Cambiar</span>
           </Button>
         ) : (
           <Button variant="ghost" size="sm">
@@ -298,7 +307,7 @@ export default function CambiarEstado({
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="estado-nuevo">Pasa a</Label>
+            <Label htmlFor="estado-nuevo">Estado</Label>
             <Select
               value={estado}
               onValueChange={(v) => elegirEstado(v as EstadoElegible)}
@@ -347,7 +356,7 @@ export default function CambiarEstado({
               sinDato="Ninguno"
             />
           )}
-          {conContaminante && (
+          {conContaminante && contaminantes.length > 1 && (
             <div className="grid gap-1.5">
               <Label htmlFor="estado-contaminante">Contaminante</Label>
               <Select value={measurement} onValueChange={setMeasurement}>
@@ -355,7 +364,7 @@ export default function CambiarEstado({
                   <SelectValue placeholder="Elegir" />
                 </SelectTrigger>
                 <SelectContent>
-                  {catalogo.measurements.map((m) => (
+                  {contaminantes.map((m) => (
                     <SelectItem key={m} value={m}>
                       {nombreEquipo(m)}
                     </SelectItem>

@@ -45,7 +45,7 @@ export default function TablaMovimientosStock({
         <TableHeader className="bg-white">
           <TableRow className="hover:bg-transparent">
             <TableHead>#</TableHead>
-            <TableHead>Cuándo pasó</TableHead>
+            <TableHead>Fecha y hora</TableHead>
             <TableHead>Movimiento</TableHead>
             <TableHead>Efecto</TableHead>
             <TableHead>Motivo</TableHead>
