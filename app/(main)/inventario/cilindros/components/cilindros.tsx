@@ -114,7 +114,7 @@ export default function Cilindros({
   return (
     <MarcoInventario
       titulo="Cilindros"
-      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. El vencimiento va en verde si está vigente, en amarillo si vence en ${PLAZO_PRONTO} y en rojo si ya venció.`}
+      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. El ícono del vencimiento va en verde si está vigente, en amarillo si vence en ${PLAZO_PRONTO} y en rojo si ya venció.`}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
@@ -248,7 +248,9 @@ export default function Cilindros({
                   </TableCell>
                   <TableCell>
                     {c.de_baja ? (
-                      <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+                      // Sin ícono (ya no se usa), pero alineada con las otras.
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums text-muted-foreground">
+                        <span className="size-[18px]" aria-hidden />
                         {formatearFecha(c.vence_el)}
                       </span>
                     ) : (

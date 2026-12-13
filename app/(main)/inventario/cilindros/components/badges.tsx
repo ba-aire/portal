@@ -1,4 +1,10 @@
-import { Plug } from "lucide-react";
+import {
+  BadgeCheck,
+  BadgeExclamationPoint,
+  BadgeX,
+  type LucideIcon,
+  Plug,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Cilindro } from "@/lib/inventario/cilindros/models";
 import {
@@ -32,10 +38,24 @@ export function BadgeVigencia({
   );
 }
 
+// El ícono de la vigencia: los colores del chip (fondo y texto) en el relleno
+// y el trazo, así se ve igual que antes y el trazo oscuro contrasta con el
+// blanco de la tabla.
+const ICONO: Record<keyof typeof ESTILO, { icono: LucideIcon; clase: string }> =
+  {
+    vigente: { icono: BadgeCheck, clase: "fill-emerald-100 text-emerald-700" },
+    vence_pronto: {
+      icono: BadgeExclamationPoint,
+      clase: "fill-yellow-200 text-yellow-800",
+    },
+    vencido: { icono: BadgeX, clase: "fill-red-100 text-red-700" },
+  };
+
 /**
- * La fecha de vencimiento, siempre, con el color de su vigencia (BAIRE-152).
- * Es la columna de la tabla: cuántos días faltan va en el title, y la
- * vigencia se lee también sin ver el color.
+ * La fecha de vencimiento, siempre, en el color del texto, con un ícono de su
+ * vigencia al lado (BAIRE-152). Es la columna de la tabla: cuántos días
+ * faltan va en el title, y la vigencia también se dice a los lectores de
+ * pantalla.
  */
 export function BadgeVencimiento({
   cilindro,
@@ -43,15 +63,16 @@ export function BadgeVencimiento({
   cilindro: Pick<Cilindro, "dias_para_vencer" | "vence_el">;
 }) {
   const v = vigencia(cilindro);
+  const { icono: Icono, clase } = ICONO[v];
   return (
-    <Badge
-      variant="outline"
-      className={`whitespace-nowrap tabular-nums ${ESTILO[v]}`}
-      title={textoVigencia(cilindro)}
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums"
+      title={`${ETIQUETA_VIGENCIA[v]}: ${textoVigencia(cilindro).toLowerCase()}`}
     >
+      <Icono className={`size-[18px] shrink-0 ${clase}`} aria-hidden />
       {formatearFecha(cilindro.vence_el)}
       <span className="sr-only">: {ETIQUETA_VIGENCIA[v].toLowerCase()}</span>
-    </Badge>
+    </span>
   );
 }
 
