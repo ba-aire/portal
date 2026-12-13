@@ -10,7 +10,7 @@ import {
 } from "react";
 import { z } from "zod";
 import { register } from "@/app/actions/auth/";
-import { Button } from "@/components/ui/button";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import {
   Card,
   CardContent,
@@ -41,9 +41,18 @@ function SubmitButton({
   isValid: boolean;
 }) {
   return (
-    <Button disabled={isPending || !isValid} type="submit" className="w-full">
+    <BotonInactivo
+      type="submit"
+      className="w-full"
+      disabled={isPending}
+      motivoInactivo={
+        isValid
+          ? null
+          : "Completá los campos: hay datos que faltan o no son válidos."
+      }
+    >
       {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Registrar"}
-    </Button>
+    </BotonInactivo>
   );
 }
 

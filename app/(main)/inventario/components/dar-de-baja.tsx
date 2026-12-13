@@ -4,7 +4,6 @@ import { Archive, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
   ESTADO_BAJA,
   type Instrumento,
@@ -50,7 +50,10 @@ export default function DarDeBaja({
   const conPuesto = instrumento.rol !== null;
 
   const iso = buenosAiresAIso(instante);
-  const completo = iso !== null && motivo.trim().length >= MOTIVO_MIN;
+  const falta = faltante([
+    requisitoInstante(iso),
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const abrir = (v: boolean) => {
     if (v) {
@@ -121,14 +124,15 @@ export default function DarDeBaja({
           />
         </div>
         <DialogFooter>
-          <Button
+          <BotonInactivo
             variant="destructive"
             onClick={registrar}
-            disabled={enviando || !completo}
+            disabled={enviando}
+            motivoInactivo={falta}
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Dar de baja
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

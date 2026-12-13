@@ -3,6 +3,7 @@
 import { ArrowRightLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
   type CatalogoInventario,
   MOTIVO_MIN,
@@ -133,14 +135,24 @@ export default function RegistrarMovimientoRepuesto({
   const n = numero(cantidad);
   const iso = buenosAiresAIso(instante);
   const hayEnOrigen = origen ? stockEn(repuesto, origen) : 0;
-  const cantidadOk =
-    n !== null &&
-    (tipo === "ajuste" ? n >= 0 : n > 0) &&
-    (tipo !== "traslado" || n <= hayEnOrigen);
-  const lugarOk =
-    tipo === "traslado" ? origen !== "" && destino !== "" : sitio !== "";
-  const completo =
-    lugarOk && cantidadOk && iso !== null && motivo.trim().length >= MOTIVO_MIN;
+  const falta = faltante([
+    [tipo !== "traslado" || origen !== "", "Elegí de dónde sale."],
+    [tipo !== "traslado" || destino !== "", "Elegí a dónde va."],
+    [tipo === "traslado" || sitio !== "", "Elegí el sitio."],
+    [n !== null, "Escribí la cantidad."],
+    [
+      n === null || (tipo === "ajuste" ? n >= 0 : n > 0),
+      tipo === "ajuste"
+        ? "La cantidad contada no puede ser negativa."
+        : "La cantidad tiene que ser mayor que cero.",
+    ],
+    [
+      tipo !== "traslado" || n === null || n <= hayEnOrigen,
+      `En el origen hay ${hayEnOrigen}: no se puede trasladar más.`,
+    ],
+    requisitoInstante(iso),
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
   const u = repuesto.unidad;
 
   const registrar = async () => {
@@ -298,10 +310,14 @@ export default function RegistrarMovimientoRepuesto({
           />
         </div>
         <DialogFooter>
-          <Button onClick={registrar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={registrar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Registrar {TEXTO[tipo].toLowerCase()}
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,6 +3,7 @@
 import { Loader2, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -23,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { faltante } from "@/lib/faltante";
 import {
   type Proveedor,
   proveedoresDe,
@@ -68,8 +70,16 @@ export function EditarProveedor({
     setAbierto(v);
   };
 
-  const completo =
-    nombre.trim().length >= 2 && (cilindros || repuestos || mantenimiento);
+  const falta = faltante([
+    [
+      nombre.trim().length >= 2,
+      "Escribí el nombre del proveedor: al menos 2 letras.",
+    ],
+    [
+      cilindros || repuestos || mantenimiento,
+      "Marcá qué provee: cilindros, repuestos o mantenimiento.",
+    ],
+  ]);
 
   const guardar = async () => {
     setEnviando(true);
@@ -161,10 +171,14 @@ export function EditarProveedor({
           </fieldset>
         </div>
         <DialogFooter>
-          <Button onClick={guardar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={guardar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Guardar
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,6 +3,7 @@
 import { AlertTriangle, Eye, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { BOTON } from "@/components/campos-consulta";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { withBasePath } from "@/lib/base-path";
+import { faltante, requisitoMotivo } from "@/lib/faltante";
 import {
   ACCIONES,
   type Accion,
@@ -95,6 +97,21 @@ export default function NuevaRevision({
   // que volver a pedirla antes de registrar.
   const clave = pedido ? JSON.stringify(pedido) : "";
   const vistaVigente = vista && vista.clave === clave ? vista.datos : null;
+  // Lo que falta para pedir la vista previa y para registrar: el motivo de
+  // los botones inactivos.
+  const faltaParaVista = faltante([
+    [Boolean(estacion), "Elegí la estación."],
+    [Boolean(serie), "Elegí la serie."],
+    [localAIso(desde) !== null, "Falta el desde, o no es válido."],
+    [localAIso(hasta) !== null, "Falta el hasta, o no es válido."],
+  ]);
+  const faltaParaRegistrar = faltante([
+    [
+      vistaVigente !== null,
+      "Primero, la vista previa: tocá «Ver vista previa» con estos datos.",
+    ],
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const llamar = async (url: string, cuerpo: unknown) => {
     const res = await fetch(withBasePath(url), {
@@ -264,25 +281,24 @@ export default function NuevaRevision({
         )}
 
         <DialogFooter className="gap-2">
-          <Button
+          <BotonInactivo
             variant="outline"
             onClick={verVistaPrevia}
-            disabled={!pedido || ocupado}
+            disabled={ocupado}
+            motivoInactivo={faltaParaVista ?? (pedido ? null : "Faltan datos.")}
           >
             <Eye className="h-4 w-4" />
             Ver vista previa
-          </Button>
-          <Button
+          </BotonInactivo>
+          <BotonInactivo
             onClick={registrar}
             variant={accion === "invalidar" ? "destructive" : "default"}
-            disabled={
-              !vistaVigente || ocupado || motivo.trim().length < MOTIVO_MIN
-            }
-            title={vistaVigente ? undefined : "Primero, la vista previa"}
+            disabled={ocupado}
+            motivoInactivo={faltaParaRegistrar}
           >
             {ocupado && <Loader2 className="h-4 w-4 animate-spin" />}
             Registrar
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

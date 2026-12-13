@@ -4,6 +4,7 @@ import { Loader2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { withBasePath } from "@/lib/base-path";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import { type CatalogoInventario, MOTIVO_MIN } from "@/lib/inventario/models";
 import {
   ahoraBuenosAires,
@@ -78,11 +80,12 @@ export default function NuevoInstrumento({
 
   const iso = buenosAiresAIso(instante);
   const cadenciaSeg = numero(cadencia);
-  const completo =
-    modelo !== "" &&
-    serie.trim() !== "" &&
-    iso !== null &&
-    motivo.trim().length >= MOTIVO_MIN;
+  const falta = faltante([
+    [modelo !== "", "Elegí la marca y el modelo."],
+    [serie.trim() !== "", "Escribí el número de serie."],
+    requisitoInstante(iso),
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const registrar = async () => {
     const [marca, nombreModelo] = modelo.split(SEP);
@@ -201,10 +204,14 @@ export default function NuevoInstrumento({
           />
         </div>
         <DialogFooter>
-          <Button onClick={registrar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={registrar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Dar de alta
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -4,6 +4,7 @@ import { Loader2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
   GASES_CILINDRO,
   UNIDADES_CILINDRO,
@@ -110,19 +112,26 @@ export default function NuevoCilindro({
   const fechasMal =
     certificadoEl !== "" && venceEl !== "" && venceEl <= certificadoEl;
   const pdfMal = pdf ? problemaDelPdf(pdf) : null;
-  const completo =
-    numeroCilindro.trim() !== "" &&
-    gas !== "" &&
-    conc !== null &&
-    conc > 0 &&
-    certificado.trim() !== "" &&
-    certificadoEl !== "" &&
-    venceEl !== "" &&
-    !fechasMal &&
-    sitio !== "" &&
-    iso !== null &&
-    !pdfMal &&
-    motivo.trim().length >= MOTIVO_MIN;
+  const falta = faltante([
+    [numeroCilindro.trim() !== "", "Escribí el número de cilindro."],
+    [gas !== "", "Elegí el gas."],
+    [conc !== null, "Escribí la concentración."],
+    [
+      conc === null || conc > 0,
+      "La concentración tiene que ser mayor que cero.",
+    ],
+    [certificado.trim() !== "", "Escribí el número de certificado."],
+    [certificadoEl !== "", "Falta la fecha del certificado."],
+    [venceEl !== "", "Falta la fecha de vencimiento."],
+    [
+      !fechasMal,
+      "El vencimiento tiene que ser posterior a la fecha del certificado.",
+    ],
+    [sitio !== "", "Elegí dónde queda."],
+    requisitoInstante(iso),
+    [!pdfMal, `El PDF no sirve: ${pdfMal ?? ""}`],
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const registrar = async () => {
     setEnviando(true);
@@ -295,10 +304,14 @@ export default function NuevoCilindro({
           />
         </div>
         <DialogFooter>
-          <Button onClick={registrar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={registrar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Dar de alta
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

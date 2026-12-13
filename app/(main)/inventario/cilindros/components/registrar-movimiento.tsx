@@ -3,6 +3,7 @@
 import { ArrowRightLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import type {
   Cilindro,
   TipoMovimientoCilindro,
@@ -96,10 +98,11 @@ export default function RegistrarMovimientoCilindro({
   };
 
   const iso = buenosAiresAIso(instante);
-  const completo =
-    iso !== null &&
-    motivo.trim().length >= MOTIVO_MIN &&
-    (tipo !== "traslado" || sitio !== "");
+  const falta = faltante([
+    [tipo !== "traslado" || sitio !== "", "Elegí a dónde va."],
+    requisitoInstante(iso),
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
   const donde = cilindro.sitio_nombre
     ? `Hoy en ${cilindro.sitio_nombre}${cilindro.en_uso ? ", conectado" : ""}.`
     : "";
@@ -193,10 +196,14 @@ export default function RegistrarMovimientoCilindro({
           />
         </div>
         <DialogFooter>
-          <Button onClick={registrar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={registrar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             {TEXTO_OPCION[tipo]}
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

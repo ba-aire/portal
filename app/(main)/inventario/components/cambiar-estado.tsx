@@ -3,6 +3,7 @@
 import { ArrowLeftRight, Loader2, Replace } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
   type CambioEstadoPedido,
   type CatalogoInventario,
@@ -181,15 +183,32 @@ export default function CambiarEstado({
       (proveedorPedido ? proveedor : null) === proveedorIdHoy);
 
   const iso = buenosAiresAIso(instante);
-  const completo =
-    iso !== null &&
-    estado !== "" &&
-    sitio !== "" &&
-    (!conContaminante || measurement !== "") &&
-    (proveedorPedido !== "obligatorio" || proveedor !== null) &&
-    salienteCompleto &&
-    !sinCambio &&
-    motivo.trim().length >= MOTIVO_MIN;
+  const falta = faltante([
+    [estado !== "", "Elegí el estado."],
+    [sitio !== "", "Elegí dónde queda el equipo."],
+    [!conContaminante || measurement !== "", "Elegí el contaminante."],
+    [
+      proveedorPedido !== "obligatorio" || proveedor !== null,
+      "Elegí el proveedor que lo tiene: en el service externo es obligatorio.",
+    ],
+    [
+      !ocupante || salienteEstado !== "",
+      "Elegí a qué estado pasa el equipo que deja el puesto.",
+    ],
+    [
+      !ocupante ||
+        salienteEstado !== "en_mantenimiento" ||
+        salienteSitio !== "",
+      "Elegí a dónde va el equipo que deja el puesto.",
+    ],
+    [
+      salienteCompleto,
+      "Elegí el proveedor que tiene al equipo que deja el puesto.",
+    ],
+    [!sinCambio, "Ya está así: elegí otro estado o lugar."],
+    requisitoInstante(iso),
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const abrir = (v: boolean) => {
     if (v) {
@@ -458,10 +477,14 @@ export default function CambiarEstado({
           )}
         </div>
         <DialogFooter>
-          <Button onClick={registrar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={registrar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Registrar
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>
