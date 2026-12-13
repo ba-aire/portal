@@ -11,9 +11,11 @@ import {
   filtrarCilindros,
   formatearFecha,
   movimientosPosiblesCilindro,
+  plazoAlVencimiento,
   textoCertificado,
   textoConcentracion,
   textoNox,
+  textoPlazo,
   textoVigencia,
   usoDelCilindro,
   vigencia,
@@ -109,15 +111,42 @@ describe("vigencia del certificado", () => {
     expect(vigencia({ dias_para_vencer: 366 })).toBe("vigente");
   });
 
-  it("el texto cuenta los días cuando importan, y si no da la fecha", () => {
-    const t = (dias_para_vencer: number) =>
-      textoVigencia({ dias_para_vencer, vence_el: "2028-11-11" });
-    expect(t(-1)).toBe("Venció hace 1 día");
-    expect(t(-120)).toBe("Venció hace 120 días");
-    expect(t(0)).toBe("Vence hoy");
-    expect(t(45)).toBe("Vence en 45 días");
-    expect(t(365)).toBe("Vence en 365 días");
-    expect(t(700)).toBe("Vence el 11/11/2028");
+  // Hoy es 13/12/2026: dias_para_vencer es la distancia de hoy a vence_el.
+  const HOY = Date.parse("2026-12-13");
+  const en = (vence_el: string) => ({
+    vence_el,
+    dias_para_vencer: Math.round((Date.parse(vence_el) - HOY) / 86_400_000),
+  });
+
+  it("el plazo, en días hasta dos meses y después en meses y años enteros", () => {
+    expect(plazoAlVencimiento(en("2027-01-27"))).toBe("45 días");
+    // 1 mes y 29 días: todavía en días, «1 mes» diría poco.
+    expect(plazoAlVencimiento(en("2027-02-11"))).toBe("60 días");
+    expect(plazoAlVencimiento(en("2027-02-13"))).toBe("2 meses");
+    // Sin redondear para arriba: un día antes del año son 11 meses.
+    expect(plazoAlVencimiento(en("2027-12-12"))).toBe("11 meses");
+    expect(plazoAlVencimiento(en("2027-12-13"))).toBe("1 año");
+    expect(plazoAlVencimiento(en("2028-01-17"))).toBe("1 año y 1 mes");
+    expect(plazoAlVencimiento(en("2028-11-22"))).toBe("1 año y 11 meses");
+    expect(plazoAlVencimiento(en("2026-08-15"))).toBe("3 meses");
+    expect(plazoAlVencimiento(en("2024-10-01"))).toBe("2 años y 2 meses");
+  });
+
+  it("la línea del plazo dice si venció con palabras, no solo con color", () => {
+    expect(textoPlazo(en("2026-12-13"))).toBe("Vence hoy");
+    expect(textoPlazo(en("2026-12-14"))).toBe("Vence mañana");
+    expect(textoPlazo(en("2026-12-12"))).toBe("Venció ayer");
+    expect(textoPlazo(en("2027-01-27"))).toBe("En 45 días");
+    expect(textoPlazo(en("2028-11-22"))).toBe("En 1 año y 11 meses");
+    expect(textoPlazo(en("2026-08-15"))).toBe("Venció hace 3 meses");
+  });
+
+  it("el chip de la ficha: vigente, cuánto falta dentro del año, o vencido", () => {
+    expect(textoVigencia(en("2026-12-12"))).toBe("Vencido");
+    expect(textoVigencia(en("2026-12-13"))).toBe("Vence hoy");
+    expect(textoVigencia(en("2026-12-14"))).toBe("Vence mañana");
+    expect(textoVigencia(en("2027-11-08"))).toBe("Vence en 10 meses");
+    expect(textoVigencia(en("2028-01-17"))).toBe("Vigente");
   });
 });
 

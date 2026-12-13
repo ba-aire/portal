@@ -85,17 +85,70 @@ export function vigencia(c: Pick<Cilindro, "dias_para_vencer">): Vigencia {
   return "vigente";
 }
 
-const dias = (n: number) => (n === 1 ? "1 día" : `${n} días`);
+const plural = (n: number, uno: string, varios: string) =>
+  `${n} ${n === 1 ? uno : varios}`;
 
-/** "Vence hoy", "Vence en 45 días", "Venció hace 3 días", "Vence el 01/03/2028". */
+/** Meses de calendario enteros entre dos fechas (`desde` ≤ `hasta`). */
+function mesesEntre(desde: Date, hasta: Date) {
+  const meses =
+    (hasta.getUTCFullYear() - desde.getUTCFullYear()) * 12 +
+    hasta.getUTCMonth() -
+    desde.getUTCMonth();
+  return hasta.getUTCDate() < desde.getUTCDate() ? meses - 1 : meses;
+}
+
+/**
+ * Cuánto falta para el vencimiento, o cuánto pasó, en palabras: «45 días»,
+ * «3 meses», «1 año y 2 meses». En días mientras no lleguen a dos meses de
+ * calendario («1 mes» diría poco de 59 días); después en meses y años enteros,
+ * sin redondear para arriba:
+ * nunca dice que falta más de lo que falta. Hoy sale de la vista
+ * (`dias_para_vencer` cuenta días de Buenos Aires), no del reloj del navegador.
+ */
+export function plazoAlVencimiento(
+  c: Pick<Cilindro, "dias_para_vencer" | "vence_el">,
+) {
+  const n = Math.abs(c.dias_para_vencer);
+  const vence = new Date(`${c.vence_el}T00:00:00Z`);
+  const hoy = new Date(vence.getTime() - c.dias_para_vencer * 86_400_000);
+  const meses =
+    c.dias_para_vencer > 0 ? mesesEntre(hoy, vence) : mesesEntre(vence, hoy);
+  if (meses < 2) return plural(n, "día", "días");
+  const anios = Math.floor(meses / 12);
+  const resto = meses % 12;
+  if (anios === 0) return plural(meses, "mes", "meses");
+  const a = plural(anios, "año", "años");
+  return resto === 0 ? a : `${a} y ${plural(resto, "mes", "meses")}`;
+}
+
+/**
+ * La segunda línea del vencimiento, debajo de la fecha: «En 1 año y 2 meses»,
+ * «En 45 días», «Vence hoy», «Vence mañana», «Venció ayer», «Venció hace 4
+ * meses». Lo vencido lo dice el texto, no solo el color.
+ */
+export function textoPlazo(c: Pick<Cilindro, "dias_para_vencer" | "vence_el">) {
+  const n = c.dias_para_vencer;
+  if (n === 0) return "Vence hoy";
+  if (n === 1) return "Vence mañana";
+  if (n === -1) return "Venció ayer";
+  return n > 0
+    ? `En ${plazoAlVencimiento(c)}`
+    : `Venció hace ${plazoAlVencimiento(c)}`;
+}
+
+/**
+ * El chip de la ficha, al lado del título: «Vigente», «Vence en 3 meses»,
+ * «Vence hoy» o «Vencido». La fecha y el plazo exactos están en «Vence el».
+ */
 export function textoVigencia(
   c: Pick<Cilindro, "dias_para_vencer" | "vence_el">,
 ) {
   const n = c.dias_para_vencer;
-  if (n < 0) return `Venció hace ${dias(-n)}`;
+  if (n < 0) return "Vencido";
   if (n === 0) return "Vence hoy";
-  if (n <= VENCE_PRONTO_DIAS) return `Vence en ${dias(n)}`;
-  return `Vence el ${formatearFecha(c.vence_el)}`;
+  if (n === 1) return "Vence mañana";
+  if (n <= VENCE_PRONTO_DIAS) return `Vence en ${plazoAlVencimiento(c)}`;
+  return "Vigente";
 }
 
 /** Cómo se nombra cada vigencia: en el filtro y para lectores de pantalla. */

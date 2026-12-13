@@ -21,7 +21,6 @@ import {
   ESTADOS_FILTRO,
   type EstadoFiltro,
   filtrarCilindros,
-  formatearFecha,
   textoConcentracion,
   USOS_FILTRO,
   type UsoCilindro,
@@ -44,7 +43,7 @@ import {
   TarjetaInventario,
 } from "../../components/tarjeta";
 import { UsoDelCilindro } from "../../components/uso";
-import { BadgeVencimiento } from "./badges";
+import { Vencimiento } from "./badges";
 import NuevoCilindro from "./nuevo-cilindro";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
 import { useCilindros } from "./use-cilindros";
@@ -86,18 +85,6 @@ function Ubicacion({ cilindro: c }: { cilindro: Cilindro }) {
     <span className="text-muted-foreground">De baja</span>
   ) : (
     (c.sitio_nombre ?? "—")
-  );
-}
-
-function Vencimiento({ cilindro: c }: { cilindro: Cilindro }) {
-  return c.de_baja ? (
-    // Sin ícono (ya no se usa), pero alineada con las otras.
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums text-muted-foreground">
-      <span className="size-[18px]" aria-hidden />
-      {formatearFecha(c.vence_el)}
-    </span>
-  ) : (
-    <BadgeVencimiento cilindro={c} />
   );
 }
 
@@ -155,7 +142,7 @@ export default function Cilindros({
   return (
     <MarcoInventario
       titulo="Cilindros"
-      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. El ícono del vencimiento va en verde si está vigente, en amarillo si vence en ${PLAZO_PRONTO} y en rojo si ya venció.`}
+      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. Debajo de cada vencimiento dice cuánto falta: en ámbar si vence en ${PLAZO_PRONTO}, en rojo si ya venció.`}
       catalogo={catalogo}
       cargando={cargando}
       error={error}

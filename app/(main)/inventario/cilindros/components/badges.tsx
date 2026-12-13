@@ -1,15 +1,10 @@
-import {
-  BadgeCheck,
-  BadgeExclamationPoint,
-  BadgeX,
-  type LucideIcon,
-  Plug,
-} from "lucide-react";
+import { Plug } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Cilindro } from "@/lib/inventario/cilindros/models";
 import {
   ETIQUETA_VIGENCIA,
   formatearFecha,
+  textoPlazo,
   textoVigencia,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
@@ -22,7 +17,7 @@ const ESTILO = {
   vigente: "border-emerald-700/30 bg-emerald-50 text-emerald-800",
 } as const;
 
-/** «Venció hace 3 días», «Vence en 45 días» o «Vence el 01/03/2028». */
+/** El chip de la ficha, al lado del título: «Vigente», «Vence en 3 meses», «Vencido». */
 export function BadgeVigencia({
   cilindro,
 }: {
@@ -38,40 +33,45 @@ export function BadgeVigencia({
   );
 }
 
-// El ícono de la vigencia: los colores del chip (fondo y texto) en el relleno
-// y el trazo, así se ve igual que antes y el trazo oscuro contrasta con el
-// blanco de la tabla.
-const ICONO: Record<keyof typeof ESTILO, { icono: LucideIcon; clase: string }> =
-  {
-    vigente: { icono: BadgeCheck, clase: "fill-emerald-100 text-emerald-700" },
-    vence_pronto: {
-      icono: BadgeExclamationPoint,
-      clase: "fill-yellow-200 text-yellow-800",
-    },
-    vencido: { icono: BadgeX, clase: "fill-red-100 text-red-700" },
-  };
+// El color de la línea del plazo. Solo refuerza: el texto ya dice si venció
+// («Venció hace…») y lo próximo a vencer se anuncia a los lectores de
+// pantalla. Gris lo vigente, para que lo que pide atención se vea solo.
+// Contraste de texto (≥ 4,5:1) sobre blanco y sobre la fila cebra.
+const COLOR_PLAZO = {
+  vigente: "text-muted-foreground",
+  vence_pronto: "font-medium text-amber-800",
+  vencido: "font-medium text-red-700",
+} as const;
 
 /**
- * La fecha de vencimiento, siempre, en el color del texto, con un ícono de su
- * vigencia al lado (BAIRE-152). Es la columna de la tabla: cuántos días
- * faltan va en el title, y la vigencia también se dice a los lectores de
- * pantalla.
+ * El vencimiento de un certificado en dos líneas: la fecha, que es el dato
+ * (Primer: una fecha futura precisa va absoluta), y debajo cuánto falta o
+ * cuánto hace que venció, «En 1 año y 2 meses», «Venció hace 3 meses», en
+ * ámbar dentro del año y en rojo vencido. Sin íconos: con la fecha y el texto
+ * eran ruido (BAIRE-152). De baja, solo la fecha en gris: ya no se usa.
  */
-export function BadgeVencimiento({
+export function Vencimiento({
   cilindro,
 }: {
-  cilindro: Pick<Cilindro, "dias_para_vencer" | "vence_el">;
+  cilindro: Pick<Cilindro, "dias_para_vencer" | "vence_el" | "de_baja">;
 }) {
+  if (cilindro.de_baja) {
+    return (
+      <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+        {formatearFecha(cilindro.vence_el)}
+      </span>
+    );
+  }
   const v = vigencia(cilindro);
-  const { icono: Icono, clase } = ICONO[v];
   return (
-    <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums"
-      title={`${ETIQUETA_VIGENCIA[v]}: ${textoVigencia(cilindro).toLowerCase()}`}
-    >
-      <Icono className={`size-[18px] shrink-0 ${clase}`} aria-hidden />
-      {formatearFecha(cilindro.vence_el)}
-      <span className="sr-only">: {ETIQUETA_VIGENCIA[v].toLowerCase()}</span>
+    <span className="inline-flex flex-col whitespace-nowrap">
+      <span className="tabular-nums">{formatearFecha(cilindro.vence_el)}</span>
+      <span className={`text-xs ${COLOR_PLAZO[v]}`}>
+        {v === "vence_pronto" && (
+          <span className="sr-only">{ETIQUETA_VIGENCIA[v]}: </span>
+        )}
+        {textoPlazo(cilindro)}
+      </span>
     </span>
   );
 }

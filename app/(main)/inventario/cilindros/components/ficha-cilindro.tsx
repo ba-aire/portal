@@ -12,7 +12,6 @@ import {
   textoCertificado,
   textoConcentracion,
   textoNox,
-  vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { type NombreCilindro, tituloCilindro } from "@/lib/inventario/titulos";
@@ -20,7 +19,7 @@ import { ConDesde, Dato, Tarjeta } from "../../components/ficha";
 import MarcoInventario from "../../components/marco";
 import { UsoDelCilindro } from "../../components/uso";
 import AdjuntarCertificado from "./adjuntar-certificado";
-import { BadgeConectado, BadgeVigencia } from "./badges";
+import { BadgeConectado, BadgeVigencia, Vencimiento } from "./badges";
 import EditarCilindro from "./editar-cilindro";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
 import TablaMovimientosCilindro from "./tabla-movimientos";
@@ -165,13 +164,7 @@ export default function FichaCilindro({
                 {formatearFecha(cilindro.certificado_el)}
               </Dato>
               <Dato termino="Vence el">
-                <div className="flex flex-wrap items-center gap-2">
-                  {formatearFecha(cilindro.vence_el)}
-                  {/* Vigente, el badge repetiría la fecha. */}
-                  {!cilindro.de_baja && vigencia(cilindro) !== "vigente" && (
-                    <BadgeVigencia cilindro={cilindro} />
-                  )}
-                </div>
+                <Vencimiento cilindro={cilindro} />
               </Dato>
               <Dato termino="PDF">
                 {cilindro.certificado_documento_id !== null ? (
