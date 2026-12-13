@@ -19,17 +19,16 @@ import {
   type Instrumento,
 } from "@/lib/inventario/models";
 import {
-  dondeDesde,
   filtrarInstrumentos,
-  formatearBuenosAires,
   type Nombres,
   SIN_ESTADO,
   SIN_UBICAR,
   sitioDelEquipo,
   sitiosActivos,
-  type UsoEquipo,
+  ubicadoDesde,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
+import { ConDesde } from "./ficha";
 import {
   Buscador,
   FilaFiltros,
@@ -41,9 +40,6 @@ import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
 import RegistrarMovimiento from "./registrar-movimiento";
 import { useInventario } from "./use-inventario";
-import { UsoDelEquipo } from "./uso";
-
-const fecha = (iso: string | null) => (iso ? formatearBuenosAires(iso) : "");
 
 /** El sitio, o «Sin ubicar»; uno dado de baja no está en ningún lado. */
 function UbicacionCelda({
@@ -72,7 +68,6 @@ export default function Equipos({
   const { instrumentos, error, cargando, recargar } = useInventario();
   const [texto, setTexto] = useState("");
   const [ubicacion, setUbicacion] = useState(TODAS);
-  const [uso, setUso] = useState(TODAS);
   const [estado, setEstado] = useState(TODAS);
   const [clase, setClase] = useState(TODAS);
   const [modelo, setModelo] = useState(TODAS);
@@ -92,12 +87,11 @@ export default function Equipos({
       filtrarInstrumentos(instrumentos ?? [], {
         texto,
         ubicacion: ubicacion === TODAS ? null : ubicacion,
-        uso: uso === TODAS ? null : (uso as UsoEquipo["uso"]),
         estado: estado === TODAS ? null : estado,
         clase: clase === TODAS ? null : clase,
         modelo: modelo === TODAS ? null : modelo,
       }),
-    [instrumentos, texto, ubicacion, uso, estado, clase, modelo],
+    [instrumentos, texto, ubicacion, estado, clase, modelo],
   );
 
   return (
@@ -151,18 +145,6 @@ export default function Equipos({
             ]}
           />
           <Selector
-            id="equipos-uso"
-            etiqueta="Uso"
-            valor={uso}
-            onCambio={setUso}
-            todas="Todos"
-            ancho="w-36"
-            opciones={[
-              { valor: "midiendo", texto: "Midiendo" },
-              { valor: "guardado", texto: "Guardados" },
-            ]}
-          />
-          <Selector
             id="equipos-estado"
             etiqueta="Estado"
             valor={estado}
@@ -197,8 +179,6 @@ export default function Equipos({
                 <TableHead>Número de serie</TableHead>
                 <TableHead>Clase</TableHead>
                 <TableHead>Ubicación</TableHead>
-                <TableHead>Uso</TableHead>
-                <TableHead>Desde</TableHead>
                 <TableHead>Estado</TableHead>
                 {puedeEditar && <TableHead />}
                 <TableHead>
@@ -223,17 +203,21 @@ export default function Equipos({
                   <TableCell className="whitespace-nowrap">
                     {nombreClase(i.clase)}
                   </TableCell>
+                  {/* Cada fecha debajo de lo suyo, como en la ficha: una sola
+                      columna «Desde» no decía si era la de la ubicación o la
+                      del estado. Solo el día: la hora está en la ficha. */}
                   <TableCell className="whitespace-nowrap">
-                    <UbicacionCelda instrumento={i} nombres={catalogo ?? {}} />
-                  </TableCell>
-                  <TableCell>
-                    <UsoDelEquipo instrumento={i} />
+                    <ConDesde desde={ubicadoDesde(i)} soloDia>
+                      <UbicacionCelda
+                        instrumento={i}
+                        nombres={catalogo ?? {}}
+                      />
+                    </ConDesde>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    {fecha(dondeDesde(i))}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <BadgeEstado estado={i.estado} catalogo={catalogo} />
+                    <ConDesde desde={i.estado_desde} soloDia>
+                      <BadgeEstado estado={i.estado} catalogo={catalogo} />
+                    </ConDesde>
                   </TableCell>
                   {puedeEditar && (
                     <TableCell className="text-right">

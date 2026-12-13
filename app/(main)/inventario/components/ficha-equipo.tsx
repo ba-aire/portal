@@ -10,6 +10,7 @@ import {
   sitioDelEquipo,
   textoLimiteDeteccion,
   textoRango,
+  ubicadoDesde,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
@@ -20,7 +21,6 @@ import NuevoInstrumento from "./nuevo-instrumento";
 import RegistrarMovimiento from "./registrar-movimiento";
 import TablaMovimientos from "./tabla-movimientos";
 import { useInventario } from "./use-inventario";
-import { UsoDelEquipo } from "./uso";
 
 /**
  * La ficha de un equipo: qué es, dónde está y su historia. Es el lugar donde
@@ -101,22 +101,16 @@ export default function FichaEquipo({
         <div className="grid gap-4 lg:grid-cols-2">
           <Tarjeta titulo="Dónde está y en qué estado" icono={MapPin}>
             <dl className="divide-y divide-border">
-              {/* El sitio y si mide ahí, por separado (BAIRE-153). */}
+              {/* El sitio, y el estado aparte: si está operativo es el que
+                  mide ahí (BAIRE-153). */}
               <Dato termino="Ubicación">
-                <ConDesde
-                  desde={equipo.sitio_code ? equipo.ubicado_desde : null}
-                >
+                <ConDesde desde={ubicadoDesde(equipo)}>
                   {sitioDelEquipo(equipo, nombres) ??
                     (deBaja ? (
                       "Fuera del inventario"
                     ) : (
                       <Badge variant="outline">Sin ubicar</Badge>
                     ))}
-                </ConDesde>
-              </Dato>
-              <Dato termino="Uso">
-                <ConDesde desde={equipo.instalado_desde}>
-                  <UsoDelEquipo instrumento={equipo} />
                 </ConDesde>
               </Dato>
               <Dato termino="Estado">

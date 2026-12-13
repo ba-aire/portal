@@ -1,6 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatearBuenosAires } from "@/lib/inventario/presentacion";
+import {
+  fechaBuenosAires,
+  formatearBuenosAires,
+} from "@/lib/inventario/presentacion";
 
 // Las piezas de las fichas del inventario (equipos y cilindros): tarjetas con
 // título e ícono, y pares término/valor.
@@ -49,16 +52,20 @@ export function Dato({
 export function ConDesde({
   children,
   desde,
+  soloDia = false,
 }: {
   children: ReactNode;
   desde: string | null;
+  /** Sin la hora: en una tabla, donde dos fechas por fila la ensanchan. */
+  soloDia?: boolean;
 }) {
   return (
     <div className="space-y-0.5">
       <div>{children}</div>
       {desde && (
         <div className="text-xs font-normal text-muted-foreground">
-          desde {formatearBuenosAires(desde)}
+          desde{" "}
+          {soloDia ? fechaBuenosAires(desde) : formatearBuenosAires(desde)}
         </div>
       )}
     </div>

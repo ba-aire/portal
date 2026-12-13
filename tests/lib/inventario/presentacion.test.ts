@@ -5,6 +5,7 @@ import {
   buenosAiresAIso,
   detalleMovimiento,
   dondeEsta,
+  fechaBuenosAires,
   filtrarInstrumentos,
   formatearBuenosAires,
   movimientosPosibles,
@@ -15,7 +16,7 @@ import {
   sitiosActivos,
   textoLimiteDeteccion,
   textoRango,
-  usoDelEquipo,
+  ubicadoDesde,
 } from "@/lib/inventario/presentacion";
 
 describe("hora de Buenos Aires", () => {
@@ -303,7 +304,7 @@ describe("vistas del inventario", () => {
     ).toBe("Parque Chacabuco (sin medir)");
   });
 
-  it("ubicación y uso van aparte: el sitio, y si mide ahí o está guardado", () => {
+  it("la ubicación es solo el sitio, sin el puesto", () => {
     const guardado = eq(7, "X", "Y", "Z", null, null, {
       sitio_code: "cifa",
       sitio_nombre: "Parque Chacabuco",
@@ -324,28 +325,28 @@ describe("vistas del inventario", () => {
     expect(sitioDelEquipo({ ...guardado, sitio_nombre: null }, {})).toBe(
       "cifa",
     );
+  });
 
-    expect(usoDelEquipo(EQUIPOS[0])).toEqual({
-      uso: "midiendo",
-      texto: "Midiendo NOx",
-    });
-    expect(usoDelEquipo(guardado)).toEqual({
-      uso: "guardado",
-      texto: "Guardado",
-    });
-    // Sin ubicar, de baja, fuera de una cabina o una clase que no mide: no aplica.
-    expect(usoDelEquipo(EQUIPOS[3])).toBeNull();
-    expect(usoDelEquipo(EQUIPOS[5])).toBeNull();
-    expect(usoDelEquipo(EQUIPOS[4])).toBeNull();
+  it("la fecha de la ubicación es la del sitio, no la del puesto", () => {
+    const base = {
+      sitio_code: "cifa",
+      ubicado_desde: "2025-01-01T03:00:00Z",
+      station_code: "cifa",
+      instalado_desde: "2026-03-01T03:00:00Z",
+    };
+    expect(ubicadoDesde(base)).toBe("2025-01-01T03:00:00Z");
+    // Instalado con un movimiento de V22, sin sitio: en su cabina desde que
+    // se instaló.
+    expect(ubicadoDesde({ ...base, sitio_code: null })).toBe(
+      "2026-03-01T03:00:00Z",
+    );
+    // En la tabla va solo el día, en hora de Buenos Aires: las 01:00 UTC
+    // del 1 de marzo son el 28 de febrero allá.
+    expect(fechaBuenosAires("2026-03-01T01:00:00Z")).toBe("28/02/2026");
+    // Sin ubicar o dado de baja: sin fecha.
     expect(
-      usoDelEquipo({ ...guardado, sitio_tipo: "service_externo" }),
+      ubicadoDesde({ ...base, sitio_code: null, station_code: null }),
     ).toBeNull();
-    expect(
-      filtrarInstrumentos([...EQUIPOS, guardado], { uso: "guardado" }).map(
-        (i) => i.instrument_id,
-      ),
-    ).toEqual([7]);
-    expect(ids({ uso: "midiendo" })).toEqual([1, 2, 3]);
   });
 
   it("qué movimientos admite cada equipo", () => {
