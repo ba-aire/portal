@@ -18,7 +18,7 @@
   aspect-ratio: 480 / 200;
   container-type: inline-size;
 }
-/* Vista Frentes: la sombra de las tarjetas de la cabina (CardCabina:
+/* Vista Frentes: la sombra que tenían las tarjetas de la cabina (Tailwind
    shadow-sm shadow-black/20, hover:shadow-md). Con drop-shadow y no
    box-shadow: sigue la silueta del equipo (el Serinus es redondeado). */
 .fa-equipo--solo {

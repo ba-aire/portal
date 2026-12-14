@@ -1,7 +1,5 @@
 "use client";
 
-import { Droplets, Thermometer } from "lucide-react";
-import { IBM_Plex_Mono } from "next/font/google";
 import { useEffect, useState } from "react";
 import {
   Select,
@@ -14,21 +12,10 @@ import useHistoria from "@/hooks/useHistoria";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
-import { cn } from "@/lib/utils";
-import { Reloj } from "./consola/actualizacion";
-import { formatoValor } from "./consola/graficos";
 import { TarjetaConsola } from "./consola/tarjeta-analizador";
 import { TarjetaFrente } from "./frentes/frente-analizador";
 import { ContaminantesOriginales, MeteorologicaOriginal } from "./original";
-import CardCabina from "./ui/card-cabina";
 import "./consola/consola.css";
-
-// next/font la descarga en el build y la sirve el portal (CSP font-src 'self').
-const fuenteMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-  variable: "--cs-fuente-mono",
-});
 
 /** Las tres vistas de los analizadores (BAIRE-93, dirección "B · Consola"). */
 const VISTAS = [
@@ -61,12 +48,6 @@ function useVista(): [Vista, (v: Vista) => void] {
   return [vista, elegir];
 }
 
-// Sin dato, sin unidad: "s/d" y no "s/d °C".
-const conUnidad = (texto: string, unidad: string) =>
-  texto === "s/d" ? texto : `${texto} ${unidad}`;
-
-const num = (v: number | null | undefined) => v ?? null;
-
 export default function DataGrid({
   location,
   data,
@@ -83,26 +64,7 @@ export default function DataGrid({
   const tarjetas = tarjetasDeEstacion(instrumentos, data);
 
   return (
-    <div className={cn("flex flex-col gap-8", fuenteMono.variable)}>
-      {/* Condiciones de cabina, debajo del nombre de la estación, y la fecha
-          con el reloj, sobre la línea que las separa de los contaminantes
-          (la de la página original: border-primary/30). */}
-      <header className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-primary/30 pb-6">
-        <div className="flex gap-4">
-          <CardCabina
-            label="Temperatura de cabina"
-            icon={<Thermometer className="w-4 h-4 text-primary" />}
-            value={conUnidad(formatoValor(num(data.temp_in_mean), 1), "°C")}
-          />
-          <CardCabina
-            label="Humedad de cabina"
-            icon={<Droplets className="w-4 h-4 text-primary " />}
-            value={conUnidad(formatoValor(num(data.hr_in_mean), 0), "%")}
-          />
-        </div>
-        <Reloj />
-      </header>
-
+    <div className="mt-6 flex flex-col gap-8">
       {/* Mismo título que la sección meteorológica (barra y mayúsculas, como
           era la página), con el selector de vista en la fila. */}
       <section className="space-y-4" aria-labelledby="titulo-contaminantes">

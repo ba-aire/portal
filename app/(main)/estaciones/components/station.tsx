@@ -1,19 +1,24 @@
 "use client";
 
 import { AlertCircle, Loader2, WifiOff } from "lucide-react";
-import {
-  ESCALA_ESTADO,
-  ESCALA_ESTADO_MENSAJE,
-  ESCALA_TITULO,
-} from "@/components/page-header";
+import { IBM_Plex_Mono } from "next/font/google";
+import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import useSSE from "@/hooks/useSSE";
 import { withBasePath } from "@/lib/base-path";
-import { claseFondoEstacion, nombreEstacion } from "@/lib/estaciones";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import DataGrid from "./data-grid";
+import { EncabezadoEstacion } from "./encabezado";
+
+// next/font la descarga en el build y la sirve el portal (CSP font-src 'self').
+// Es la letra del reloj del encabezado y de la vista Detallada.
+const fuenteMono = IBM_Plex_Mono({
+  weight: ["400", "500", "600"],
+  subsets: ["latin"],
+  variable: "--cs-fuente-mono",
+});
 
 export default function Station({
   location,
@@ -26,20 +31,12 @@ export default function Station({
   const { data, error, status } = useSSE<FullLocationData>(
     withBasePath(`/api/${location}`),
   );
-  const bgColor = claseFondoEstacion(location);
   return (
-    <div className="w-full h-full p-6 flex flex-col">
-      <div className="flex items-center relative gap-3">
-        <div className={cn(`w-1 h-6 rounded-full`, bgColor)} />
-        <h1
-          className={cn(
-            "font-bold text-primary relative z-10 uppercase tracking-wider",
-            ESCALA_TITULO,
-          )}
-        >
-          Estación {nombreEstacion(location)}
-        </h1>
-      </div>
+    <div className={cn("w-full h-full p-6 flex flex-col", fuenteMono.variable)}>
+      <EncabezadoEstacion
+        location={location}
+        data={status === "open" ? data : null}
+      />
 
       {/* Estado desconectado */}
       {status === "closed" && !data && (

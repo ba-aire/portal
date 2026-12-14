@@ -37,7 +37,7 @@
     hsl(var(--primary)),
     hsl(var(--primary) / 0.9)
   );
-  /* La sombra de las tarjetas de la cabina (CardCabina: shadow-sm
+  /* La sombra que tenían las tarjetas de la cabina (Tailwind shadow-sm
      shadow-black/20, hover:shadow-md, transition-all). */
   box-shadow:
     0 1px 3px 0 rgb(0 0 0 / 0.2),
