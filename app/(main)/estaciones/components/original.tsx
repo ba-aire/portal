@@ -177,7 +177,7 @@ export function MeteorologicaOriginal({ data }: { data: FullLocationData }) {
                 key={meteo.key}
                 className="relative flex flex-col py-3 px-5 overflow-hidden border border-primary/60 bg-gradient-to-br from-secondary/20 to-secondary/50 backdrop-blur-sm transition-all duration-300 hover:shadow-md shadow-sm shadow-black/30"
               >
-                <CardTitle className="text-sm font-semibold leading-tight text-primary">
+                <CardTitle className="text-xs font-semibold leading-tight text-primary">
                   {meteo.nombre}
                 </CardTitle>
                 {/* El valor va al pie (`mt-auto`): un nombre que ocupa dos
@@ -187,7 +187,7 @@ export function MeteorologicaOriginal({ data }: { data: FullLocationData }) {
                   <IconComponent className="w-5 h-5" />
                   <div
                     className={cn(
-                      "text-xl font-bold transition-colors",
+                      "text-lg font-bold transition-colors",
                       value == null ? "text-primary/70" : "text-primary",
                     )}
                   >

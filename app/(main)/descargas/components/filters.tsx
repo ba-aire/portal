@@ -296,15 +296,15 @@ export default function Filtros({
             </div>
           )}
           <Button className={BOTON} onClick={handleApply} disabled={isLoading}>
-            {/* «Consultar», con la lupa: el verbo de una consulta armada con
-                campos (Grafana y CloudWatch dicen «Run query»), y el mismo botón
-                en Explorador y Descargas. Mientras consulta, el spinner. */}
+            {/* «Buscar», con la lupa, el mismo botón en Explorador y Descargas
+                (fue «Ver datos», con un ícono distinto en cada pantalla, y
+                «Consultar»). Mientras busca, el spinner. */}
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Search className="h-4 w-4" aria-hidden />
             )}
-            Consultar
+            Buscar
           </Button>
         </div>
       </div>
