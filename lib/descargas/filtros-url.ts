@@ -62,7 +62,7 @@ export function filtrosAUrl(filtros: FiltrosType): URLSearchParams {
  *
  * `busqueda` son los filtros listos para buscar, solo si la URL trae el juego
  * completo (estación, integración, desde y, salvo en minutales, hasta) y pasa
- * la misma validación que el botón "Ver datos"; si no, `null`.
+ * la misma validación que el botón "Consultar"; si no, `null`.
  */
 export function filtrosDesdeUrl(
   params: ParametrosUrl,

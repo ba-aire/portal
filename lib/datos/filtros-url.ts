@@ -1,6 +1,6 @@
 /**
  * @file Filtros de /datos ida y vuelta por la URL.
- * @description `filtrosAUrl` arma el query string que deja "Ver datos" y
+ * @description `filtrosAUrl` arma el query string que deja "Consultar" y
  * `filtrosDesdeUrl` lo lee al abrir la página, así una búsqueda compartida o
  * recargada se reproduce. Ver lib/filtros-url.ts.
  */
@@ -79,7 +79,7 @@ function estacionesDesdeUrl(valor: string | null): string | undefined {
  *
  * `busqueda` son los filtros listos para buscar, solo si la URL trae el juego
  * completo (métrica, integración, estaciones, desde y, salvo en minutales,
- * hasta) y pasa la misma validación que el botón "Ver datos"; si no, `null`.
+ * hasta) y pasa la misma validación que el botón "Consultar"; si no, `null`.
  */
 export function filtrosDesdeUrl(
   params: ParametrosUrl,

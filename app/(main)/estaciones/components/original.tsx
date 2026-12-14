@@ -175,12 +175,15 @@ export function MeteorologicaOriginal({ data }: { data: FullLocationData }) {
             return (
               <Card
                 key={meteo.key}
-                className="relative py-3 px-5 overflow-hidden border border-primary/60 bg-gradient-to-br from-secondary/20 to-secondary/50 backdrop-blur-sm transition-all duration-300 hover:shadow-md shadow-sm shadow-black/30"
+                className="relative flex flex-col py-3 px-5 overflow-hidden border border-primary/60 bg-gradient-to-br from-secondary/20 to-secondary/50 backdrop-blur-sm transition-all duration-300 hover:shadow-md shadow-sm shadow-black/30"
               >
-                <CardTitle className="text-sm font-semibold text-primary">
+                <CardTitle className="text-sm font-semibold leading-tight text-primary">
                   {meteo.nombre}
                 </CardTitle>
-                <CardContent className="p-0 my-1 flex justify-between items-center text-primary/80">
+                {/* El valor va al pie (`mt-auto`): un nombre que ocupa dos
+                    renglones («Dirección del viento» en seis columnas) no lo
+                    baja, y queda a la misma altura en toda la fila. */}
+                <CardContent className="p-0 mt-auto pt-1 mb-1 flex justify-between items-center text-primary/80">
                   <IconComponent className="w-5 h-5" />
                   <div
                     className={cn(
