@@ -93,8 +93,13 @@ export default function AnularMovimiento({
           </DialogTitle>
           <DialogDescription>
             {nombreAparato(movimiento)}: {detalleMovimiento(movimiento)}.{" "}
-            {EFECTO[movimiento.tipo]} Una anulación no se deshace: si hace
-            falta, se registra el movimiento de nuevo.
+            {EFECTO[movimiento.tipo]}
+            {movimiento.abre_mantenimiento_id !== null &&
+              ` Se anula también el mantenimiento #${movimiento.abre_mantenimiento_id}, que abrió esta salida, y sus repuestos vuelven al stock.`}
+            {movimiento.cierra_mantenimiento_id !== null &&
+              ` El mantenimiento #${movimiento.cierra_mantenimiento_id}, que se cerró con esta vuelta, queda abierto otra vez.`}{" "}
+            Una anulación no se deshace: si hace falta, se registra el
+            movimiento de nuevo.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">

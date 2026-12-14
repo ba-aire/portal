@@ -41,7 +41,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/inventario/movimientos — cambia el estado de un aparato que ya está
 // dado de alta (data V32: lo mueve de sitio o de puesto, con recambio si hace
-// falta), o lo da de baja. Mismo permiso que el alta.
+// falta), lo da de baja, o monta una bomba (data V34). La salida al
+// laboratorio o al service puede abrir un mantenimiento, y la vuelta cerrar el
+// abierto, en la misma transacción. Mismo permiso que el alta.
 export async function POST(request: NextRequest) {
   const sesion = await getSession();
   if (!sesion) {
@@ -64,8 +66,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const movimiento_id = await registrarMovimiento(parsed.data, sesion.email);
-    return NextResponse.json({ movimiento_id }, { status: 201 });
+    const registrado = await registrarMovimiento(parsed.data, sesion.email);
+    return NextResponse.json(registrado, { status: 201 });
   } catch (error) {
     const traducido = traducirError(error);
     if (traducido instanceof InventarioRechazado) {

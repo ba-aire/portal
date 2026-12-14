@@ -1,5 +1,6 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -21,7 +22,15 @@ import { cn } from "@/lib/utils";
 // se pasa de una vista a otra con estas pestañas (se muestran cuando hay más
 // de una). Los cilindros y los repuestos no son equipos (ADR 0019): tienen su
 // vista. No hay vista del log completo: cada ficha muestra el de su equipo.
-const VISTAS = [
+export type Vista = {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+  /** Si la pestaña queda marcada en las páginas que cuelgan de su url. */
+  subrutas?: boolean;
+};
+
+const VISTAS: Vista[] = [
   {
     title: "Equipos",
     url: "/inventario/equipos",
@@ -60,8 +69,13 @@ export default function MarcoInventario({
   volver,
   insignia,
   nombrePropio = false,
+  vistas = VISTAS,
+  etiquetaVistas = "Vistas del inventario",
   children,
 }: {
+  /** Las pestañas: las del inventario, o las de otro módulo (Mantenimiento). */
+  vistas?: Vista[];
+  etiquetaVistas?: string;
   titulo: string;
   descripcion: ReactNode;
   /**
@@ -147,15 +161,12 @@ export default function MarcoInventario({
         />
       </div>
 
-      {VISTAS.length > 1 && (
-        <nav
-          aria-label="Vistas del inventario"
-          className="border-b border-border"
-        >
+      {vistas.length > 1 && (
+        <nav aria-label={etiquetaVistas} className="border-b border-border">
           {/* En una fila siempre: partidas en dos, en un teléfono, la pestaña de
               abajo parecía de otro nivel. Si un día no entran, se desplazan. */}
           <ul className="-mb-px flex gap-1 overflow-x-auto">
-            {VISTAS.map((v) => (
+            {vistas.map((v) => (
               <li key={v.url}>
                 <Link
                   href={v.url}

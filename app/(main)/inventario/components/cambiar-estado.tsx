@@ -26,11 +26,13 @@ import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
   type CambioEstadoPedido,
   type CatalogoInventario,
+  DESCRIPCION_MIN,
   ESTADOS_SALIENTE,
   type EstadoElegible,
   type EstadoSaliente,
   type Instrumento,
   MOTIVO_MIN,
+  type MovimientoPedido,
   type Sitio,
 } from "@/lib/inventario/models";
 import {
@@ -46,13 +48,35 @@ import {
   pideContaminante,
   proveedorDelEquipo,
   sitioDelEquipo,
+  sitiosActivos,
   sitiosParaEstado,
   textoEstado,
 } from "@/lib/inventario/presentacion";
 import type { Proveedor } from "@/lib/inventario/proveedores/models";
+import type { Repuesto } from "@/lib/inventario/repuestos/models";
+import type { MantenimientoConAsientos } from "@/lib/mantenimiento/models";
+import {
+  faltaResolver,
+  lineasDeResolucion,
+  pendientesDe,
+  resolucionInicial,
+} from "@/lib/mantenimiento/presentacion";
 import { nombreEquipo } from "@/lib/revision/presentacion";
+import {
+  aLineas,
+  faltaEnFilas,
+} from "../../mantenimiento/components/lineas-repuestos";
 import { CampoInstante, CampoMotivo, CampoSitio } from "./campos";
 import { enviarMovimiento } from "./enviar-movimiento";
+import {
+  CampoHuesped,
+  equiposParaBomba,
+  type Salida,
+  SeccionSalida,
+  SeccionVuelta,
+  salidaInicial,
+  type Vuelta,
+} from "./mantenimiento-del-movimiento";
 import { CampoProveedor } from "./proveedores";
 import { leer } from "./use-inventario";
 
@@ -84,6 +108,12 @@ const ETIQUETA_SITIO: Record<EstadoElegible, string> = {
  * traslado (data V32). Si en ese puesto ya mide otro equipo, el mismo
  * formulario pregunta a qué estado pasa: es un recambio y se registra todo
  * junto. «Dar de baja» va aparte.
+ *
+ * Con el mantenimiento (data V34): pasar a mantenimiento abre uno, con su tipo,
+ * su falla y los repuestos que se lleva el service; volver lo cierra, con el
+ * trabajo y lo que pasó con lo llevado. Todo en la misma transacción que el
+ * movimiento. Una bomba no se instala: pasa a «En uso» montada en un equipo
+ * que mide, y la base la mueve con él.
  *
  * Se llama «Cambiar ubicación o estado»: mudar un equipo también es esto, con
  * el mismo estado en otro sitio. En la tabla es un botón corto, «Cambiar», al
@@ -123,10 +153,49 @@ export default function CambiarEstado({
   const [instante, setInstante] = useState("");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // El mantenimiento: el que abre la salida, o el abierto que cierra la vuelta.
+  const [salida, setSalida] = useState<Salida>(salidaInicial);
+  const [vuelta, setVuelta] = useState<Vuelta>({
+    cerrar: true,
+    trabajo: "",
+    realizadoPor: "",
+    resolucion: {},
+  });
+  const [abiertoHoy, setAbiertoHoy] = useState<MantenimientoConAsientos | null>(
+    null,
+  );
+  const [repuestos, setRepuestos] = useState<Repuesto[]>([]);
+  const [huesped, setHuesped] = useState("");
 
   const leerProveedores = useCallback(async () => {
     try {
       setProveedores(await leer<Proveedor[]>("/api/inventario/proveedores"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error inesperado");
+    }
+  }, []);
+
+  // El mantenimiento abierto, con lo que se llevó; y el catálogo de
+  // repuestos, para los que se lleva una salida.
+  const leerMantenimiento = useCallback(async (id: number | null) => {
+    setAbiertoHoy(null);
+    try {
+      const [r, m] = await Promise.all([
+        leer<Repuesto[]>("/api/inventario/repuestos"),
+        id === null
+          ? Promise.resolve(null)
+          : leer<MantenimientoConAsientos>(`/api/mantenimiento/${id}`),
+      ]);
+      setRepuestos(r);
+      if (m) {
+        setAbiertoHoy(m);
+        setVuelta({
+          cerrar: true,
+          trabajo: "",
+          realizadoPor: m.proveedor ?? m.realizado_por ?? "",
+          resolucion: resolucionInicial(pendientesDe(m.repuestos), ""),
+        });
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error inesperado");
     }
@@ -182,10 +251,36 @@ export default function CambiarEstado({
     (estado !== "en_mantenimiento" ||
       (proveedorPedido ? proveedor : null) === proveedorIdHoy);
 
+  // Una bomba en uso se monta en un equipo: no se elige estación.
+  const esBomba = instrumento.clase === "bomba";
+  const montaje = esBomba && estado === "en_uso";
+  const huespedes = montaje
+    ? equiposParaBomba(instrumentos, catalogo, instrumento)
+    : [];
+  const mismoHuesped =
+    montaje && huesped !== "" && Number(huesped) === instrumento.montado_en_id;
+  // Pasa a mantenimiento sin uno abierto: la salida lo abre. Con uno abierto
+  // (del laboratorio al service, o cambia el proveedor) sigue el mismo.
+  const abiertoId = instrumento.mantenimiento_abierto_id;
+  const conSalida =
+    estado === "en_mantenimiento" && abiertoId === null && salida.abrir;
+  const conVuelta =
+    estado !== "" &&
+    estado !== "en_mantenimiento" &&
+    abiertoId !== null &&
+    vuelta.cerrar;
+  const pendientes = abiertoHoy ? pendientesDe(abiertoHoy.repuestos) : [];
+  // Con el mantenimiento que abre, el motivo puede quedar vacío: va lo que
+  // falla (no se escribe dos veces lo mismo).
+  const motivoEfectivo =
+    motivo.trim() || (conSalida ? salida.descripcion.trim() : "");
+
   const iso = buenosAiresAIso(instante);
   const falta = faltante([
     [estado !== "", "Elegí el estado."],
-    [sitio !== "", "Elegí dónde queda el equipo."],
+    [!montaje || huesped !== "", "Elegí el equipo donde se monta la bomba."],
+    [!mismoHuesped, "Ya está montada ahí: elegí otro equipo."],
+    [montaje || sitio !== "", "Elegí dónde queda el equipo."],
     [!conContaminante || measurement !== "", "Elegí el contaminante."],
     [
       proveedorPedido !== "obligatorio" || proveedor !== null,
@@ -205,9 +300,26 @@ export default function CambiarEstado({
       salienteCompleto,
       "Elegí el proveedor que tiene al equipo que deja el puesto.",
     ],
-    [!sinCambio, "Ya está así: elegí otro estado o lugar."],
+    [montaje || !sinCambio, "Ya está así: elegí otro estado o lugar."],
+    [!conSalida || salida.tipo !== "", "Elegí el tipo de mantenimiento."],
+    [
+      !conSalida || salida.descripcion.trim().length >= DESCRIPCION_MIN,
+      `Escribí qué falla o qué se le hace: al menos ${DESCRIPCION_MIN} caracteres.`,
+    ],
+    [
+      !conSalida || faltaEnFilas(salida.filas) === null,
+      faltaEnFilas(salida.filas) ?? "",
+    ],
+    [
+      !conVuelta || abiertoHoy !== null,
+      "Esperá: se está leyendo el mantenimiento abierto.",
+    ],
+    [
+      !conVuelta || faltaResolver(pendientes, vuelta.resolucion) === null,
+      faltaResolver(pendientes, vuelta.resolucion) ?? "",
+    ],
     requisitoInstante(iso),
-    requisitoMotivo(motivo, MOTIVO_MIN),
+    requisitoMotivo(motivoEfectivo, MOTIVO_MIN),
   ]);
 
   const abrir = (v: boolean) => {
@@ -227,6 +339,11 @@ export default function CambiarEstado({
       setInstante(ahoraBuenosAires());
       leerProveedores();
       setMotivo("");
+      setSalida(salidaInicial());
+      setHuesped(
+        instrumento.montado_en_id ? String(instrumento.montado_en_id) : "",
+      );
+      leerMantenimiento(instrumento.mantenimiento_abierto_id);
     }
     setAbierto(v);
   };
@@ -249,6 +366,25 @@ export default function CambiarEstado({
     if (estado === "") return;
     setEnviando(true);
     try {
+      if (montaje) {
+        const pedido: MovimientoPedido = {
+          tipo: "montar_bomba",
+          instrument_id: instrumento.instrument_id,
+          equipo_id: Number(huesped),
+          instante: iso as string,
+          motivo: motivoEfectivo,
+        };
+        const id = await enviarMovimiento(pedido);
+        const equipo = huespedes.find(
+          (i) => String(i.instrument_id) === huesped,
+        );
+        toast.success(
+          `Registrado: montada en ${equipo ? nombreAparato(equipo) : "el equipo"} (#${id})`,
+        );
+        setAbierto(false);
+        onRegistrado();
+        return;
+      }
       const pedido: CambioEstadoPedido = {
         tipo: "cambio_estado",
         instrument_id: instrumento.instrument_id,
@@ -267,12 +403,38 @@ export default function CambiarEstado({
                   : null,
               }
             : null,
+        mantenimiento:
+          conSalida && salida.tipo !== ""
+            ? {
+                tipo: salida.tipo,
+                descripcion: salida.descripcion,
+                remito: salida.remito,
+                repuestos: aLineas(salida.filas),
+              }
+            : null,
+        cierre:
+          conVuelta && abiertoHoy
+            ? {
+                mantenimiento_id: abiertoHoy.mantenimiento_id,
+                trabajo: vuelta.trabajo,
+                realizado_por: vuelta.realizadoPor,
+                repuestos: lineasDeResolucion(
+                  pendientes,
+                  vuelta.resolucion,
+                  abiertoHoy.sitio_code,
+                ),
+              }
+            : null,
         instante: iso as string,
-        motivo,
+        motivo: motivoEfectivo,
       };
       const id = await enviarMovimiento(pedido);
       const texto = textoEstado({ estado }, catalogo);
-      toast.success(`Registrado: ${texto} (#${id})`);
+      toast.success(
+        `Registrado: ${texto} (#${id})${
+          conSalida ? ", con su mantenimiento" : ""
+        }${conVuelta && abiertoHoy ? `; mantenimiento #${abiertoHoy.mantenimiento_id} cerrado` : ""}`,
+      );
       setAbierto(false);
       onRegistrado();
     } catch (e) {
@@ -309,7 +471,7 @@ export default function CambiarEstado({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{nombreAparato(instrumento)}</DialogTitle>
           <DialogDescription>
@@ -349,7 +511,15 @@ export default function CambiarEstado({
             )}
           </div>
 
-          {estado !== "" && (
+          {montaje && (
+            <CampoHuesped
+              equipos={huespedes}
+              valor={huesped}
+              onCambio={setHuesped}
+              bomba={instrumento}
+            />
+          )}
+          {estado !== "" && !montaje && (
             <CampoSitio
               id="estado-sitio"
               etiqueta={ETIQUETA_SITIO[estado]}
@@ -454,6 +624,32 @@ export default function CambiarEstado({
             </fieldset>
           )}
 
+          {estado === "en_mantenimiento" && abiertoId === null && (
+            <SeccionSalida
+              valor={salida}
+              onCambio={setSalida}
+              catalogo={catalogo}
+              repuestos={repuestos}
+              sitios={sitiosActivos(catalogo.sitios)}
+              sitioDestino={sitio}
+            />
+          )}
+          {estado === "en_mantenimiento" && abiertoId !== null && (
+            <p className="text-sm text-muted-foreground sm:col-span-2">
+              Sigue el mantenimiento #{abiertoId}, que ya está abierto.
+            </p>
+          )}
+          {estado !== "" &&
+            estado !== "en_mantenimiento" &&
+            abiertoId !== null && (
+              <SeccionVuelta
+                valor={vuelta}
+                onCambio={setVuelta}
+                mantenimiento={abiertoHoy}
+                sitios={sitiosActivos(catalogo.sitios)}
+              />
+            )}
+
           <CampoInstante
             id="estado-instante"
             valor={instante}
@@ -468,9 +664,13 @@ export default function CambiarEstado({
             id="estado-motivo"
             valor={motivo}
             onCambio={setMotivo}
-            ayuda="Qué pasó y cómo se sabe: qué falla, qué se verificó, por qué entra (al menos 10 caracteres)"
+            ayuda={
+              conSalida
+                ? "Si lo dejás vacío, va lo que falla o lo que se le hace"
+                : "Qué pasó y cómo se sabe: qué falla, qué se verificó, por qué entra (al menos 10 caracteres)"
+            }
           />
-          {sinCambio && (
+          {sinCambio && !montaje && (
             <p className="text-sm text-muted-foreground sm:col-span-2">
               Ya está así: elegir otro estado o lugar.
             </p>

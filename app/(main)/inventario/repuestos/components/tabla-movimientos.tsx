@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -81,6 +82,14 @@ export default function TablaMovimientosStock({
                 <div className="text-xs text-muted-foreground">
                   {detalleMovimientoStock(m, unidad)}
                 </div>
+                {m.mantenimiento_id !== null && (
+                  <Link
+                    href={`/mantenimiento/registro/${m.mantenimiento_id}`}
+                    className="text-xs text-primary underline-offset-4 hover:underline"
+                  >
+                    Del mantenimiento #{m.mantenimiento_id}
+                  </Link>
+                )}
               </TableCell>
               <TableCell className="whitespace-nowrap tabular-nums">
                 {efectoMovimientoStock(m).map((e) => (

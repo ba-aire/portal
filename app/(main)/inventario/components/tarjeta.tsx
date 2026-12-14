@@ -73,7 +73,7 @@ export function TarjetaInventario({
           </div>
         ))}
       </dl>
-      <div className="mt-auto flex items-center justify-end gap-1.5">
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5">
         {acciones}
       </div>
     </article>

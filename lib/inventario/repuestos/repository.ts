@@ -63,7 +63,8 @@ const MOVIMIENTOS = `
          m.destino_sitio_code, m.destino_sitio_nombre,
          m.proveedor, m.anula_a::int AS anula_a,
          m.motivo, m.registrado_por, m.registrado_en, m.procedencia,
-         m.anulado, m.anulable
+         m.anulado, m.anulable,
+         m.mantenimiento_id::int AS mantenimiento_id
   FROM inventario.v_stock_movimiento m
   WHERE m.repuesto_id = $1
   ORDER BY m.movimiento_id DESC

@@ -1,6 +1,7 @@
 "use client";
 
 import { History, Info, MapPin } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import {
@@ -12,6 +13,7 @@ import {
   ubicadoDesde,
 } from "@/lib/inventario/presentacion";
 import { type NombreEquipo, tituloEquipo } from "@/lib/inventario/titulos";
+import RegistrarMantenimiento from "../../mantenimiento/components/registrar-mantenimiento";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
 import DarDeBaja from "./dar-de-baja";
@@ -21,9 +23,10 @@ import TablaMovimientos from "./tabla-movimientos";
 import { useInventario } from "./use-inventario";
 
 /**
- * La ficha de un equipo: qué es, dónde está y su historia. Es el lugar donde
- * se van a sumar el mantenimiento y las alarmas (ADR 0019 de infra). Los
- * cilindros de gas patrón no son equipos: tienen su propia vista.
+ * La ficha de un equipo: qué es, dónde está y su historia, con sus
+ * movimientos y sus mantenimientos juntos (data V34). Es el lugar donde se van
+ * a sumar las alarmas (ADR 0019 de infra). Los cilindros de gas patrón no son
+ * equipos: tienen su propia vista.
  */
 export default function FichaEquipo({
   id,
@@ -37,8 +40,15 @@ export default function FichaEquipo({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { instrumentos, movimientos, error, cargando, recargar } =
-    useInventario({ instrument_id: id });
+  const {
+    instrumentos,
+    movimientos,
+    mantenimientos,
+    repuestos,
+    error,
+    cargando,
+    recargar,
+  } = useInventario({ instrument_id: id });
   const equipo = instrumentos?.find((i) => i.instrument_id === id) ?? null;
   const nombres = catalogo ?? {};
   const deBaja = equipo?.estado === ESTADO_BAJA;
@@ -113,6 +123,37 @@ export default function FichaEquipo({
                   <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
                 </ConDesde>
               </Dato>
+              {equipo.montado_en_id !== null && (
+                // Una bomba en uso (data V34): sigue al equipo donde está.
+                <Dato termino="Montada en">
+                  <Link
+                    href={`/inventario/equipos/${equipo.montado_en_id}`}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {equipo.montado_en}
+                  </Link>
+                </Dato>
+              )}
+              {equipo.bomba_id !== null && (
+                <Dato termino="Bomba">
+                  <Link
+                    href={`/inventario/equipos/${equipo.bomba_id}`}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {equipo.bomba}
+                  </Link>
+                </Dato>
+              )}
+              {equipo.mantenimiento_abierto_id !== null && (
+                <Dato termino="Mantenimiento">
+                  <Link
+                    href={`/mantenimiento/registro/${equipo.mantenimiento_abierto_id}`}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    Abierto, #{equipo.mantenimiento_abierto_id}
+                  </Link>
+                </Dato>
+              )}
             </dl>
             {deBaja && (
               <p className="mt-1 text-sm text-muted-foreground">
@@ -133,6 +174,14 @@ export default function FichaEquipo({
                   instrumentos={instrumentos}
                   catalogo={catalogo}
                   onRegistrado={recargar}
+                />
+                <RegistrarMantenimiento
+                  catalogo={catalogo}
+                  instrumentos={instrumentos}
+                  repuestos={repuestos}
+                  instrumento={equipo}
+                  onRegistrado={recargar}
+                  boton="ficha"
                 />
                 <DarDeBaja instrumento={equipo} onRegistrado={recargar} />
               </div>
@@ -192,6 +241,7 @@ export default function FichaEquipo({
             puedeEditar={puedeEditar}
             conEquipo={false}
             recorrido={recorridoDelEquipo(movimientos, nombres)}
+            mantenimientos={mantenimientos}
             onAnulado={recargar}
           />
         </section>

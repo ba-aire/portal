@@ -3,7 +3,7 @@
 // El repositorio del inventario: lee las vistas de V22 y V32 con los filtros como
 // parámetros, y escribe SOLO por las funciones de `inventario`, dentro de una
 // transacción de escritura con la zona de Buenos Aires.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const { queryAiredb, transaccionDeEscritura, consulta, state } = vi.hoisted(
   () => {
@@ -343,7 +343,7 @@ describe("escritura", () => {
         } as Parameters<typeof registrarMovimiento>[0],
         "a@x",
       );
-      expect(id).toBe(42);
+      expect(id).toEqual({ movimiento_id: 42, mantenimiento_id: null });
       expect(sqls()[1]).toBe(
         "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) AS movimiento_id",
       );
@@ -361,9 +361,118 @@ describe("escritura", () => {
       },
       "a@x",
     );
-    expect(id).toBe(42);
+    expect(id).toEqual({ movimiento_id: 42, mantenimiento_id: null });
     expect(sqls()[1]).toContain("inventario.baja(");
     expect(consulta.mock.calls[1][1]).toEqual([
+      3,
+      INSTANTE,
+      "motivo largo",
+      "a@x",
+    ]);
+  });
+
+  it("la salida al service abre su mantenimiento en la misma transacción", async () => {
+    const original = consulta.getMockImplementation();
+    // El id del mantenimiento llega como `id`; el resto, como siempre.
+    consulta.mockImplementation(
+      async (sql: string) =>
+        (sql.includes("registrar_mantenimiento")
+          ? [{ id: "9" }]
+          : [{ movimiento_id: "42" }]) as { movimiento_id: string }[],
+    );
+    onTestFinished(() => {
+      if (original) consulta.mockImplementation(original);
+    });
+    const lineas = [
+      { repuesto_id: 4, cantidad: 2, accion: "llevar" as const, sitio: "cifa" },
+    ];
+    const r = await registrarMovimiento(
+      {
+        tipo: "cambio_estado",
+        instrument_id: 3,
+        estado: "en_mantenimiento",
+        sitio: "service_externo",
+        proveedor_id: 4,
+        mantenimiento: {
+          tipo: "correctivo",
+          descripcion: "No enciende la lámpara",
+          remito: "R-1",
+          repuestos: lineas,
+        },
+        instante: INSTANTE,
+        motivo: "motivo largo",
+      } as Parameters<typeof registrarMovimiento>[0],
+      "a@x",
+    );
+    expect(r).toEqual({ movimiento_id: 42, mantenimiento_id: 9 });
+    expect(transaccionDeEscritura).toHaveBeenCalledTimes(1);
+    expect(sqls()[2]).toContain("inventario.registrar_mantenimiento(");
+    expect(consulta.mock.calls[2][1]).toEqual([
+      "correctivo",
+      3,
+      "No enciende la lámpara",
+      "R-1",
+      42,
+      JSON.stringify(lineas),
+      "a@x",
+    ]);
+  });
+
+  it("la vuelta cierra el mantenimiento con el mismo instante y el movimiento", async () => {
+    const lineas = [
+      {
+        repuesto_id: 4,
+        cantidad: 2,
+        accion: "consumo" as const,
+        sitio: "service_externo",
+      },
+    ];
+    const r = await registrarMovimiento(
+      {
+        tipo: "cambio_estado",
+        instrument_id: 3,
+        estado: "midiendo",
+        sitio: "cifa",
+        measurement: "o3",
+        cierre: {
+          mantenimiento_id: 9,
+          trabajo: "Se cambió la lámpara",
+          realizado_por: "Service Sur",
+          repuestos: lineas,
+        },
+        instante: INSTANTE,
+        motivo: "motivo largo",
+      } as Parameters<typeof registrarMovimiento>[0],
+      "a@x",
+    );
+    expect(r).toEqual({ movimiento_id: 42, mantenimiento_id: 9 });
+    expect(sqls()[2]).toContain("inventario.cerrar_mantenimiento(");
+    expect(consulta.mock.calls[2][1]).toEqual([
+      9,
+      INSTANTE,
+      "Se cambió la lámpara",
+      "Service Sur",
+      42,
+      JSON.stringify(lineas),
+      "a@x",
+    ]);
+  });
+
+  it("montar una bomba llama a inventario.montar_bomba", async () => {
+    const r = await registrarMovimiento(
+      {
+        tipo: "montar_bomba",
+        instrument_id: 20,
+        equipo_id: 3,
+        instante: INSTANTE,
+        motivo: "motivo largo",
+      },
+      "a@x",
+    );
+    expect(r).toEqual({ movimiento_id: 42, mantenimiento_id: null });
+    expect(sqls()[1]).toContain("inventario.montar_bomba(");
+    expect(consulta.mock.calls[1][1]).toEqual([
+      20,
       3,
       INSTANTE,
       "motivo largo",

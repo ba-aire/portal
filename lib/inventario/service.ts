@@ -41,12 +41,28 @@ const CHECKS: Record<string, string> = {
   repuestos_unidad_ck: "Falta la unidad",
   stock_movimiento_proveedor_ck:
     "El proveedor va solo en un ingreso de repuestos",
+  // data V34: el mantenimiento.
+  mantenimiento_descripcion_ck:
+    "La descripción necesita al menos 10 caracteres",
+  mantenimiento_realizado_por_ck:
+    "Quién lo hizo no puede pasar de 120 caracteres",
+  mantenimiento_remito_ck: "El remito no puede pasar de 60 caracteres",
+  mantenimiento_registrado_por_ck: SIN_USUARIO,
+  mantenimiento_asiento_trabajo_ck: "El trabajo necesita al menos 3 caracteres",
+  mantenimiento_asiento_realizado_por_ck:
+    "Quién lo hizo no puede pasar de 120 caracteres",
+  mantenimiento_asiento_motivo_ck: MOTIVO_CORTO,
+  mantenimiento_asiento_registrado_por_ck: SIN_USUARIO,
 };
 
 // Las funciones sugieren a quien las llama desde psql la función que
 // corresponde ("un equipo se da de baja con inventario.baja"). En el portal es
 // un botón.
 const ACCIONES: Record<string, string> = {
+  // data V34: una bomba en uso se monta en un equipo, con el mismo botón.
+  "se registra con inventario.montar_bomba":
+    "se registra con «Cambiar ubicación o estado», eligiendo «En uso» y el equipo",
+  "se mueve con cambiar_estado": "se mueve con «Cambiar ubicación o estado»",
   "inventario.cambiar_estado": "«Cambiar ubicación o estado»",
   "inventario.baja": "«Dar de baja»",
   "inventario.anular": "«Anular»",

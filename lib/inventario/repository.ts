@@ -37,7 +37,10 @@ const INSTRUMENTOS = `
          md.limite_deteccion::float8 AS limite_deteccion,
          md.limite_deteccion_unidad, md.limite_deteccion_fuente,
          COALESCE(pu.unidad, md.limite_deteccion_unidad) AS rango_unidad,
-         u.movimiento_id::int AS ultimo_movimiento_id
+         u.movimiento_id::int AS ultimo_movimiento_id,
+         uv.movimiento_id::int AS movimiento_vigente_id,
+         v.montado_en_id, v.montado_en, v.bomba_id, v.bomba,
+         v.mantenimiento_abierto_id::int AS mantenimiento_abierto_id
   FROM inventario.v_instrumentos v
   JOIN dim.models md
     ON md.brand_name = v.brand_name AND md.model_name = v.model_name
@@ -53,6 +56,15 @@ const INSTRUMENTOS = `
   LEFT JOIN dim.site_types t ON t.site_type = v.sitio_tipo
   LEFT JOIN inventario.v_movimiento u
     ON u.instrument_id = v.instrument_id AND u.anulable
+  -- El último vigente, se pueda anular o no (el de un recambio no se anula
+  -- solo): el que lo dejó donde está. Es la salida de un equipo en
+  -- mantenimiento, con la que se registra su mantenimiento (data V34).
+  LEFT JOIN LATERAL (
+    SELECT max(m.movimiento_id) AS movimiento_id
+    FROM inventario.v_movimiento m
+    WHERE m.instrument_id = v.instrument_id
+      AND m.tipo <> 'anulacion' AND NOT m.anulado
+  ) uv ON true
   ORDER BY t.sort_order NULLS LAST, v.sitio_nombre, v.measurement NULLS LAST,
            v.brand_name, v.model_name, v.serial_number`;
 
@@ -102,6 +114,10 @@ const MOVIMIENTOS = `
          m.origen_sitio_code, m.destino_sitio_code, m.estado,
          m.estado_resultante, m.proveedor_id, m.proveedor,
          m.provocado_por::int AS provocado_por,
+         m.origen_montado_en_nombre AS origen_montado_en,
+         m.destino_montado_en_nombre AS destino_montado_en,
+         m.abre_mantenimiento_id::int AS abre_mantenimiento_id,
+         m.cierra_mantenimiento_id::int AS cierra_mantenimiento_id,
          m.anula_a::int AS anula_a,
          m.motivo, m.registrado_por, m.registrado_en, m.procedencia,
          m.anulado, m.anulable
@@ -131,6 +147,10 @@ type FilaMovimiento = {
   proveedor_id: number | null;
   proveedor: string | null;
   provocado_por: number | null;
+  origen_montado_en: string | null;
+  destino_montado_en: string | null;
+  abre_mantenimiento_id: number | null;
+  cierra_mantenimiento_id: number | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   anula_a: number | null;
@@ -178,6 +198,10 @@ export async function listarMovimientos(
     proveedor_id: m.proveedor_id,
     proveedor: m.proveedor,
     provocado_por: m.provocado_por,
+    origen_montado_en: m.origen_montado_en,
+    destino_montado_en: m.destino_montado_en,
+    abre_mantenimiento_id: m.abre_mantenimiento_id,
+    cierra_mantenimiento_id: m.cierra_mantenimiento_id,
     cadencia_seg: m.cadencia_seg,
     rango_operativo: m.rango_operativo,
     anula_a: m.anula_a,
@@ -196,39 +220,51 @@ export async function listarMovimientos(
 // formulario lo ofrece sin tocar el portal.
 
 export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
-  const [estaciones, measurements, modelos, sitios, estados, clases] =
-    await Promise.all([
-      queryAiredb<CatalogoInventario["estaciones"][number]>(
-        "SELECT station_code, station_name FROM dim.stations ORDER BY station_name",
-      ),
-      queryAiredb<{ measurement: string }>(
-        "SELECT DISTINCT measurement FROM dim.parameters ORDER BY measurement",
-      ),
-      queryAiredb<CatalogoInventario["modelos"][number]>(
-        // measurements: qué mide el modelo (data V32); null si nadie lo relevó.
-        `SELECT model_id, brand_name AS marca, model_name AS modelo, clase,
+  const [
+    estaciones,
+    measurements,
+    modelos,
+    sitios,
+    estados,
+    clases,
+    tipos_mantenimiento,
+  ] = await Promise.all([
+    queryAiredb<CatalogoInventario["estaciones"][number]>(
+      "SELECT station_code, station_name FROM dim.stations ORDER BY station_name",
+    ),
+    queryAiredb<{ measurement: string }>(
+      "SELECT DISTINCT measurement FROM dim.parameters ORDER BY measurement",
+    ),
+    queryAiredb<CatalogoInventario["modelos"][number]>(
+      // measurements: qué mide el modelo (data V32); null si nadie lo relevó.
+      `SELECT model_id, brand_name AS marca, model_name AS modelo, clase,
                 measurements
          FROM dim.models ORDER BY brand_name, model_name`,
-      ),
-      queryAiredb<CatalogoInventario["sitios"][number]>(
-        // Todos, también los inactivos (data V27): la historia los nombra.
-        // Como destino y en el filtro van solo los activos (sitiosActivos).
-        // La estación de cada cabina: con ella se sabe quién mide ahí.
-        `SELECT s.site_code AS sitio_code, s.site_name AS nombre,
+    ),
+    queryAiredb<CatalogoInventario["sitios"][number]>(
+      // Todos, también los inactivos (data V27): la historia los nombra.
+      // Como destino y en el filtro van solo los activos (sitiosActivos).
+      // La estación de cada cabina: con ella se sabe quién mide ahí.
+      `SELECT s.site_code AS sitio_code, s.site_name AS nombre,
                 s.site_type AS tipo, s.is_active AS activo,
                 st.station_code
          FROM dim.sites s JOIN dim.site_types t USING (site_type)
          LEFT JOIN dim.stations st ON st.site_id = s.site_id
          ORDER BY t.sort_order, s.site_name`,
-      ),
-      queryAiredb<CatalogoInventario["estados"][number]>(
-        `SELECT estado, nombre, descripcion, final, deducido
+    ),
+    queryAiredb<CatalogoInventario["estados"][number]>(
+      `SELECT estado, nombre, descripcion, final, deducido
          FROM dim.estados_equipo ORDER BY orden`,
-      ),
-      queryAiredb<CatalogoInventario["clases"][number]>(
-        "SELECT clase, nombre, mide FROM dim.clases_equipo ORDER BY orden",
-      ),
-    ]);
+    ),
+    queryAiredb<CatalogoInventario["clases"][number]>(
+      "SELECT clase, nombre, mide FROM dim.clases_equipo ORDER BY orden",
+    ),
+    queryAiredb<CatalogoInventario["tipos_mantenimiento"][number]>(
+      `SELECT tipo, nombre, descripcion, de_equipo, de_sitio, con_patron,
+                instantaneo
+         FROM dim.tipos_mantenimiento ORDER BY orden`,
+    ),
+  ]);
   return {
     estaciones,
     measurements: measurements.map((m) => m.measurement),
@@ -236,6 +272,7 @@ export async function fetchCatalogoInventario(): Promise<CatalogoInventario> {
     sitios,
     estados,
     clases,
+    tipos_mantenimiento,
   };
 }
 
@@ -282,20 +319,58 @@ export async function darDeAlta(
 }
 
 /**
- * Cambia de estado (y de lugar) o da de baja un aparato. Devuelve el id del
- * movimiento; en un recambio, el del que entra (el del que sale queda
- * `provocado_por` ese).
+ * Cambia de estado (y de lugar), da de baja o monta una bomba. Devuelve el id
+ * del movimiento; en un recambio, el del que entra (el del que sale queda
+ * `provocado_por` ese). Con `mantenimiento`, la salida abre uno en la misma
+ * transacción; con `cierre`, la vuelta cierra el abierto (data V34): si la
+ * base rechaza el mantenimiento, el movimiento tampoco queda.
  */
 export async function registrarMovimiento(
   pedido: MovimientoPedido,
   usuario: string,
-): Promise<number> {
+): Promise<{ movimiento_id: number; mantenimiento_id: number | null }> {
   return escribir(async (consulta) => {
     const [fila] = await consulta<{ movimiento_id: string }>(
       ...llamada(pedido, usuario),
     );
     // bigint llega como string desde pg.
-    return Number(fila.movimiento_id);
+    const movimiento_id = Number(fila.movimiento_id);
+    let mantenimiento_id: number | null = null;
+    if (pedido.tipo === "cambio_estado" && pedido.mantenimiento) {
+      const m = pedido.mantenimiento;
+      const [abierto] = await consulta<{ id: string }>(
+        `SELECT inventario.registrar_mantenimiento(
+           $1, $2, NULL, NULL, NULL, $3, NULL, NULL, $4, $5, NULL, NULL, $6, $7) AS id`,
+        [
+          m.tipo,
+          pedido.instrument_id,
+          m.descripcion,
+          m.remito,
+          movimiento_id,
+          JSON.stringify(m.repuestos),
+          usuario,
+        ],
+      );
+      mantenimiento_id = Number(abierto.id);
+    }
+    if (pedido.tipo === "cambio_estado" && pedido.cierre) {
+      const c = pedido.cierre;
+      await consulta(
+        `SELECT inventario.cerrar_mantenimiento(
+           $1, $2, $3, $4, $5, NULL, NULL, $6, $7)`,
+        [
+          c.mantenimiento_id,
+          pedido.instante,
+          c.trabajo,
+          c.realizado_por,
+          movimiento_id,
+          JSON.stringify(c.repuestos),
+          usuario,
+        ],
+      );
+      mantenimiento_id = c.mantenimiento_id;
+    }
+    return { movimiento_id, mantenimiento_id };
   });
 }
 
@@ -328,6 +403,17 @@ function llamada(
       return [
         "SELECT inventario.baja($1, $2, $3, $4) AS movimiento_id",
         [pedido.instrument_id, pedido.instante, pedido.motivo, usuario],
+      ];
+    case "montar_bomba":
+      return [
+        "SELECT inventario.montar_bomba($1, $2, $3, $4, $5) AS movimiento_id",
+        [
+          pedido.instrument_id,
+          pedido.equipo_id,
+          pedido.instante,
+          pedido.motivo,
+          usuario,
+        ],
       ];
   }
 }

@@ -19,6 +19,7 @@ const protectedRoutes = [
   "/estaciones",
   "/ica",
   "/inventario",
+  "/mantenimiento",
   "/reportes",
   "/validacion",
 ];

@@ -40,6 +40,10 @@ const instante = z
   }, "El instante va en minutos enteros");
 
 const InstrumentId = z.coerce.number().int().positive();
+const Cantidad = z
+  .number()
+  .positive("La cantidad tiene que ser positiva")
+  .max(100000, "Cantidad demasiado grande");
 export const InstrumentIdSchema = InstrumentId;
 export const MovimientoIdSchema = z.coerce.number().int().positive();
 
@@ -114,13 +118,103 @@ export const ESTADOS_CON_CONTAMINANTE: readonly string[] = [
 /** El rol del puesto (data V32): publica, a prueba, o en uso (sin contaminante). */
 export type Rol = "publica" | "prueba" | "uso";
 
+// ---- Mantenimiento (data V34, BAIRE-116) ------------------------------------------
+// Los tipos (dim.tipos_mantenimiento). La configuración es un instante: no abre
+// una salida.
+export const TIPOS_MANTENIMIENTO = [
+  "preventivo",
+  "correctivo",
+  "calibracion",
+  "verificacion",
+  "configuracion",
+] as const;
+export type TipoMantenimiento = (typeof TIPOS_MANTENIMIENTO)[number];
+
+/**
+ * Qué pasó con un repuesto en un mantenimiento: se usó (`consumo`, sale del
+ * sitio indicado), se lo llevó el service o el laboratorio (`llevar`, va del
+ * sitio indicado al del mantenimiento) o volvió sin usar (`devolver`, del
+ * sitio del mantenimiento al indicado).
+ */
+export const ACCIONES_REPUESTO = ["consumo", "llevar", "devolver"] as const;
+export type AccionRepuesto = (typeof ACCIONES_REPUESTO)[number];
+
+export const LineaRepuestoSchema = z.object({
+  repuesto_id: z.number().int().positive(),
+  cantidad: Cantidad,
+  accion: z.enum(ACCIONES_REPUESTO),
+  sitio: codigo,
+});
+export type LineaRepuesto = z.infer<typeof LineaRepuestoSchema>;
+
+export const DESCRIPCION_MIN = 10;
+export const descripcionMantenimiento = z
+  .string()
+  .trim()
+  .min(
+    DESCRIPCION_MIN,
+    `La descripción necesita al menos ${DESCRIPCION_MIN} caracteres`,
+  )
+  .max(2000, "La descripción no puede pasar de 2000 caracteres");
+export const textoOpcional = (max: number, que: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${que} no puede pasar de ${max} caracteres`)
+    .nullish()
+    .transform((v) => (v ? v : null));
+
+const lineasCon = (acciones: AccionRepuesto[], mensaje: string) =>
+  z
+    .array(LineaRepuestoSchema)
+    .max(50, "Demasiados repuestos")
+    .refine((ls) => ls.every((l) => acciones.includes(l.accion)), mensaje)
+    .default([]);
+
+/**
+ * La salida al laboratorio o al service abre un mantenimiento, en la misma
+ * transacción: de qué tipo, la falla o lo que se va a hacer, el remito, y los
+ * repuestos que se lleva (o que se usaron al sacarlo).
+ */
+export const SalidaSchema = z.object({
+  tipo: z.enum(["preventivo", "correctivo", "calibracion", "verificacion"]),
+  descripcion: descripcionMantenimiento,
+  remito: textoOpcional(60, "El remito"),
+  repuestos: lineasCon(
+    ["llevar", "consumo"],
+    "Al salir, un repuesto se lleva o se usa",
+  ),
+});
+export type SalidaPedido = z.infer<typeof SalidaSchema>;
+
+/**
+ * La vuelta cierra el mantenimiento abierto: qué se hizo, quién, y qué pasó
+ * con los repuestos llevados (se usaron o se devolvieron).
+ */
+export const CierreSchema = z.object({
+  mantenimiento_id: z.number().int().positive(),
+  trabajo: textoOpcional(2000, "El trabajo"),
+  realizado_por: textoOpcional(120, "Quién lo hizo"),
+  repuestos: lineasCon(
+    ["consumo", "devolver"],
+    "Al cerrar, un repuesto se usó o se devolvió",
+  ),
+});
+export type CierrePedido = z.infer<typeof CierreSchema>;
+
 // ---- Movimiento de un aparato que ya existe -----------------------------------
 //   cambio_estado  pasa a un estado, en un sitio (y con un contaminante, si
 //                  mide o está a prueba). La base lo escribe como instalación,
 //                  mudanza, retiro o traslado, según de dónde venga.
 //   baja           sale del inventario para siempre; no tiene que tener puesto
+//   montar_bomba   una bomba de vacío pasa a estar en uso, montada en un
+//                  equipo que mide, en su estación (data V34)
 
-export const TIPOS_MOVIMIENTO = ["cambio_estado", "baja"] as const;
+export const TIPOS_MOVIMIENTO = [
+  "cambio_estado",
+  "baja",
+  "montar_bomba",
+] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 
 const base = { instrument_id: InstrumentId, instante, motivo };
@@ -155,6 +249,10 @@ const CambioEstado = z
         proveedor_id: ProveedorId.nullish(),
       })
       .nullish(),
+    // data V34: el mantenimiento que abre una salida al laboratorio o al
+    // service, o el que cierra la vuelta.
+    mantenimiento: SalidaSchema.nullish(),
+    cierre: CierreSchema.nullish(),
     ...base,
   })
   .superRefine((p, ctx) => {
@@ -185,11 +283,26 @@ const CambioEstado = z
     if (p.saliente?.proveedor_id && !aMantenimiento) {
       falta(["saliente", "proveedor_id"], SOLO_MANTENIMIENTO);
     }
+    if (p.mantenimiento && p.estado !== "en_mantenimiento") {
+      falta(
+        ["mantenimiento"],
+        "Un mantenimiento se abre con la salida al laboratorio o al service",
+      );
+    }
+    if (p.cierre && p.estado === "en_mantenimiento") {
+      falta(["cierre"], "El mantenimiento se cierra con la vuelta del equipo");
+    }
   });
 
 export const MovimientoSchema = z.discriminatedUnion("tipo", [
   CambioEstado,
   z.object({ tipo: z.literal("baja"), ...base }),
+  z.object({
+    tipo: z.literal("montar_bomba"),
+    // El equipo que mide donde se monta la bomba (`instrument_id`).
+    equipo_id: InstrumentId,
+    ...base,
+  }),
 ]);
 export type MovimientoPedido = z.infer<typeof MovimientoSchema>;
 export type CambioEstadoPedido = Extract<
@@ -223,7 +336,10 @@ export type Instrumento = {
   marca: string;
   modelo: string;
   serie: string;
-  /** dim.clases_equipo: analizador, meteorologia, calibrador, generador_cero. */
+  /**
+   * dim.clases_equipo: analizador, meteorologia, calibrador, generador_cero y,
+   * desde data V34, bomba.
+   */
   clase: string;
   /** Si su clase mide: solo esas pasan a midiendo o a prueba. */
   mide: boolean;
@@ -265,6 +381,19 @@ export type Instrumento = {
   limite_deteccion_fuente: string | null;
   /** El último movimiento vigente: el único que se puede anular. */
   ultimo_movimiento_id: number | null;
+  /**
+   * El último movimiento vigente, se pueda anular o no: el que lo dejó donde
+   * está. En mantenimiento, la salida que abre su mantenimiento (data V34).
+   */
+  movimiento_vigente_id: number | null;
+  /** Una bomba en uso: el equipo donde está montada (data V34). */
+  montado_en_id: number | null;
+  montado_en: string | null;
+  /** Un equipo que mide: la bomba que tiene montada. */
+  bomba_id: number | null;
+  bomba: string | null;
+  /** Su mantenimiento abierto, si tiene (el último). */
+  mantenimiento_abierto_id: number | null;
 };
 
 /**
@@ -323,6 +452,12 @@ export type Movimiento = {
    * anula con aquel.
    */
   provocado_por: number | null;
+  /** Una bomba: el equipo donde estaba montada y donde quedó (data V34). */
+  origen_montado_en: string | null;
+  destino_montado_en: string | null;
+  /** El mantenimiento que abrió esta salida, o el que cerró esta vuelta. */
+  abre_mantenimiento_id: number | null;
+  cierra_mantenimiento_id: number | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   anula_a: number | null;
@@ -355,6 +490,19 @@ export type Estado = {
   deducido: boolean;
 };
 export type Clase = { clase: string; nombre: string; mide: boolean };
+/** Un tipo de mantenimiento (dim.tipos_mantenimiento, data V34). */
+export type TipoMantenimientoInfo = {
+  tipo: TipoMantenimiento;
+  nombre: string;
+  descripcion: string;
+  /** Si puede ser de un equipo, de un sitio, o de los dos. */
+  de_equipo: boolean;
+  de_sitio: boolean;
+  /** Se hace con un calibrador o generador de cero y cilindros. */
+  con_patron: boolean;
+  /** Empieza y termina en el mismo instante (la configuración). */
+  instantaneo: boolean;
+};
 
 export type CatalogoInventario = {
   estaciones: { station_code: string; station_name: string }[];
@@ -377,6 +525,8 @@ export type CatalogoInventario = {
   sitios: Sitio[];
   estados: Estado[];
   clases: Clase[];
+  /** Los tipos de mantenimiento, en su orden (data V34). */
+  tipos_mantenimiento: TipoMantenimientoInfo[];
 };
 
 // Los validadores de base, para los cilindros y los repuestos (V30, V31), que

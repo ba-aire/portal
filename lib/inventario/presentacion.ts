@@ -177,6 +177,22 @@ function recambio(m: Movimiento) {
  * Una anulación dice a cuál anuló; un alta, su configuración.
  */
 export function detalleMovimiento(m: Movimiento, nombres: Nombres = {}) {
+  return [detalleDelTipo(m, nombres), montaje(m)].filter(Boolean).join(", ");
+}
+
+/**
+ * Una bomba (data V34): en qué equipo quedó montada, o de cuál se desmontó.
+ * Un movimiento viejo, sin esas columnas, no dice nada.
+ */
+function montaje(
+  m: Partial<Pick<Movimiento, "origen_montado_en" | "destino_montado_en">>,
+) {
+  if (m.destino_montado_en) return `montada en el ${m.destino_montado_en}`;
+  if (m.origen_montado_en) return `desmontada del ${m.origen_montado_en}`;
+  return null;
+}
+
+function detalleDelTipo(m: Movimiento, nombres: Nombres) {
   const estaciones = nombres.estaciones ?? [];
   const sitio = (c: string | null) => (c ? nombreSitio(c, nombres) : null);
   switch (m.tipo) {

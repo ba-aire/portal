@@ -54,6 +54,7 @@ const movimiento = (m: Partial<MovimientoStock> = {}): MovimientoStock => ({
   procedencia: "portal",
   anulado: false,
   anulable: true,
+  mantenimiento_id: null,
   ...m,
 });
 

@@ -206,10 +206,16 @@ describe("POST /api/inventario/instrumentos", () => {
 
 describe("POST /api/inventario/movimientos", () => {
   it("201 con el id del movimiento", async () => {
-    vi.mocked(registrarMovimiento).mockResolvedValue(42);
+    vi.mocked(registrarMovimiento).mockResolvedValue({
+      movimiento_id: 42,
+      mantenimiento_id: null,
+    });
     const res = await movimiento(post("/movimientos", MIDIENDO));
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ movimiento_id: 42 });
+    expect(await res.json()).toEqual({
+      movimiento_id: 42,
+      mantenimiento_id: null,
+    });
     expect(registrarMovimiento).toHaveBeenCalledWith(
       expect.objectContaining({
         tipo: "cambio_estado",
