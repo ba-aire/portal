@@ -204,13 +204,19 @@ describe("detalleMovimiento", () => {
     ).toBe("de Córdoba · NOx, a Laboratorio, por el recambio #40");
   });
 
-  it("un alta dice su configuración", () => {
+  it("un alta dice su rango, no su cadencia", () => {
     expect(
       detalleMovimiento(
         { ...M, tipo: "alta", cadencia_seg: 5, rango_operativo: 1000 },
         NOMBRES,
       ),
-    ).toBe("cadencia 5 s, rango 1000");
+    ).toBe("rango 1000");
+    expect(
+      detalleMovimiento(
+        { ...M, tipo: "alta", cadencia_seg: 5, rango_operativo: null },
+        NOMBRES,
+      ),
+    ).toBe("");
   });
 
   it("un retiro dice de dónde sale y a qué sitio va", () => {

@@ -48,8 +48,9 @@ export const InstrumentIdSchema = InstrumentId;
 export const MovimientoIdSchema = z.coerce.number().int().positive();
 
 // ---- Alta ----------------------------------------------------------------------
-// Un aparato nuevo: marca y modelo de dim.models, número de serie, y su
-// configuración (cadencia, rango). Solo eso: instalarlo es un movimiento aparte.
+// Un aparato nuevo: marca y modelo de dim.models, número de serie, y su rango.
+// Solo eso: instalarlo es un movimiento aparte. La cadencia no se pide: la base
+// toma la del modelo (data V35, BAIRE-160), que es la del driver de colector.
 // Un equipo nuevo entra a la red una vez por año, y entre que llega y que se
 // instala suele pasar por el depósito o el laboratorio.
 
@@ -61,12 +62,6 @@ export const AltaSchema = z.object({
     .trim()
     .min(1, "Falta el número de serie")
     .max(100, "El número de serie no puede pasar de 100 caracteres"),
-  // Segundos entre lecturas. Sin cadencia el aparato se puede dar de alta,
-  // pero no instalar: silver invalidaría todo lo que mida.
-  cadencia_seg: z
-    .number()
-    .positive("La cadencia tiene que ser positiva")
-    .nullish(),
   rango_operativo: z
     .number()
     .positive("El rango tiene que ser positivo")

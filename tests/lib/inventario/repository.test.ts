@@ -219,13 +219,12 @@ describe("escritura", () => {
     );
   });
 
-  it("el alta llama solo a alta_instrumento: no instala", async () => {
+  it("el alta llama solo a alta_instrumento, sin cadencia: no instala", async () => {
     const id = await darDeAlta(
       {
         marca: "THERMO",
         modelo: "42i",
         serie: "X1",
-        cadencia_seg: 5,
         rango_operativo: null,
         instante: INSTANTE,
         motivo: "Llega de fábrica",
@@ -240,7 +239,7 @@ describe("escritura", () => {
       "THERMO",
       "42i",
       "X1",
-      5,
+      null,
       null,
       INSTANTE,
       "Llega de fábrica",
@@ -496,7 +495,6 @@ describe("escritura", () => {
         marca: "THERMO",
         modelo: "42i",
         serie: "X1",
-        cadencia_seg: 5,
         instante: INSTANTE,
         motivo: "Llega de fábrica",
       },

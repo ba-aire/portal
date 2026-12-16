@@ -51,7 +51,6 @@ const ALTA = {
   marca: "THERMO",
   modelo: "42i",
   serie: "CM1",
-  cadencia_seg: 5,
   instante: INSTANTE,
   motivo: MOTIVO,
 };

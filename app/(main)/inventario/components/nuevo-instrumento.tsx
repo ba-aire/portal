@@ -45,8 +45,9 @@ function numero(s: string): number | null {
 
 /**
  * Da de alta un equipo: marca y modelo de dim.models, número de serie y su
- * configuración. No lo instala: un equipo nuevo entra una vez por año y se
- * instala después, como cualquier otro movimiento.
+ * rango. La cadencia no se pide: la base toma la del modelo (data V35,
+ * BAIRE-160). No lo instala: un equipo nuevo entra una vez por año y se ubica
+ * después, como cualquier otro movimiento.
  */
 export default function NuevoInstrumento({
   catalogo,
@@ -60,7 +61,6 @@ export default function NuevoInstrumento({
   const [abierto, setAbierto] = useState(false);
   const [modelo, setModelo] = useState("");
   const [serie, setSerie] = useState("");
-  const [cadencia, setCadencia] = useState("");
   const [rango, setRango] = useState("");
   const [instante, setInstante] = useState("");
   const [motivo, setMotivo] = useState("");
@@ -70,7 +70,6 @@ export default function NuevoInstrumento({
     if (v) {
       setModelo("");
       setSerie("");
-      setCadencia("");
       setRango("");
       setInstante(ahoraBuenosAires());
       setMotivo("");
@@ -79,7 +78,6 @@ export default function NuevoInstrumento({
   };
 
   const iso = buenosAiresAIso(instante);
-  const cadenciaSeg = numero(cadencia);
   const falta = faltante([
     [modelo !== "", "Elegí la marca y el modelo."],
     [serie.trim() !== "", "Escribí el número de serie."],
@@ -98,7 +96,6 @@ export default function NuevoInstrumento({
           marca,
           modelo: nombreModelo,
           serie,
-          cadencia_seg: cadenciaSeg,
           rango_operativo: numero(rango),
           instante: iso,
           motivo,
@@ -107,7 +104,7 @@ export default function NuevoInstrumento({
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok) throw new Error(cuerpo?.error ?? "Error al dar de alta");
       toast.success(
-        "Equipo dado de alta. Para que mida, falta instalarlo en una estación.",
+        "Equipo dado de alta. Para ponerlo a medir, «Cambiar ubicación o estado».",
       );
       setAbierto(false);
       if (onRegistrado) onRegistrado(cuerpo.instrument_id);
@@ -128,13 +125,13 @@ export default function NuevoInstrumento({
         <DialogHeader>
           <DialogTitle>Alta de un equipo</DialogTitle>
           <DialogDescription>
-            Un equipo que entra a la red: queda en el inventario sin instalar, y
-            se instala después desde su ficha. Si el modelo no está en la lista,
+            Un equipo que entra a la red: queda en el inventario sin ubicar, y
+            se ubica después desde su ficha. Si el modelo no está en la lista,
             hay que agregarlo antes al catálogo de modelos (lo administra el
             área de datos).
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor="alta-modelo">Marca y modelo</Label>
             <Select value={modelo} onValueChange={setModelo}>
@@ -162,17 +159,6 @@ export default function NuevoInstrumento({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="alta-cadencia">Cadencia (segundos)</Label>
-            <Input
-              id="alta-cadencia"
-              type="number"
-              min={1}
-              inputMode="decimal"
-              value={cadencia}
-              onChange={(e) => setCadencia(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-1.5">
             <Label htmlFor="alta-rango">Rango operativo</Label>
             <Input
               id="alta-rango"
@@ -181,13 +167,12 @@ export default function NuevoInstrumento({
               inputMode="decimal"
               value={rango}
               onChange={(e) => setRango(e.target.value)}
+              aria-describedby="alta-rango-ayuda"
             />
+            <p id="alta-rango-ayuda" className="text-xs text-muted-foreground">
+              En la unidad del parámetro. Vacío si no tiene.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">
-            La cadencia es cada cuántos segundos emite una lectura. Sin ella el
-            equipo se puede dar de alta pero no instalar: todo lo que midiera
-            quedaría inválido. El rango va en la unidad del parámetro.
-          </p>
           <CampoInstante
             id="alta-instante"
             valor={instante}

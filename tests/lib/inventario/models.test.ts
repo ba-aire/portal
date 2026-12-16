@@ -9,17 +9,18 @@ const ALTA = {
   marca: "THERMO",
   modelo: "42i",
   serie: "X1",
-  cadencia_seg: 5,
   instante: "2026-10-01T15:00:00-03:00",
   motivo: "Llega de fábrica",
 };
 
 describe("AltaSchema", () => {
-  it("acepta un alta, con o sin cadencia", () => {
+  it("acepta un alta sin cadencia: la base toma la del modelo", () => {
     expect(AltaSchema.safeParse(ALTA).success).toBe(true);
-    expect(AltaSchema.safeParse({ ...ALTA, cadencia_seg: null }).success).toBe(
-      true,
-    );
+  });
+
+  it("una cadencia en el pedido se ignora: el usuario no la elige", () => {
+    const r = AltaSchema.safeParse({ ...ALTA, cadencia_seg: 1 });
+    expect(r.success && "cadencia_seg" in r.data).toBe(false);
   });
 
   it("el alta no instala: un lugar en el pedido se ignora", () => {

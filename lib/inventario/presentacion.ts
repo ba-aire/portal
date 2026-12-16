@@ -196,15 +196,10 @@ function detalleDelTipo(m: Movimiento, nombres: Nombres) {
   const estaciones = nombres.estaciones ?? [];
   const sitio = (c: string | null) => (c ? nombreSitio(c, nombres) : null);
   switch (m.tipo) {
-    case "alta": {
-      const partes = [
-        m.cadencia_seg != null
-          ? `cadencia ${m.cadencia_seg} s`
-          : "sin cadencia",
-        m.rango_operativo != null ? `rango ${m.rango_operativo}` : null,
-      ];
-      return partes.filter(Boolean).join(", ");
-    }
+    // La cadencia no se muestra: es del driver de colector, no del usuario
+    // (BAIRE-161).
+    case "alta":
+      return m.rango_operativo != null ? `rango ${m.rango_operativo}` : "";
     case "instalacion":
       return m.destino ? `en ${nombrePuesto(m.destino, estaciones)}` : "";
     case "retiro": {

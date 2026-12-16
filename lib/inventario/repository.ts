@@ -307,7 +307,8 @@ export async function darDeAlta(
         pedido.marca,
         pedido.modelo,
         pedido.serie,
-        pedido.cadencia_seg ?? null,
+        // La cadencia: null, la base toma la del modelo (data V35).
+        null,
         pedido.rango_operativo ?? null,
         pedido.instante,
         pedido.motivo,
