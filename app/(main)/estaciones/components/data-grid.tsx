@@ -1,107 +1,68 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import useHistoria from "@/hooks/useHistoria";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
+import {
+  ContaminantesCompacta,
+  RotuloSeccion,
+  TiraMeteorologica,
+} from "./compacta";
 import { TarjetaConsola } from "./consola/tarjeta-analizador";
 import { TarjetaFrente } from "./frentes/frente-analizador";
-import { ContaminantesOriginales, MeteorologicaOriginal } from "./original";
+import type { Vista } from "./vista";
 import "./consola/consola.css";
 
-/** Las tres vistas de los analizadores (BAIRE-93, dirección "B · Consola"). */
-const VISTAS = [
-  { valor: "compacta", nombre: "Compacta" },
-  { valor: "detallada", nombre: "Detallada" },
-  { valor: "frentes", nombre: "Frentes" },
-] as const;
-type Vista = (typeof VISTAS)[number]["valor"];
-const CLAVE_VISTA = "estaciones.vista";
-
-/** La vista elegida se recuerda en el navegador; sin almacenamiento, compacta. */
-function useVista(): [Vista, (v: Vista) => void] {
-  const [vista, setVista] = useState<Vista>("compacta");
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem(CLAVE_VISTA);
-      if (VISTAS.some((x) => x.valor === v)) setVista(v as Vista);
-    } catch {
-      // Navegación privada o almacenamiento bloqueado: queda la de siempre.
-    }
-  }, []);
-  const elegir = (v: Vista) => {
-    setVista(v);
-    try {
-      localStorage.setItem(CLAVE_VISTA, v);
-    } catch {
-      // Igual cambia en pantalla.
-    }
-  };
-  return [vista, elegir];
-}
-
+/**
+ * Lo que va debajo del encabezado, según la vista. La Compacta (BAIRE-164)
+ * llena la pantalla: los contaminantes en unas tres cuartas partes del alto y
+ * la tira meteorológica en el resto. Detallada y Frentes siguen scrolleando,
+ * con la misma tira al pie, hasta que se rediseñen.
+ */
 export default function DataGrid({
   location,
   data,
   instrumentos,
+  vista,
 }: {
   location: string;
   data: FullLocationData;
   instrumentos: InstrumentoVigente[];
+  vista: Vista;
 }) {
-  const [vista, setVista] = useVista();
-  const historia = useHistoria(location);
+  // La historia solo la usa Detallada: sin ella no se pide.
+  const historia = useHistoria(vista === "detallada" ? location : null);
   // Se recalcula con cada mensaje del SSE (cada 5 s): alcanza para "hace N min".
   const ahora = new Date();
+
+  if (vista === "compacta") {
+    return (
+      <div className="flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,75fr)_minmax(0,18fr)]">
+        <section
+          aria-labelledby="titulo-contaminantes"
+          className="flex min-h-0 flex-col gap-2"
+        >
+          <RotuloSeccion id="titulo-contaminantes">Contaminantes</RotuloSeccion>
+          <ContaminantesCompacta
+            data={data}
+            instrumentos={instrumentos}
+            ahora={ahora}
+          />
+        </section>
+        <TiraMeteorologica data={data} />
+      </div>
+    );
+  }
+
   const tarjetas = tarjetasDeEstacion(instrumentos, data);
-
   return (
-    <div className="mt-6 flex flex-col gap-8">
-      {/* Mismo título que la sección meteorológica (barra y mayúsculas, como
-          era la página), con el selector de vista en la fila. */}
-      <section className="space-y-4" aria-labelledby="titulo-contaminantes">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <div className="flex items-center gap-3">
-              <div className="h-6 w-1 rounded-full bg-primary" />
-              <h2
-                id="titulo-contaminantes"
-                className="text-lg font-bold text-foreground uppercase tracking-wider sm:text-xl"
-              >
-                Contaminantes
-              </h2>
-            </div>
-            {/* El mismo desplegable que el resto del portal (era el nativo del
-                navegador, distinto en cada sistema), con el rótulo adentro
-                como en los filtros del inventario. */}
-            <Select value={vista} onValueChange={(v) => setVista(v as Vista)}>
-              <SelectTrigger
-                aria-label="Vista de los analizadores"
-                className="h-8 w-auto gap-2 bg-white px-2.5 text-[13px]"
-              >
-                <span className="text-muted-foreground">Vista:</span>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {VISTAS.map((v) => (
-                  <SelectItem key={v.valor} value={v.valor}>
-                    {v.nombre}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {vista === "compacta" && <ContaminantesOriginales data={data} />}
+    <div className="flex flex-col gap-6">
+      <section
+        aria-labelledby="titulo-contaminantes"
+        className="flex flex-col gap-2"
+      >
+        <RotuloSeccion id="titulo-contaminantes">Contaminantes</RotuloSeccion>
         {vista === "frentes" && (
           <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
             {tarjetas.map((t) => (
@@ -130,8 +91,7 @@ export default function DataGrid({
           </div>
         )}
       </section>
-
-      <MeteorologicaOriginal data={data} />
+      <TiraMeteorologica data={data} className="min-h-24" />
     </div>
   );
 }

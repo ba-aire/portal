@@ -10,11 +10,13 @@ const REFRESCO_MS = 60_000;
 /**
  * La historia reciente de una estación (lib/location/historia.ts). Si falla,
  * se queda con la última que llegó (o null): la página sigue con los valores
- * en vivo, solo sin curva ni barra.
+ * en vivo, solo sin curva ni barra. Con `location` null no pide nada: solo
+ * la vista Detallada la usa.
  */
-export default function useHistoria(location: string): Historia | null {
+export default function useHistoria(location: string | null): Historia | null {
   const [historia, setHistoria] = useState<Historia | null>(null);
   useEffect(() => {
+    if (!location) return;
     let vivo = true;
     const control = new AbortController();
     const pedir = async () => {

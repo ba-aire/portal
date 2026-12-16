@@ -9,11 +9,13 @@ import { withBasePath } from "@/lib/base-path";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
+import { ESCALA_COMPACTA } from "./compacta";
 import DataGrid from "./data-grid";
 import { EncabezadoEstacion } from "./encabezado";
+import { useVista } from "./vista";
 
 // next/font la descarga en el build y la sirve el portal (CSP font-src 'self').
-// Es la letra del reloj del encabezado y de la vista Detallada.
+// Es la letra de la vista Detallada.
 const fuenteMono = IBM_Plex_Mono({
   weight: ["400", "500", "600"],
   subsets: ["latin"],
@@ -31,11 +33,25 @@ export default function Station({
   const { data, error, status } = useSSE<FullLocationData>(
     withBasePath(`/api/${location}`),
   );
+  const [vista, setVista] = useVista();
+  // La Compacta llena la pantalla desde `lg`, sin scroll (BAIRE-164); por
+  // debajo de 640 px de alto ya no entra y la página vuelve a scrollear. En el
+  // teléfono, y en Detallada y Frentes, la página scrollea como siempre.
+  const pantalla = vista === "compacta" && status === "open" && data;
   return (
-    <div className={cn("w-full h-full p-6 flex flex-col", fuenteMono.variable)}>
+    <div
+      className={cn(
+        "flex w-full flex-col gap-4 p-4 md:p-5",
+        pantalla ? "min-h-full lg:h-full lg:min-h-[640px]" : "h-full",
+        fuenteMono.variable,
+      )}
+      style={ESCALA_COMPACTA}
+    >
       <EncabezadoEstacion
         location={location}
         data={status === "open" ? data : null}
+        vista={vista}
+        onVista={setVista}
       />
 
       {/* Estado desconectado */}
@@ -91,7 +107,12 @@ export default function Station({
 
       {/* Estado conectado y con datos */}
       {status === "open" && data && (
-        <DataGrid location={location} data={data} instrumentos={instrumentos} />
+        <DataGrid
+          location={location}
+          data={data}
+          instrumentos={instrumentos}
+          vista={vista}
+        />
       )}
     </div>
   );
