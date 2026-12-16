@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   formatoValor,
-  partir,
   trazo,
-} from "@/app/(main)/estaciones/components/consola/graficos";
+} from "@/app/(main)/estaciones/components/graficos";
 import {
   completarHoras,
   completarMinutos,
@@ -104,6 +103,12 @@ describe("trazo", () => {
     expect(t.linea.startsWith("M0.0 37.0 L75.0 3.0")).toBe(true);
   });
 
+  it("un punto suelto es un segmento de largo cero", () => {
+    expect(trazo([null, 2, null], 300, 40).linea).toBe(
+      "M150.0 37.0 L150.0 37.0",
+    );
+  });
+
   it("una serie constante no divide por cero", () => {
     expect(trazo([5, 5, 5], 300, 40).linea).toBe(
       "M0.0 37.0 L150.0 37.0 L300.0 37.0",
@@ -111,17 +116,21 @@ describe("trazo", () => {
   });
 });
 
-describe("formato y rótulos", () => {
+describe("trazo con escala", () => {
+  it("varias series comparten el eje", () => {
+    const escala = { min: 0, max: 10 };
+    const t = trazo([10, 10], 300, 40, escala);
+    expect(t.min).toBe(0);
+    expect(t.max).toBe(10);
+    // 10 es el máximo de la escala: arriba, con 3 de margen.
+    expect(t.linea).toBe("M0.0 3.0 L300.0 3.0");
+  });
+});
+
+describe("formatoValor", () => {
   it("coma decimal, sin -0 y s/d", () => {
     expect(formatoValor(9.04, 1)).toBe("9,0");
     expect(formatoValor(-0.004, 2)).toBe("0,00");
     expect(formatoValor(null, 1)).toBe("s/d");
-  });
-
-  it("separa el subíndice", () => {
-    expect(partir("PM₂.₅")).toEqual({ base: "PM", sub: "2.5" });
-    expect(partir("NOₓ")).toEqual({ base: "NO", sub: "x" });
-    expect(partir("O₃")).toEqual({ base: "O", sub: "3" });
-    expect(partir("CO")).toEqual({ base: "CO", sub: "" });
   });
 });

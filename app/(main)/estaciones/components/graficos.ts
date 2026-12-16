@@ -1,6 +1,6 @@
 /**
- * @file Cuentas puras de las tarjetas de /estaciones (BAIRE-93): formato de
- * valores, rótulos con subíndice y los trazos SVG de las curvas.
+ * @file Cuentas puras de /estaciones (BAIRE-93): el formato de los valores y
+ * los trazos SVG de las curvas de la vista Detallada.
  */
 
 /** Coma decimal, siempre los mismos decimales, nunca "-0"; "s/d" sin dato. */
@@ -18,39 +18,6 @@ export function formatoValor(
   });
 }
 
-const SUB: Record<string, string> = {
-  "₀": "0",
-  "₁": "1",
-  "₂": "2",
-  "₃": "3",
-  "₄": "4",
-  "₅": "5",
-  "₆": "6",
-  "₇": "7",
-  "₈": "8",
-  "₉": "9",
-  ₓ: "x",
-  ".": ".",
-};
-
-/**
- * "PM₂.₅" → { base: "PM", sub: "2.5" }. El subíndice se dibuja en la fuente
- * proporcional y más chico: en la monoespaciada el punto de PM2.5 ocupaba una
- * celda entera, y algunas fuentes no tienen los glifos de subíndice.
- */
-export function partir(rotulo: string): { base: string; sub: string } {
-  const chars = [...rotulo];
-  const i = chars.findIndex((c) => c !== "." && SUB[c]);
-  if (i < 0) return { base: rotulo, sub: "" };
-  return {
-    base: chars.slice(0, i).join(""),
-    sub: chars
-      .slice(i)
-      .map((c) => SUB[c] ?? c)
-      .join(""),
-  };
-}
-
 export interface Trazo {
   /** Path de la línea; vacío si no hay ningún valor. */
   linea: string;
@@ -63,17 +30,19 @@ export interface Trazo {
 /**
  * La curva de una serie sobre `ancho` × `alto` (con 3 de margen arriba y
  * abajo). Un null corta la línea: un minuto sin lecturas es un hueco, no una
- * recta que lo cruza.
+ * recta que lo cruza. Con `escala`, varias series comparten el mismo eje (NO,
+ * NO₂ y NOₓ); sin ella, va de su mínimo a su máximo.
  */
 export function trazo(
   valores: Array<number | null>,
   ancho: number,
   alto: number,
+  escala?: { min: number; max: number },
 ): Trazo {
   const hay = valores.filter((v): v is number => v != null);
   if (hay.length === 0) return { linea: "", area: "", min: null, max: null };
-  const min = Math.min(...hay);
-  const max = Math.max(...hay);
+  const min = escala?.min ?? Math.min(...hay);
+  const max = escala?.max ?? Math.max(...hay);
   const k = max - min || 1;
   const n = valores.length;
   const x = (i: number) => (n > 1 ? (i * ancho) / (n - 1) : ancho / 2);
@@ -92,9 +61,13 @@ export function trazo(
   });
   if (actual.length) tramos.push(actual);
 
+  // Un punto suelto (entre dos minutos sin lectura) es un segmento de largo
+  // cero: con stroke-linecap round se ve como un punto.
   const linea = tramos
     .map((t) =>
-      t.map(([px, py], j) => `${j ? "L" : "M"}${f(px)} ${f(py)}`).join(" "),
+      t.length === 1
+        ? `M${f(t[0][0])} ${f(t[0][1])} L${f(t[0][0])} ${f(t[0][1])}`
+        : t.map(([px, py], j) => `${j ? "L" : "M"}${f(px)} ${f(py)}`).join(" "),
     )
     .join(" ");
   const area = tramos
@@ -105,14 +78,4 @@ export function trazo(
     )
     .join(" ");
   return { linea, area, min, max };
-}
-
-/** "HH:MM" en hora argentina. */
-export function horaMinuto(t: string | Date): string {
-  return new Intl.DateTimeFormat("es-AR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "America/Argentina/Buenos_Aires",
-  }).format(new Date(t));
 }

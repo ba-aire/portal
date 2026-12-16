@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertCircle, Loader2, WifiOff } from "lucide-react";
-import { IBM_Plex_Mono } from "next/font/google";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import useSSE from "@/hooks/useSSE";
@@ -13,14 +12,6 @@ import { ESCALA_COMPACTA } from "./compacta";
 import DataGrid from "./data-grid";
 import { EncabezadoEstacion } from "./encabezado";
 import { useVista } from "./vista";
-
-// next/font la descarga en el build y la sirve el portal (CSP font-src 'self').
-// Es la letra de la vista Detallada.
-const fuenteMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-  variable: "--cs-fuente-mono",
-});
 
 export default function Station({
   location,
@@ -34,16 +25,15 @@ export default function Station({
     withBasePath(`/api/${location}`),
   );
   const [vista, setVista] = useVista();
-  // La Compacta llena la pantalla desde `lg`, sin scroll (BAIRE-164); por
-  // debajo de 640 px de alto ya no entra y la página vuelve a scrollear. En el
-  // teléfono, y en Detallada y Frentes, la página scrollea como siempre.
-  const pantalla = vista === "compacta" && status === "open" && data;
+  // Las tres vistas llenan la pantalla desde `lg`, sin scroll (BAIRE-164);
+  // por debajo de 640 px de alto ya no entran y la página vuelve a
+  // scrollear. En el teléfono la página scrollea como siempre.
+  const pantalla = status === "open" && data;
   return (
     <div
       className={cn(
         "flex w-full flex-col gap-4 p-4 md:p-5",
         pantalla ? "min-h-full lg:h-full lg:min-h-[640px]" : "h-full",
-        fuenteMono.variable,
       )}
       style={ESCALA_COMPACTA}
     >

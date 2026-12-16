@@ -11,7 +11,7 @@ import {
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { formatoValor } from "./consola/graficos";
+import { formatoValor } from "./graficos";
 import { meteorologica } from "./items";
 
 /*
@@ -34,10 +34,10 @@ export const ESCALA_COMPACTA = {
   "--fs-rotulo-tira": "clamp(11px, 0.4vw + 0.35vh, 14px)",
 } as CSSProperties;
 
-const ALARMA = "#ef476f";
-const CALIBRACION = "#f2c14e";
+export const ALARMA = "#ef476f";
+export const CALIBRACION = "#f2c14e";
 
-const NOMBRE: Record<MeasurementAnalizador, string> = {
+export const NOMBRE: Record<MeasurementAnalizador, string> = {
   co: "Monóxido de carbono",
   nox: "Óxidos de nitrógeno",
   o3: "Ozono",
@@ -47,7 +47,7 @@ const NOMBRE: Record<MeasurementAnalizador, string> = {
 };
 
 /** El texto del estado, como lo decía la página (status crudo de bronze). */
-function textoEstado(status: string | null | undefined): string {
+export function textoEstado(status: string | null | undefined): string {
   switch (status) {
     case "k":
     case "v":
@@ -67,7 +67,10 @@ function textoEstado(status: string | null | undefined): string {
   }
 }
 
-const CAMPO_STATUS: Record<MeasurementAnalizador, keyof FullLocationData> = {
+export const CAMPO_STATUS: Record<
+  MeasurementAnalizador,
+  keyof FullLocationData
+> = {
   co: "co_mean_status",
   nox: "nox_mean_status",
   o3: "o3_mean_status",
@@ -77,7 +80,10 @@ const CAMPO_STATUS: Record<MeasurementAnalizador, keyof FullLocationData> = {
 };
 
 /** «hace 12 min»; el repositorio no mira más atrás de 15 minutos. */
-function sinLectura(ts: string | Date | null | undefined, ahora: Date): string {
+export function sinLectura(
+  ts: string | Date | null | undefined,
+  ahora: Date,
+): string {
   if (!ts) return "Sin lectura en los últimos 15 min";
   const min = Math.max(
     1,
@@ -86,10 +92,43 @@ function sinLectura(ts: string | Date | null | undefined, ahora: Date): string {
   return `Sin lectura hace ${min} min`;
 }
 
-function acentoDe(t: TarjetaAnalizador): string | undefined {
+export function acentoDe(t: TarjetaAnalizador): string | undefined {
   if (t.estado === "alarma") return ALARMA;
   if (t.estado === "calibracion") return CALIBRACION;
   return undefined;
+}
+
+/** La tarjeta de siempre: el navy con su degradé y la sombra de la cabina. */
+export const SUPERFICIE =
+  "relative flex overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-primary to-primary/90 shadow-[0_1px_3px_0_rgb(0_0_0/0.3),0_1px_2px_-1px_rgb(0_0_0/0.3)]";
+
+/** En calibración o alarma, una línea de 3 px de ese color arriba. */
+export function sombraConAcento(acento: string | undefined): CSSProperties {
+  return acento
+    ? {
+        boxShadow: `inset 0 3px 0 ${acento}, 0 1px 3px 0 rgb(0 0 0/0.3), 0 1px 2px -1px rgb(0 0 0/0.3)`,
+      }
+    : {};
+}
+
+/** Las tarjetas de la estación, con NOₓ primero. */
+export function tarjetasOrdenadas(
+  instrumentos: InstrumentoVigente[],
+  data: FullLocationData,
+): TarjetaAnalizador[] {
+  return tarjetasDeEstacion(instrumentos, data).sort(
+    (a, b) => Number(b.measurement === "nox") - Number(a.measurement === "nox"),
+  );
+}
+
+/** Sin analizadores: ni lecturas ni equipos instalados. */
+export function SinAnalizadores() {
+  return (
+    <p className="rounded-lg border border-dashed border-primary/30 bg-white px-4 py-6 text-sm text-primary">
+      No llegan lecturas de los analizadores de esta estación, y no tiene
+      ninguno registrado en el inventario.
+    </p>
+  );
 }
 
 /**
@@ -166,17 +205,14 @@ function Tarjeta({
     <article
       aria-label={NOMBRE[t.measurement]}
       className={cn(
-        "relative flex min-h-40 flex-col overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-primary to-primary/90 px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] shadow-[0_1px_3px_0_rgb(0_0_0/0.3),0_1px_2px_-1px_rgb(0_0_0/0.3)] lg:col-span-(--span) lg:min-h-0",
+        SUPERFICIE,
+        "min-h-40 flex-col px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] lg:col-span-(--span) lg:min-h-0",
         varios && "sm:col-span-2",
       )}
       style={
         {
           "--span": span,
-          ...(acento && !sinDatos
-            ? {
-                boxShadow: `inset 0 3px 0 ${acento}, 0 1px 3px 0 rgb(0 0 0/0.3), 0 1px 2px -1px rgb(0 0 0/0.3)`,
-              }
-            : {}),
+          ...sombraConAcento(sinDatos ? undefined : acento),
         } as CSSProperties
       }
     >
@@ -275,17 +311,8 @@ export function ContaminantesCompacta({
   // Los instalados (aunque no transmitan) y lo que transmite sin estar
   // registrado: el mismo cruce que Detallada y Frentes. NOₓ va primero: es la
   // tarjeta ancha de la primera fila.
-  const tarjetas = tarjetasDeEstacion(instrumentos, data).sort(
-    (a, b) => Number(b.measurement === "nox") - Number(a.measurement === "nox"),
-  );
-  if (tarjetas.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-primary/30 bg-white px-4 py-6 text-sm text-primary">
-        No llegan lecturas de los analizadores de esta estación, y no tiene
-        ninguno registrado en el inventario.
-      </p>
-    );
-  }
+  const tarjetas = tarjetasOrdenadas(instrumentos, data);
+  if (tarjetas.length === 0) return <SinAnalizadores />;
   const { filas, spans } = disposicion(tarjetas.map((t) => t.measurement));
   return (
     <div

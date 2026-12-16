@@ -13,7 +13,7 @@ import {
 import { claseFondoEstacion, nombreEstacion } from "@/lib/estaciones";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { formatoValor } from "./consola/graficos";
+import { formatoValor } from "./graficos";
 import { VISTAS, type Vista } from "./vista";
 
 const ROTULO =
