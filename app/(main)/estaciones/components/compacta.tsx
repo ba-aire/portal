@@ -132,19 +132,17 @@ export function SinAnalizadores() {
 }
 
 /**
- * Cómo se reparten las tarjetas, en una grilla de 60 columnas (se divide en 1
- * a 6) y una o dos filas: hasta tres en una fila; más, en dos, con la mitad
- * (redondeando hacia arriba) en la primera. La estación completa, con NO, NO₂
- * y NOₓ en tres tarjetas, son cuatro y cuatro.
+ * La grilla fija de la Compacta desde md: dos filas de tres columnas, o de
+ * cuatro cuando no entran en seis (la estación completa, con NO, NO₂ y NOₓ en
+ * tres tarjetas, son ocho: cuatro y cuatro). Las celdas no dependen de cuántas
+ * tarjetas haya: una estación con un solo contaminante muestra una tarjeta del
+ * mismo tamaño, arriba a la izquierda, y el resto queda vacío (decidido el
+ * 2026-12-16: antes las tarjetas se estiraban para llenar la sección, y una
+ * sola ocupaba toda la pantalla).
  */
-export function disposicion(n: number): { filas: number; spans: number[] } {
-  const filaPareja = (k: number) => Array(k).fill(60 / k) as number[];
-  if (n <= 3) return { filas: 1, spans: filaPareja(Math.max(n, 1)) };
-  const arriba = Math.ceil(n / 2);
-  return {
-    filas: 2,
-    spans: [...filaPareja(arriba), ...filaPareja(n - arriba)],
-  };
+export function grillaCompacta(n: number): { columnas: number; filas: number } {
+  const columnas = n <= 6 ? 3 : 4;
+  return { columnas, filas: Math.max(2, Math.ceil(n / columnas)) };
 }
 
 /** El nombre de cada lectura: el NOₓ da tres, cada una con el suyo. */
@@ -209,13 +207,11 @@ function Tarjeta({
   status,
   ultima,
   ahora,
-  span,
 }: {
   tarjeta: TarjetaLectura;
   status: string | null | undefined;
   ultima: string | Date | null | undefined;
   ahora: Date;
-  span: number;
 }) {
   const { t, lectura, nombre } = tarjeta;
   const sinDatos = t.estado === "sindatos";
@@ -225,14 +221,9 @@ function Tarjeta({
       aria-label={nombre}
       className={cn(
         SUPERFICIE,
-        "min-h-40 flex-col px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] lg:col-span-(--span) lg:min-h-0",
+        "min-h-40 flex-col px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] lg:min-h-0",
       )}
-      style={
-        {
-          "--span": span,
-          ...sombraConAcento(sinDatos ? undefined : acento),
-        } as CSSProperties
-      }
+      style={sombraConAcento(sinDatos ? undefined : acento)}
     >
       <header className="flex items-start justify-between gap-2 leading-tight">
         <div className="min-w-0">
@@ -308,22 +299,22 @@ export function ContaminantesCompacta({
   // primero, cada uno en su tarjeta.
   const tarjetas = tarjetasPorLectura(tarjetasOrdenadas(instrumentos, data));
   if (tarjetas.length === 0) return <SinAnalizadores />;
-  const { filas, spans } = disposicion(tarjetas.length);
+  const { columnas, filas } = grillaCompacta(tarjetas.length);
+  // Una columna en el teléfono; desde md, la grilla fija. Desde lg las filas
+  // reparten el alto de la sección; entre md y lg la página scrollea y cada
+  // tarjeta tiene su alto mínimo.
   return (
     <div
-      className={cn(
-        "grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(60,minmax(0,1fr))]",
-        filas === 2 ? "lg:grid-rows-2" : "lg:grid-rows-1",
-      )}
+      className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-[repeat(var(--columnas),minmax(0,1fr))] lg:grid-rows-[repeat(var(--filas),minmax(0,1fr))]"
+      style={{ "--columnas": columnas, "--filas": filas } as CSSProperties}
     >
-      {tarjetas.map((tarjeta, i) => (
+      {tarjetas.map((tarjeta) => (
         <Tarjeta
           key={tarjeta.clave}
           tarjeta={tarjeta}
           status={data[CAMPO_STATUS[tarjeta.t.measurement]] as string | null}
           ultima={data.timestamps[tarjeta.t.measurement]}
           ahora={ahora}
-          span={spans[i]}
         />
       ))}
     </div>

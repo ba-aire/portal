@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   ContaminantesCompacta,
   cardinal,
-  disposicion,
+  grillaCompacta,
   TiraMeteorologica,
   tarjetasPorLectura,
 } from "@/app/(main)/estaciones/components/compacta";
@@ -40,27 +40,19 @@ const o3: InstrumentoVigente = {
   serie: "1",
 };
 
-describe("disposicion", () => {
-  it("la estación completa (NO, NO₂ y NOₓ en tres tarjetas): cuatro y cuatro", () => {
-    expect(disposicion(8)).toEqual({
-      filas: 2,
-      spans: [15, 15, 15, 15, 15, 15, 15, 15],
-    });
+describe("grillaCompacta", () => {
+  it("dos filas de tres hasta seis tarjetas, de cuatro con la estación completa", () => {
+    expect(grillaCompacta(6)).toEqual({ columnas: 3, filas: 2 });
+    expect(grillaCompacta(8)).toEqual({ columnas: 4, filas: 2 });
   });
 
-  it("hasta tres en una fila, más en dos con la mitad arriba", () => {
-    expect(disposicion(2)).toEqual({ filas: 1, spans: [30, 30] });
-    expect(disposicion(5)).toEqual({
-      filas: 2,
-      spans: [20, 20, 20, 30, 30],
-    });
+  it("con pocas tarjetas la grilla no cambia: no se estiran", () => {
+    expect(grillaCompacta(1)).toEqual({ columnas: 3, filas: 2 });
+    expect(grillaCompacta(3)).toEqual({ columnas: 3, filas: 2 });
   });
 
-  it("cada fila suma las 60 columnas", () => {
-    for (let n = 1; n <= 12; n++) {
-      const { filas, spans } = disposicion(n);
-      expect(spans.reduce((a, b) => a + b, 0)).toBe(60 * filas);
-    }
+  it("más de ocho agregan filas", () => {
+    expect(grillaCompacta(9)).toEqual({ columnas: 4, filas: 3 });
   });
 });
 

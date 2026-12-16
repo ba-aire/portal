@@ -8,7 +8,10 @@ import {
   serieDeFila,
   soloEn,
 } from "@/app/(main)/estaciones/components/detallada";
-import { columnasFrentes } from "@/app/(main)/estaciones/components/grilla-frentes";
+import {
+  GrillaFrentes,
+  repartoRacks,
+} from "@/app/(main)/estaciones/components/grilla-frentes";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { Historia, PuntoMinuto } from "@/lib/location/historia";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
@@ -115,11 +118,24 @@ describe("soloEn", () => {
   });
 });
 
-describe("columnasFrentes", () => {
-  it("de dos a cuatro equipos, dos columnas; con cinco o más, tres", () => {
-    expect([1, 2, 3, 4, 5, 6, 7].map(columnasFrentes)).toEqual([
-      1, 2, 2, 2, 3, 3, 3,
-    ]);
+describe("repartoRacks", () => {
+  it("la mitad en el primer rack, y cada rack con al menos tres lugares", () => {
+    expect(repartoRacks(1)).toEqual({ lugares: 3, racks: [1, 0] });
+    expect(repartoRacks(4)).toEqual({ lugares: 3, racks: [2, 2] });
+    expect(repartoRacks(6)).toEqual({ lugares: 3, racks: [3, 3] });
+    expect(repartoRacks(7)).toEqual({ lugares: 4, racks: [4, 3] });
+  });
+});
+
+describe("GrillaFrentes", () => {
+  it("con un solo analizador, el resto de los lugares lleva tapas ciegas", () => {
+    const tarjetas = tarjetasDeEstacion(
+      [{ measurement: "co", marca: "THERMO", modelo: "48i", serie: "1" }],
+      datos({ co_mean: 0.42, co_mean_status: "k" }),
+    );
+    const html = renderToStaticMarkup(<GrillaFrentes tarjetas={tarjetas} />);
+    expect(html.match(/aspect-\[12\/5\]/g)).toHaveLength(5);
+    expect(html).toContain("Monóxido de carbono");
   });
 });
 
