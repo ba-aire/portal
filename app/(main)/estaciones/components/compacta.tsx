@@ -4,6 +4,7 @@ import { ArrowUp, Gauge, SunDim } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
 import {
+  type Lectura,
   type MeasurementAnalizador,
   type TarjetaAnalizador,
   tarjetasDeEstacion,
@@ -16,8 +17,8 @@ import { meteorologica } from "./items";
 
 /*
  * La vista Compacta (BAIRE-164, diseño elegido sobre maquetas el 2026-12-16):
- * una tarjeta por analizador y la meteorológica en una tira, todo en una
- * pantalla. Las tarjetas son las de siempre (el navy con su degradé); el color
+ * una tarjeta por lectura (el analizador de NOₓ da tres: NO, NO₂ y NOₓ) y la
+ * meteorológica en una tira, todo en una pantalla. Las tarjetas son las de siempre (el navy con su degradé); el color
  * es solo para lo anormal (ISA-101: lo normal no llama la atención), y un
  * equipo instalado que no transmite queda atenuado con el tiempo sin lectura,
  * en vez de desaparecer.
@@ -28,7 +29,6 @@ export const ESCALA_COMPACTA = {
   "--fs-valor": "clamp(34px, 2vw + 1.8vh, 76px)",
   "--fs-codigo": "clamp(20px, 1vw + 1.1vh, 34px)",
   "--fs-nombre": "clamp(12px, 0.4vw + 0.5vh, 17px)",
-  "--fs-rotulo": "clamp(14px, 0.5vw + 0.6vh, 20px)",
   "--fs-estado": "clamp(13px, 0.45vw + 0.55vh, 18px)",
   "--fs-valor-meteo": "clamp(18px, 0.9vw + 0.9vh, 32px)",
   "--fs-rotulo-tira": "clamp(11px, 0.4vw + 0.35vh, 14px)",
@@ -132,32 +132,54 @@ export function SinAnalizadores() {
 }
 
 /**
- * Cómo se reparten las tarjetas, en una grilla de 60 columnas (se divide en 1,
- * 2, 3, 4 y 5) y una o dos filas. Cada estación tiene sus equipos y la grilla
- * no deja huecos ni una tarjeta sola a lo ancho de una fila:
- *  - con NOₓ y tres o más equipos más (la estación completa): NOₓ en tres
- *    cuartos de la primera fila y el siguiente en el cuarto que queda; el
- *    resto, por igual en la segunda;
- *  - con NOₓ y uno o dos más: una fila, NOₓ en la mitad o en tres cuartos;
- *  - sin NOₓ: hasta tres en una fila; más, en dos.
+ * Cómo se reparten las tarjetas, en una grilla de 60 columnas (se divide en 1
+ * a 6) y una o dos filas: hasta tres en una fila; más, en dos, con la mitad
+ * (redondeando hacia arriba) en la primera. La estación completa, con NO, NO₂
+ * y NOₓ en tres tarjetas, son cuatro y cuatro.
  */
-export function disposicion(measurements: string[]): {
-  filas: number;
-  spans: number[];
-} {
-  const n = measurements.length;
+export function disposicion(n: number): { filas: number; spans: number[] } {
   const filaPareja = (k: number) => Array(k).fill(60 / k) as number[];
-  if (measurements[0] === "nox" && n > 1) {
-    if (n === 2) return { filas: 1, spans: [45, 15] };
-    if (n === 3) return { filas: 1, spans: [30, 15, 15] };
-    return { filas: 2, spans: [45, 15, ...filaPareja(n - 2)] };
-  }
   if (n <= 3) return { filas: 1, spans: filaPareja(Math.max(n, 1)) };
   const arriba = Math.ceil(n / 2);
   return {
     filas: 2,
     spans: [...filaPareja(arriba), ...filaPareja(n - arriba)],
   };
+}
+
+/** El nombre de cada lectura: el NOₓ da tres, cada una con el suyo. */
+const NOMBRE_LECTURA: Record<string, string> = {
+  NO: "Monóxido de nitrógeno",
+  "NO₂": "Dióxido de nitrógeno",
+  NOₓ: "Óxidos de nitrógeno",
+};
+
+/** Una tarjeta de la Compacta: una lectura de un analizador. */
+export interface TarjetaLectura {
+  clave: string;
+  t: TarjetaAnalizador;
+  lectura: Lectura;
+  nombre: string;
+}
+
+/**
+ * Una tarjeta por lectura: el analizador de NOₓ da tres (NO, NO₂ y NOₓ), con
+ * el mismo estado, porque es un solo equipo.
+ */
+export function tarjetasPorLectura(
+  tarjetas: TarjetaAnalizador[],
+): TarjetaLectura[] {
+  return tarjetas.flatMap((t) =>
+    t.lecturas.map((lectura) => ({
+      clave: `${t.measurement}-${lectura.parametro}`,
+      t,
+      lectura,
+      nombre:
+        t.lecturas.length > 1
+          ? (NOMBRE_LECTURA[lectura.parametro] ?? NOMBRE[t.measurement])
+          : NOMBRE[t.measurement],
+    })),
+  );
 }
 
 function Valor({
@@ -183,31 +205,27 @@ function Valor({
 }
 
 function Tarjeta({
-  t,
+  tarjeta,
   status,
   ultima,
   ahora,
   span,
 }: {
-  t: TarjetaAnalizador;
+  tarjeta: TarjetaLectura;
   status: string | null | undefined;
   ultima: string | Date | null | undefined;
   ahora: Date;
   span: number;
 }) {
+  const { t, lectura, nombre } = tarjeta;
   const sinDatos = t.estado === "sindatos";
   const acento = acentoDe(t);
-  const varios = t.lecturas.length > 1;
-  const codigo = varios
-    ? t.lecturas[t.lecturas.length - 1].parametro
-    : t.lecturas[0].parametro;
   return (
     <article
-      aria-label={NOMBRE[t.measurement]}
+      aria-label={nombre}
       className={cn(
         SUPERFICIE,
         "min-h-40 flex-col px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] lg:col-span-(--span) lg:min-h-0",
-        varios && "sm:col-span-2",
       )}
       style={
         {
@@ -219,47 +237,24 @@ function Tarjeta({
       <header className="flex items-start justify-between gap-2 leading-tight">
         <div className="min-w-0">
           <h3 className="text-[length:var(--fs-codigo)] font-semibold text-white/80">
-            <ConSubindices texto={codigo} />
+            <ConSubindices texto={lectura.parametro} />
           </h3>
           <p className="truncate text-[length:var(--fs-nombre)] text-white/50">
-            {NOMBRE[t.measurement]}
+            {nombre}
           </p>
         </div>
         <span className="shrink-0 pt-[0.25em] text-[length:var(--fs-estado)] font-medium text-white/50">
-          {t.lecturas[0].unidad}
+          {lectura.unidad}
         </span>
       </header>
 
-      {varios ? (
-        <div className="grid flex-1 grid-cols-3 items-center py-3">
-          {t.lecturas.map((l, i) => (
-            <div
-              key={l.parametro}
-              className={cn(
-                "flex flex-col items-center gap-[1vh]",
-                i > 0 && "border-l border-white/10",
-              )}
-            >
-              <div className="text-[length:var(--fs-rotulo)] font-semibold text-white/50">
-                <ConSubindices texto={l.parametro} />
-              </div>
-              <Valor
-                valor={formatoValor(l.valor, l.decimales)}
-                color={acento}
-                atenuado={sinDatos}
-              />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-1 items-center justify-center py-3">
-          <Valor
-            valor={formatoValor(t.lecturas[0].valor, t.lecturas[0].decimales)}
-            color={acento}
-            atenuado={sinDatos}
-          />
-        </div>
-      )}
+      <div className="flex flex-1 items-center justify-center py-3">
+        <Valor
+          valor={formatoValor(lectura.valor, lectura.decimales)}
+          color={acento}
+          atenuado={sinDatos}
+        />
+      </div>
 
       <p className="text-[length:var(--fs-estado)] font-semibold text-white/50">
         {sinDatos ? (
@@ -309,11 +304,11 @@ export function ContaminantesCompacta({
   ahora: Date;
 }) {
   // Los instalados (aunque no transmitan) y lo que transmite sin estar
-  // registrado: el mismo cruce que Detallada y Frentes. NOₓ va primero: es la
-  // tarjeta ancha de la primera fila.
-  const tarjetas = tarjetasOrdenadas(instrumentos, data);
+  // registrado: el mismo cruce que Detallada y Frentes. NO, NO₂ y NOₓ van
+  // primero, cada uno en su tarjeta.
+  const tarjetas = tarjetasPorLectura(tarjetasOrdenadas(instrumentos, data));
   if (tarjetas.length === 0) return <SinAnalizadores />;
-  const { filas, spans } = disposicion(tarjetas.map((t) => t.measurement));
+  const { filas, spans } = disposicion(tarjetas.length);
   return (
     <div
       className={cn(
@@ -321,12 +316,12 @@ export function ContaminantesCompacta({
         filas === 2 ? "lg:grid-rows-2" : "lg:grid-rows-1",
       )}
     >
-      {tarjetas.map((t, i) => (
+      {tarjetas.map((tarjeta, i) => (
         <Tarjeta
-          key={t.measurement}
-          t={t}
-          status={data[CAMPO_STATUS[t.measurement]] as string | null}
-          ultima={data.timestamps[t.measurement]}
+          key={tarjeta.clave}
+          tarjeta={tarjeta}
+          status={data[CAMPO_STATUS[tarjeta.t.measurement]] as string | null}
+          ultima={data.timestamps[tarjeta.t.measurement]}
           ahora={ahora}
           span={spans[i]}
         />

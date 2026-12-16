@@ -8,7 +8,9 @@ import {
   cardinal,
   disposicion,
   TiraMeteorologica,
+  tarjetasPorLectura,
 } from "@/app/(main)/estaciones/components/compacta";
+import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 
@@ -39,41 +41,42 @@ const o3: InstrumentoVigente = {
 };
 
 describe("disposicion", () => {
-  it("la estación completa: NOₓ en tres cuartos arriba, cuatro abajo", () => {
-    expect(disposicion(["nox", "co", "o3", "so2", "pm10", "pm25"])).toEqual({
+  it("la estación completa (NO, NO₂ y NOₓ en tres tarjetas): cuatro y cuatro", () => {
+    expect(disposicion(8)).toEqual({
       filas: 2,
-      spans: [45, 15, 15, 15, 15, 15],
+      spans: [15, 15, 15, 15, 15, 15, 15, 15],
     });
   });
 
-  it("NOₓ con dos más va en una fila, sin una tarjeta sola abajo", () => {
-    expect(disposicion(["nox", "co", "pm10"])).toEqual({
-      filas: 1,
-      spans: [30, 15, 15],
-    });
-  });
-
-  it("NOₓ con tres más: la segunda fila se reparte entre los dos que quedan", () => {
-    expect(disposicion(["nox", "co", "o3", "pm10"])).toEqual({
-      filas: 2,
-      spans: [45, 15, 30, 30],
-    });
-  });
-
-  it("sin NOₓ: hasta tres en una fila, más en dos", () => {
-    expect(disposicion(["co", "o3"])).toEqual({ filas: 1, spans: [30, 30] });
-    expect(disposicion(["co", "o3", "so2", "pm10", "pm25"])).toEqual({
+  it("hasta tres en una fila, más en dos con la mitad arriba", () => {
+    expect(disposicion(2)).toEqual({ filas: 1, spans: [30, 30] });
+    expect(disposicion(5)).toEqual({
       filas: 2,
       spans: [20, 20, 20, 30, 30],
     });
   });
 
   it("cada fila suma las 60 columnas", () => {
-    for (const n of [1, 2, 3, 4, 5, 6]) {
-      const ms = ["nox", "co", "o3", "so2", "pm10", "pm25"].slice(0, n);
-      const { spans } = disposicion(ms);
-      expect(spans.reduce((a, b) => a + b, 0)).toBe(60 * disposicion(ms).filas);
+    for (let n = 1; n <= 12; n++) {
+      const { filas, spans } = disposicion(n);
+      expect(spans.reduce((a, b) => a + b, 0)).toBe(60 * filas);
     }
+  });
+});
+
+describe("tarjetasPorLectura", () => {
+  it("el analizador de NOₓ da tres tarjetas, cada una con su nombre", () => {
+    const tarjetas = tarjetasPorLectura(
+      tarjetasDeEstacion(
+        [{ measurement: "nox", marca: "THERMO", modelo: "42i", serie: "2" }],
+        datos({ no_mean: 8.4, no2_mean: 17.9, nox_mean: 26.3 }),
+      ),
+    );
+    expect(tarjetas.map((t) => [t.lectura.parametro, t.nombre])).toEqual([
+      ["NO", "Monóxido de nitrógeno"],
+      ["NO₂", "Dióxido de nitrógeno"],
+      ["NOₓ", "Óxidos de nitrógeno"],
+    ]);
   });
 });
 

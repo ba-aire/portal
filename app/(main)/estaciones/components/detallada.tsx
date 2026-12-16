@@ -25,8 +25,8 @@ import { formatoValor, trazo } from "./graficos";
 /*
  * La vista Detallada (BAIRE-164, elegida sobre maquetas el 2026-12-16): una
  * fila por analizador, como un registrador de sala de control. A la izquierda
- * el valor y el estado; a lo ancho, la curva de la última hora con una marca
- * por minuto debajo. Todas las curvas comparten la escala de tiempo, así que
+ * el código arriba, y abajo el valor y el estado; a lo ancho, la curva de la
+ * última hora con una marca por minuto debajo. Todas las curvas comparten la escala de tiempo, así que
  * se comparan los equipos minuto a minuto; el eje va una sola vez, al pie.
  */
 
@@ -322,27 +322,51 @@ function Fila({
       )}
       style={sombraConAcento(sinDatos ? undefined : acento)}
     >
+      {/* El código arriba a la izquierda; abajo el valor y, contra la curva,
+          el estado (sin el rótulo «Estado:», que queda para el lector de
+          pantalla). */}
       <div
         className={cn(
-          "flex shrink-0 flex-col justify-center gap-[clamp(0px,0.3vh,4px)]",
+          "flex shrink-0 flex-col justify-between gap-[clamp(0px,0.3vh,4px)]",
           ANCHO_IZQUIERDA,
         )}
       >
-        <div className="flex items-baseline justify-between gap-2 leading-tight">
-          <div className="flex min-w-0 items-baseline gap-2">
-            <h3 className="text-[length:calc(var(--fs-codigo)*0.8)] font-semibold text-white/80">
-              <ConSubindices texto={ultimaLectura.parametro} />
-            </h3>
-            <span className="truncate text-[length:var(--fs-nombre)] text-white/50">
-              {NOMBRE[t.measurement]}
-            </span>
+        <div className="flex min-w-0 items-baseline gap-2 leading-tight">
+          <h3 className="text-[length:calc(var(--fs-codigo)*0.8)] font-semibold text-white/80">
+            <ConSubindices texto={ultimaLectura.parametro} />
+          </h3>
+          <span className="truncate text-[length:var(--fs-nombre)] text-white/50">
+            {NOMBRE[t.measurement]}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-2.5">
+            {t.lecturas.map((l, i) => (
+              <span key={l.parametro} className="flex items-baseline gap-1">
+                {varios && (
+                  // La muestra de la línea dice cuál es cuál en la curva.
+                  <span className="flex items-center gap-1 self-center text-[length:var(--fs-nombre)] font-semibold text-white/50">
+                    <Muestra i={i} />
+                    <span>
+                      <ConSubindices texto={l.parametro} />
+                    </span>
+                  </span>
+                )}
+                <Valor t={t} valor={l.valor} decimales={l.decimales} />
+                {i === t.lecturas.length - 1 && (
+                  <span className="text-[length:var(--fs-nombre)] text-white/50">
+                    {l.unidad}
+                  </span>
+                )}
+              </span>
+            ))}
           </div>
-          <span className="shrink-0 whitespace-nowrap text-[length:var(--fs-estado)] font-semibold text-white/50">
+          <span className="ml-auto whitespace-nowrap text-[length:var(--fs-estado)] font-semibold text-white/50">
             {sinDatos ? (
               sinLectura(ultima, ahora)
             ) : (
               <>
-                Estado:{" "}
+                <span className="sr-only">Estado: </span>
                 <span
                   className={acento ? undefined : "text-white/80"}
                   style={acento ? { color: acento } : undefined}
@@ -352,27 +376,6 @@ function Fila({
               </>
             )}
           </span>
-        </div>
-        <div className="flex flex-wrap items-baseline gap-x-2.5">
-          {t.lecturas.map((l, i) => (
-            <span key={l.parametro} className="flex items-baseline gap-1">
-              {varios && (
-                // La muestra de la línea dice cuál es cuál en la curva.
-                <span className="flex items-center gap-1 self-center text-[length:var(--fs-nombre)] font-semibold text-white/50">
-                  <Muestra i={i} />
-                  <span>
-                    <ConSubindices texto={l.parametro} />
-                  </span>
-                </span>
-              )}
-              <Valor t={t} valor={l.valor} decimales={l.decimales} />
-              {i === t.lecturas.length - 1 && (
-                <span className="text-[length:var(--fs-nombre)] text-white/50">
-                  {l.unidad}
-                </span>
-              )}
-            </span>
-          ))}
         </div>
       </div>
       <div className="flex h-32 min-w-0 flex-1 flex-col lg:h-auto">
