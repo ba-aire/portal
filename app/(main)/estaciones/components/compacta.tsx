@@ -284,7 +284,10 @@ function Tarjeta({
   );
 }
 
-/** Un rótulo de sección chico, gris y en mayúsculas, sin barra de color. */
+/**
+ * El título de una sección, como en la página de antes de BAIRE-93: la barra
+ * azul y las mayúsculas, del mismo color y tamaño.
+ */
 export function RotuloSeccion({
   id,
   children,
@@ -293,12 +296,15 @@ export function RotuloSeccion({
   children: ReactNode;
 }) {
   return (
-    <h2
-      id={id}
-      className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-    >
-      {children}
-    </h2>
+    <div className="flex shrink-0 items-center gap-3">
+      <div className="h-6 w-1 rounded-full bg-primary" />
+      <h2
+        id={id}
+        className="text-lg font-bold uppercase tracking-wider text-foreground sm:text-xl"
+      >
+        {children}
+      </h2>
+    </div>
   );
 }
 
@@ -426,7 +432,7 @@ export function TiraMeteorologica({
   return (
     <section
       aria-labelledby="titulo-meteorologica"
-      className={cn("flex min-h-0 flex-col gap-2", className)}
+      className={cn("flex min-h-0 flex-col gap-3", className)}
     >
       <RotuloSeccion id="titulo-meteorologica">Meteorológica</RotuloSeccion>
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8 lg:gap-2 xl:gap-3">

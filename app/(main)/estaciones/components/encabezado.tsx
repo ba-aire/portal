@@ -152,7 +152,7 @@ export function EncabezadoEstacion({
 }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-border pb-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 self-stretch">
         <div
           className={cn("h-6 w-1 rounded-full", claseFondoEstacion(location))}
         />
@@ -165,7 +165,7 @@ export function EncabezadoEstacion({
           Estación {nombreEstacion(location)}
         </h1>
         {data && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-800">
+          <span className="inline-flex items-center gap-1.5 self-end rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-800">
             <span className="relative flex size-2" aria-hidden>
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
               <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />

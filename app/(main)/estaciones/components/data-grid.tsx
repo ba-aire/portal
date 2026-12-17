@@ -40,10 +40,10 @@ export default function DataGrid({
   const tarjetas = tarjetasOrdenadas(instrumentos, data);
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,75fr)_minmax(0,18fr)]">
+    <div className="flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,70fr)_minmax(0,24fr)]">
       <section
         aria-labelledby="titulo-contaminantes"
-        className="flex min-h-0 flex-col gap-2"
+        className="flex min-h-0 flex-col gap-3"
       >
         <RotuloSeccion id="titulo-contaminantes">Contaminantes</RotuloSeccion>
         {tarjetas.length === 0 ? (
