@@ -162,8 +162,8 @@ export const ALTO_CONTAMINANTES =
 /**
  * El ancho de cada tarjeta desde lg: el que entra a lo ancho (las columnas y
  * sus separaciones de 12 px) y, con la proporción fija, a lo alto
- * (`ALTO_CONTAMINANTES`). Manda el menor; lo que sobra queda en blanco abajo
- * de la página, con la meteorológica pegada a los contaminantes.
+ * (`ALTO_CONTAMINANTES`). Manda el menor; lo que sobra queda en blanco entre
+ * los contaminantes y la meteorológica, que va siempre abajo de la pantalla.
  */
 export function anchoTarjeta(columnas: number, filas: number): string {
   return `min(calc((100cqw - ${(columnas - 1) * 12}px) / ${columnas}), calc((${ALTO_CONTAMINANTES} - ${(filas - 1) * 12}px) / ${filas} * ${PROPORCION}))`;
@@ -274,14 +274,11 @@ function Tarjeta({
           proporción fija, el contenido entra en cualquier tamaño. */}
       <div className="flex size-full min-w-0 flex-col px-[6cqi] py-[4.5cqi]">
         <header className="flex items-start justify-between gap-2 leading-tight">
-          <div className="min-w-0">
-            <h3 className="text-[clamp(15px,9cqi,34px)] font-bold">
-              <ConSubindices texto={lectura.parametro} />
-            </h3>
-            <p className="truncate text-[clamp(10px,5cqi,17px)] text-primary-foreground/60">
-              {nombre}
-            </p>
-          </div>
+          {/* Solo el código: el nombre queda para los lectores de pantalla,
+              en el aria-label de la tarjeta (2026-12-17). */}
+          <h3 className="min-w-0 text-[clamp(15px,9cqi,34px)] font-bold">
+            <ConSubindices texto={lectura.parametro} />
+          </h3>
           <span className="shrink-0 pt-[0.25em] text-[clamp(10px,5.4cqi,18px)] font-bold">
             {lectura.unidad}
           </span>
