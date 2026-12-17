@@ -98,9 +98,12 @@ export function acentoDe(t: TarjetaAnalizador): string | undefined {
   return undefined;
 }
 
-/** La tarjeta de siempre: el navy con su degradé y la sombra de la cabina. */
+/**
+ * La tarjeta de siempre (la de antes de BAIRE-93, que es la identidad de la
+ * página): el navy con su degradé, su borde claro y su sombra.
+ */
 export const SUPERFICIE =
-  "relative flex overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-primary to-primary/90 shadow-[0_1px_3px_0_rgb(0_0_0/0.3),0_1px_2px_-1px_rgb(0_0_0/0.3)]";
+  "relative flex overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br from-primary to-primary/90 shadow-[0_1px_3px_0_rgb(0_0_0/0.3),0_1px_2px_-1px_rgb(0_0_0/0.3)]";
 
 /** En calibración o alarma, una línea de 3 px de ese color arriba. */
 export function sombraConAcento(acento: string | undefined): CSSProperties {
@@ -180,6 +183,28 @@ export function tarjetasPorLectura(
   );
 }
 
+/**
+ * El color del valor y del estado en la Compacta, el de las tarjetas de antes
+ * (`--color-status-*` de globals.css): verde si está OK, amarillo en
+ * calibración o mantenimiento, rojo en alarma o sin conexión.
+ */
+export function colorEstado(status: string | null | undefined): string {
+  switch (status) {
+    case "k":
+    case "v":
+      return "var(--color-status-k)";
+    case "a":
+    case "c":
+      return "var(--color-status-a)";
+    case "m":
+    case "z":
+    case "s":
+      return "var(--color-status-m)";
+    default:
+      return "hsl(var(--primary-foreground))";
+  }
+}
+
 function Valor({
   valor,
   color,
@@ -192,7 +217,7 @@ function Valor({
   return (
     <div
       className={cn(
-        "text-[length:var(--fs-valor)] font-semibold leading-none tracking-[-0.01em] tabular-nums",
+        "text-[length:var(--fs-valor)] font-bold leading-none tracking-[-0.01em] tabular-nums",
         atenuado ? "text-white/35" : !color && "text-white",
       )}
       style={!atenuado && color ? { color } : undefined}
@@ -215,26 +240,25 @@ function Tarjeta({
 }) {
   const { t, lectura, nombre } = tarjeta;
   const sinDatos = t.estado === "sindatos";
-  const acento = acentoDe(t);
+  const color = colorEstado(status);
   return (
     <article
       aria-label={nombre}
       className={cn(
         SUPERFICIE,
-        "min-h-40 flex-col px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] lg:min-h-0",
+        "min-h-40 flex-col px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] text-primary-foreground/80 lg:min-h-0",
       )}
-      style={sombraConAcento(sinDatos ? undefined : acento)}
     >
       <header className="flex items-start justify-between gap-2 leading-tight">
         <div className="min-w-0">
-          <h3 className="text-[length:var(--fs-codigo)] font-semibold text-white/80">
+          <h3 className="text-[length:var(--fs-codigo)] font-bold">
             <ConSubindices texto={lectura.parametro} />
           </h3>
-          <p className="truncate text-[length:var(--fs-nombre)] text-white/50">
+          <p className="truncate text-[length:var(--fs-nombre)] text-primary-foreground/60">
             {nombre}
           </p>
         </div>
-        <span className="shrink-0 pt-[0.25em] text-[length:var(--fs-estado)] font-medium text-white/50">
+        <span className="shrink-0 pt-[0.25em] text-[length:var(--fs-estado)] font-bold">
           {lectura.unidad}
         </span>
       </header>
@@ -242,23 +266,17 @@ function Tarjeta({
       <div className="flex flex-1 items-center justify-center py-3">
         <Valor
           valor={formatoValor(lectura.valor, lectura.decimales)}
-          color={acento}
+          color={color}
           atenuado={sinDatos}
         />
       </div>
 
-      <p className="text-[length:var(--fs-estado)] font-semibold text-white/50">
+      <p className="text-[length:var(--fs-estado)] font-bold">
         {sinDatos ? (
           sinLectura(ultima, ahora)
         ) : (
           <>
-            Estado:{" "}
-            <span
-              className={acento ? undefined : "text-white/80"}
-              style={acento ? { color: acento } : undefined}
-            >
-              {textoEstado(status)}
-            </span>
+            Estado: <span style={{ color }}>{textoEstado(status)}</span>
           </>
         )}
       </p>
@@ -349,15 +367,20 @@ function DatoMeteo({
     m.key === "uv_mean" ? SunDim : m.key === "pa_mean" ? Gauge : m.icon;
   const viento = m.key === "dv_mean" && valor != null;
   return (
-    <div className="flex min-w-0 flex-col items-center justify-center gap-[0.6vh] border-primary/10 px-2 py-2 text-center lg:border-l lg:first:border-l-0">
+    <div className="flex min-w-0 flex-col items-center justify-center gap-[0.6vh] rounded-xl border border-primary/60 bg-gradient-to-br from-secondary/20 to-secondary/50 px-2 py-2 text-center text-primary shadow-sm shadow-black/30">
       <div
-        className="flex max-w-full items-center gap-1.5 text-[length:var(--fs-rotulo-tira)] font-medium uppercase tracking-wide text-muted-foreground"
+        className="flex max-w-full items-center gap-1.5 text-[length:var(--fs-rotulo-tira)] font-semibold"
         title={m.nombre}
       >
-        <Icono className="size-[1.2em] shrink-0" aria-hidden />
+        <Icono className="size-[1.2em] shrink-0 text-primary/80" aria-hidden />
         <span className="truncate">{CORTO[m.key] ?? m.nombre}</span>
       </div>
-      <div className="flex items-baseline gap-1 text-[length:var(--fs-valor-meteo)] font-semibold leading-none tabular-nums text-foreground">
+      <div
+        className={cn(
+          "flex items-baseline gap-1 text-[length:var(--fs-valor-meteo)] font-bold leading-none tabular-nums",
+          valor == null && "text-primary/70",
+        )}
+      >
         {viento && (
           // La flecha apunta hacia donde va el viento: el que viene del este
           // (90°) sopla hacia el oeste.
@@ -372,7 +395,7 @@ function DatoMeteo({
           : formatoValor(valor, m.decimales)}
         {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
         {valor != null && (
-          <span className="text-[0.55em] font-medium text-muted-foreground">
+          <span className="text-[0.55em] font-medium text-primary/80">
             {viento ? cardinal(valor) : m.unidad}
           </span>
         )}
@@ -381,7 +404,10 @@ function DatoMeteo({
   );
 }
 
-/** La meteorológica en una tira, en el celeste de sus tarjetas de antes. */
+/**
+ * La meteorológica: ocho tarjetas en una fila desde lg, con el celeste, el
+ * borde y la sombra de las tarjetas de antes de BAIRE-93.
+ */
 export function TiraMeteorologica({
   data,
   className,
@@ -395,7 +421,7 @@ export function TiraMeteorologica({
       className={cn("flex min-h-0 flex-col gap-2", className)}
     >
       <RotuloSeccion id="titulo-meteorologica">Meteorológica</RotuloSeccion>
-      <div className="grid min-h-0 flex-1 grid-cols-2 rounded-xl border border-secondary/70 bg-gradient-to-br from-secondary/10 to-secondary/20 py-2 sm:grid-cols-4 lg:grid-cols-8">
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
         {meteorologica.map((m) => (
           <DatoMeteo
             key={m.key}

@@ -21,7 +21,11 @@ const ROTULO =
 const VALOR =
   "flex items-center gap-1.5 text-base font-semibold text-primary tabular-nums";
 
-/** Un dato de la cabina: rótulo chico en mayúsculas arriba, valor debajo. */
+/**
+ * Un dato de la cabina, en su tarjeta amarilla de siempre (fondo, borde,
+ * sombra y texto de las tarjetas de antes de BAIRE-93: son la identidad de la
+ * página): rótulo chico en mayúsculas arriba, valor debajo.
+ */
 function DatoCabina({
   rotulo,
   icono: Icono,
@@ -34,10 +38,12 @@ function DatoCabina({
   unidad: string;
 }) {
   return (
-    <div className="whitespace-nowrap leading-tight">
-      <div className={ROTULO}>{rotulo}</div>
-      <div className={VALOR}>
-        <Icono className="size-4 text-primary/70" aria-hidden />
+    <div className="whitespace-nowrap rounded-lg border border-primary/30 bg-gradient-to-br from-accent/10 to-accent/20 px-3 py-1 leading-tight text-primary/80 shadow-sm shadow-black/20">
+      <div className="text-[11px] font-medium uppercase tracking-wide">
+        {rotulo}
+      </div>
+      <div className="flex items-center gap-1.5 text-base font-semibold tabular-nums">
+        <Icono className="size-4" aria-hidden />
         {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
         {valor === "s/d" ? valor : `${valor} ${unidad}`}
       </div>
@@ -170,14 +176,13 @@ export function EncabezadoEstacion({
       </div>
       {data && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:ml-auto">
-          <div className="flex items-center gap-4 rounded-lg border border-accent/60 bg-gradient-to-br from-accent/10 to-accent/20 px-3 py-1">
+          <div className="flex items-center gap-2">
             <DatoCabina
               rotulo="Temp. de cabina"
               icono={Thermometer}
               valor={formatoValor(data.temp_in_mean ?? null, 1)}
               unidad="°C"
             />
-            <div className="h-7 w-px bg-primary/10" aria-hidden />
             <DatoCabina
               rotulo="Hum. de cabina"
               icono={Droplets}
