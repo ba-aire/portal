@@ -238,7 +238,7 @@ function Valor({
   return (
     <div
       className={cn(
-        "text-[clamp(24px,17cqi,80px)] font-bold leading-none tracking-[-0.01em] tabular-nums",
+        "text-[clamp(24px,14cqi,76px)] font-bold leading-none tracking-[-0.01em] tabular-nums",
         atenuado ? "text-white/35" : !color && "text-white",
       )}
       style={!atenuado && color ? { color } : undefined}
@@ -428,7 +428,7 @@ function DatoMeteo({
         <div className="flex min-h-0 flex-1 items-center">
           <div
             className={cn(
-              "flex items-baseline gap-1 text-[clamp(15px,20cqi,32px)] font-bold leading-none tabular-nums",
+              "flex items-baseline gap-1 text-[clamp(15px,14cqi,32px)] font-bold leading-none tabular-nums",
               valor == null && "text-primary/70",
             )}
           >
