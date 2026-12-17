@@ -8,7 +8,6 @@ import { withBasePath } from "@/lib/base-path";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { ESCALA_COMPACTA } from "./compacta";
 import DataGrid from "./data-grid";
 import { EncabezadoEstacion } from "./encabezado";
 import { useVista } from "./vista";
@@ -27,15 +26,19 @@ export default function Station({
   const [vista, setVista] = useVista();
   // Las tres vistas llenan la pantalla desde `lg`, sin scroll (BAIRE-164);
   // por debajo de 640 px de alto ya no entran y la página vuelve a
-  // scrollear. En el teléfono la página scrollea como siempre.
+  // scrollear. En el teléfono la página scrollea como siempre. El alto es el
+  // del marco (h-screen con p-3), no un 100 % del contenedor: con un
+  // porcentaje, si el contenido no entraba (las filas de Detallada) el
+  // contenedor crecía y la meteorológica quedaba fuera de la pantalla.
   const pantalla = status === "open" && data;
   return (
     <div
       className={cn(
         "flex w-full flex-col gap-4 p-4 md:p-5",
-        pantalla ? "min-h-full lg:h-full lg:min-h-[640px]" : "h-full",
+        pantalla
+          ? "min-h-full lg:h-[calc(100vh-1.5rem)] lg:min-h-[640px]"
+          : "h-full",
       )}
-      style={ESCALA_COMPACTA}
     >
       <EncabezadoEstacion
         location={location}

@@ -24,14 +24,6 @@ import { meteorologica } from "./items";
  * en vez de desaparecer.
  */
 
-/** La escala de la letra sigue al tamaño de la pantalla, no al de la tarjeta. */
-export const ESCALA_COMPACTA = {
-  "--fs-valor": "clamp(34px, 2vw + 1.8vh, 76px)",
-  "--fs-codigo": "clamp(20px, 1vw + 1.1vh, 34px)",
-  "--fs-nombre": "clamp(12px, 0.4vw + 0.5vh, 17px)",
-  "--fs-estado": "clamp(13px, 0.45vw + 0.55vh, 18px)",
-} as CSSProperties;
-
 export const ALARMA = "#ef476f";
 export const CALIBRACION = "#f2c14e";
 
@@ -157,16 +149,18 @@ export const PROPORCION = 1.6;
  * `--gap-meteo` entre ellas. Con 4 px de margen por redondeos.
  */
 export const ALTO_CONTAMINANTES =
-  "calc(100cqh - 100px - (100cqw - 7 * var(--gap-meteo)) / 8 / 1.6)";
+  "calc(100cqh - 100px - min((100cqw - 7 * var(--gap-meteo)) / 8, var(--max-meteo)) / 1.6)";
 
 /**
- * El ancho de cada tarjeta desde lg: el que entra a lo ancho (las columnas y
+ * El ancho de cada tarjeta desde lg, con un tope (`--max-tarjeta`: 280 px, la
+ * tarjeta más grande que se lee cómoda en una notebook, 340 desde 1920 px de
+ * pantalla): el que entra a lo ancho (las columnas y
  * sus separaciones de 12 px) y, con la proporción fija, a lo alto
  * (`ALTO_CONTAMINANTES`). Manda el menor; lo que sobra queda en blanco entre
  * los contaminantes y la meteorológica, que va siempre abajo de la pantalla.
  */
 export function anchoTarjeta(columnas: number, filas: number): string {
-  return `min(calc((100cqw - ${(columnas - 1) * 12}px) / ${columnas}), calc((${ALTO_CONTAMINANTES} - ${(filas - 1) * 12}px) / ${filas} * ${PROPORCION}))`;
+  return `min(var(--max-tarjeta), calc((100cqw - ${(columnas - 1) * 12}px) / ${columnas}), calc((${ALTO_CONTAMINANTES} - ${(filas - 1) * 12}px) / ${filas} * ${PROPORCION}))`;
 }
 
 /** El nombre de cada lectura: el NOₓ da tres, cada una con el suyo. */
@@ -238,7 +232,7 @@ function Valor({
   return (
     <div
       className={cn(
-        "text-[clamp(24px,14cqi,76px)] font-bold leading-none tracking-[-0.01em] tabular-nums",
+        "text-[28px] font-bold leading-none tracking-[-0.01em] tabular-nums @min-[240px]:text-[32px] @min-[320px]:text-[36px]",
         atenuado ? "text-white/35" : !color && "text-white",
       )}
       style={!atenuado && color ? { color } : undefined}
@@ -267,19 +261,19 @@ function Tarjeta({
       aria-label={nombre}
       className={cn(
         SUPERFICIE,
-        "aspect-[1.6] text-primary-foreground/80 [container-type:inline-size]",
+        "@container aspect-[1.6] text-primary-foreground/80",
       )}
     >
-      {/* La letra y los márgenes siguen al ancho de la tarjeta (cqi): con la
-          proporción fija, el contenido entra en cualquier tamaño. */}
-      <div className="flex size-full min-w-0 flex-col px-[6cqi] py-[4.5cqi]">
+      {/* Una escala fija de tres pasos según el ancho de la tarjeta (container
+          queries), no una letra que crece con la pantalla. */}
+      <div className="flex size-full min-w-0 flex-col px-4 py-3 @min-[240px]:px-[18px] @min-[240px]:py-3.5">
         <header className="flex items-start justify-between gap-2 leading-tight">
           {/* Solo el código: el nombre queda para los lectores de pantalla,
               en el aria-label de la tarjeta (2026-12-17). */}
-          <h3 className="min-w-0 text-[clamp(15px,9cqi,34px)] font-bold">
+          <h3 className="min-w-0 text-[18px] font-bold @min-[240px]:text-[20px] @min-[320px]:text-[22px]">
             <ConSubindices texto={lectura.parametro} />
           </h3>
-          <span className="shrink-0 pt-[0.25em] text-[clamp(10px,5.4cqi,18px)] font-bold">
+          <span className="shrink-0 pt-[0.2em] text-[12px] font-bold @min-[240px]:text-[13px] @min-[320px]:text-[14px]">
             {lectura.unidad}
           </span>
         </header>
@@ -292,7 +286,7 @@ function Tarjeta({
           />
         </div>
 
-        <p className="truncate text-[clamp(10px,5.4cqi,18px)] font-bold">
+        <p className="truncate text-[12px] font-bold @min-[240px]:text-[13px] @min-[320px]:text-[14px]">
           {sinDatos ? (
             sinLectura(ultima, ahora)
           ) : (
@@ -408,13 +402,12 @@ function DatoMeteo({
     m.key === "uv_mean" ? SunDim : m.key === "pa_mean" ? Gauge : m.icon;
   const viento = m.key === "dv_mean" && valor != null;
   return (
-    <div className="relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md [container-type:inline-size]">
-      {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta. La
-          letra sigue al ancho de la tarjeta (cqi), como en las de los
-          contaminantes. */}
-      <div className="flex size-full flex-col items-center px-[6cqi] py-[5cqi]">
+    <div className="relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md @container">
+      {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta, con
+          dos pasos de letra según el ancho de la tarjeta. */}
+      <div className="flex size-full flex-col items-center px-2 py-2 @min-[130px]:py-2.5">
         <div
-          className="flex max-w-full items-center gap-1.5 text-[clamp(10px,11.5cqi,15px)] font-semibold"
+          className="flex max-w-full items-center gap-1.5 text-[12px] font-semibold @min-[130px]:text-[13px]"
           title={m.nombre}
         >
           {/* Entre lg y xl las ocho tarjetas son angostas: sin ícono, el
@@ -428,7 +421,7 @@ function DatoMeteo({
         <div className="flex min-h-0 flex-1 items-center">
           <div
             className={cn(
-              "flex items-baseline gap-1 text-[clamp(15px,14cqi,32px)] font-bold leading-none tabular-nums",
+              "flex items-baseline gap-1 text-[18px] font-bold leading-none tabular-nums @min-[130px]:text-[20px]",
               valor == null && "text-primary/70",
             )}
           >
@@ -476,7 +469,7 @@ export function TiraMeteorologica({
       <RotuloSeccion id="titulo-meteorologica" semibold>
         Meteorológica
       </RotuloSeccion>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8 lg:gap-(--gap-meteo)">
+      <div className="grid grid-cols-[repeat(2,minmax(0,var(--max-meteo)))] gap-3 sm:grid-cols-[repeat(4,minmax(0,var(--max-meteo)))] lg:grid-cols-[repeat(8,minmax(0,var(--max-meteo)))] lg:gap-(--gap-meteo)">
         {meteorologica.map((m) => (
           <DatoMeteo
             key={m.key}

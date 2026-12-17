@@ -119,7 +119,7 @@ function Eje({ horaria, className }: { horaria: boolean; className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "flex justify-between text-[11px] leading-none text-white/45",
+        "flex justify-between text-[12px] leading-none text-white/70",
         className,
       )}
     >
@@ -228,11 +228,11 @@ function Grafico({
         </div>
         <div
           aria-hidden="true"
-          className="flex w-[52px] shrink-0 flex-col justify-between text-right text-[11px] leading-none tabular-nums text-white/45"
+          className="flex w-[56px] shrink-0 flex-col justify-between text-right text-[12px] leading-none tabular-nums text-white/70"
         >
           {escala && <span>máx {formatoValor(escala.max, decimales)}</span>}
           {/* El BAM va en otra escala de tiempo que el resto: se dice. */}
-          {horaria && <span className="text-white/70">24 h</span>}
+          {horaria && <span className="text-white">24 h</span>}
           {escala && <span>mín {formatoValor(escala.min, decimales)}</span>}
         </div>
       </div>
@@ -282,7 +282,7 @@ function Valor({
   return (
     <span
       className={cn(
-        "text-[length:calc(var(--fs-valor)*0.56)] font-semibold leading-none tabular-nums",
+        "text-[22px] font-semibold leading-none tabular-nums 2xl:text-[26px]",
         sinDatos ? "text-white/35" : !acento && "text-white",
       )}
       style={!sinDatos && acento ? { color: acento } : undefined}
@@ -293,7 +293,7 @@ function Valor({
 }
 
 const ANCHO_IZQUIERDA = "lg:w-[clamp(330px,29%,460px)]";
-const RELLENO = "px-[clamp(14px,1.2vw,20px)]";
+const RELLENO = "px-4";
 
 function Fila({
   t,
@@ -318,50 +318,28 @@ function Fila({
       className={cn(
         SUPERFICIE,
         RELLENO,
-        "min-h-0 flex-col gap-2 py-2.5 lg:flex-row lg:items-stretch lg:gap-4 lg:py-[clamp(3px,0.5vh,8px)]",
+        "min-h-0 flex-col gap-2 py-2.5 lg:flex-row lg:items-stretch lg:gap-4 lg:py-2",
       )}
       style={sombraConAcento(sinDatos ? undefined : acento)}
     >
-      {/* El código arriba a la izquierda; abajo el valor y, contra la curva,
-          el estado (sin el rótulo «Estado:», que queda para el lector de
-          pantalla). */}
+      {/* Arriba el código con el nombre y, contra la curva, el estado (sin el
+          rótulo «Estado:», que queda para el lector de pantalla); abajo el
+          valor. Abajo, el estado no entraba al lado de NO, NO₂ y NOₓ en una
+          notebook y bajaba a otra línea. */}
       <div
         className={cn(
-          "flex shrink-0 flex-col justify-between gap-[clamp(0px,0.3vh,4px)]",
+          "flex shrink-0 flex-col justify-between gap-1",
           ANCHO_IZQUIERDA,
         )}
       >
         <div className="flex min-w-0 items-baseline gap-2 leading-tight">
-          <h3 className="text-[length:calc(var(--fs-codigo)*0.8)] font-semibold text-white/80">
+          <h3 className="text-[16px] font-semibold text-white 2xl:text-[18px]">
             <ConSubindices texto={ultimaLectura.parametro} />
           </h3>
-          <span className="truncate text-[length:var(--fs-nombre)] text-white/50">
+          <span className="truncate text-[13px] text-white/70">
             {NOMBRE[t.measurement]}
           </span>
-        </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2.5">
-          <div className="flex flex-wrap items-baseline gap-x-2.5">
-            {t.lecturas.map((l, i) => (
-              <span key={l.parametro} className="flex items-baseline gap-1">
-                {varios && (
-                  // La muestra de la línea dice cuál es cuál en la curva.
-                  <span className="flex items-center gap-1 self-center text-[length:var(--fs-nombre)] font-semibold text-white/50">
-                    <Muestra i={i} />
-                    <span>
-                      <ConSubindices texto={l.parametro} />
-                    </span>
-                  </span>
-                )}
-                <Valor t={t} valor={l.valor} decimales={l.decimales} />
-                {i === t.lecturas.length - 1 && (
-                  <span className="text-[length:var(--fs-nombre)] text-white/50">
-                    {l.unidad}
-                  </span>
-                )}
-              </span>
-            ))}
-          </div>
-          <span className="ml-auto whitespace-nowrap text-[length:var(--fs-estado)] font-semibold text-white/50">
+          <span className="ml-auto shrink-0 whitespace-nowrap text-[13px] font-semibold text-white/70">
             {sinDatos ? (
               sinLectura(ultima, ahora)
             ) : (
@@ -376,6 +354,25 @@ function Fila({
               </>
             )}
           </span>
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-2.5">
+          {t.lecturas.map((l, i) => (
+            <span key={l.parametro} className="flex items-baseline gap-1">
+              {varios && (
+                // La muestra de la línea dice cuál es cuál en la curva.
+                <span className="flex items-center gap-1 self-center text-[12px] font-semibold text-white/70">
+                  <Muestra i={i} />
+                  <span>
+                    <ConSubindices texto={l.parametro} />
+                  </span>
+                </span>
+              )}
+              <Valor t={t} valor={l.valor} decimales={l.decimales} />
+              {i === t.lecturas.length - 1 && (
+                <span className="text-[13px] text-white/70">{l.unidad}</span>
+              )}
+            </span>
+          ))}
         </div>
       </div>
       <div className="flex h-32 min-w-0 flex-1 flex-col lg:h-auto">
@@ -406,9 +403,12 @@ export function ContaminantesDetallada({
   return (
     <>
       <div
-        className="flex flex-col gap-1.5 lg:grid lg:min-h-0 lg:flex-1"
+        className="flex flex-col gap-1.5 lg:grid lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
         style={{
-          gridTemplateRows: `repeat(${tarjetas.length},minmax(0,1fr))`,
+          // Cada fila al menos 68 px (código, valor y una curva legible): si
+          // no entran, scrollean dentro de la sección y la meteorológica no
+          // se corta.
+          gridTemplateRows: `repeat(${tarjetas.length},minmax(68px,1fr))`,
         }}
       >
         {tarjetas.map((t, i) => (
@@ -423,7 +423,7 @@ export function ContaminantesDetallada({
         ))}
       </div>
       {/* El eje de tiempo, una vez, alineado con las curvas (+1 px del borde). */}
-      <div className="hidden shrink-0 gap-4 px-[calc(clamp(14px,1.2vw,20px)+1px)] lg:flex">
+      <div className="hidden shrink-0 gap-4 px-[17px] lg:flex">
         <div className={cn("shrink-0", ANCHO_IZQUIERDA)} />
         <Eje
           horaria={todasHorarias}
