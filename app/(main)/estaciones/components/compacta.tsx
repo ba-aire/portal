@@ -466,22 +466,44 @@ function DatoMeteo({
  * La meteorológica: ocho tarjetas en una fila desde lg, con el celeste, el
  * borde y la sombra de las tarjetas de antes de BAIRE-93.
  */
+/**
+ * Ancho de cada tarjeta de la meteorológica cuando va al costado (Frentes con
+ * el marco apaisado): cuatro filas en el alto de la grilla (`cqh`), menos el
+ * rótulo (40 px con su separación) y tres separaciones, a 1,6 : 1, entre el
+ * mínimo y el máximo de la franja.
+ */
+export const ANCHO_METEO_LATERAL =
+  "clamp(var(--meteo-min), calc((100cqh - 40px - 3 * var(--meteo-gap)) / 4 * 1.6), var(--meteo-max))";
+
 export function TiraMeteorologica({
   data,
+  lateral = false,
   className,
 }: {
   data: FullLocationData;
+  /** Al costado, en dos columnas, cuando el marco es apaisado (`apaisado:`). */
+  lateral?: boolean;
   className?: string;
 }) {
   return (
     <section
       aria-labelledby="titulo-meteorologica"
       className={cn("flex flex-col gap-3", className)}
+      style={
+        lateral
+          ? ({ "--meteo-lateral": ANCHO_METEO_LATERAL } as CSSProperties)
+          : undefined
+      }
     >
       <RotuloSeccion id="titulo-meteorologica" semibold>
         Meteorológica
       </RotuloSeccion>
-      <div className="grid grid-cols-[repeat(2,minmax(var(--meteo-min),var(--meteo-max)))] gap-(--meteo-gap) sm:grid-cols-[repeat(4,minmax(var(--meteo-min),var(--meteo-max)))] lg:grid-cols-[repeat(8,minmax(var(--meteo-min),var(--meteo-max)))]">
+      <div
+        className={cn(
+          "grid grid-cols-[repeat(2,minmax(var(--meteo-min),var(--meteo-max)))] gap-(--meteo-gap) sm:grid-cols-[repeat(4,minmax(var(--meteo-min),var(--meteo-max)))] lg:grid-cols-[repeat(8,minmax(var(--meteo-min),var(--meteo-max)))]",
+          lateral && "apaisado:grid-cols-[repeat(2,var(--meteo-lateral))]!",
+        )}
+      >
         {meteorologica.map((m) => (
           <DatoMeteo
             key={m.key}

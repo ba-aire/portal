@@ -39,7 +39,9 @@ export default function Station({
         // Los tamaños de cada franja de pantalla: `escala.ts`.
         ESCALA_ESTACION,
         pantalla
-          ? "min-h-full lg:h-[calc(100vh-1.5rem)] lg:min-h-[640px]"
+          ? // Contenedor `estacion` desde lg, con alto definido: lo mide la
+            // variante `apaisado:` (globals.css).
+            "min-h-full lg:h-[calc(100vh-1.5rem)] lg:min-h-[640px] lg:[container:estacion/size]"
           : "h-full",
       )}
     >

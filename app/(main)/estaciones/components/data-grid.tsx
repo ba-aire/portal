@@ -45,8 +45,15 @@ export default function DataGrid({
       className={cn(
         "flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)_auto]",
         // Compacta mide la grilla (`ALTO_CONTAMINANTES`) para el tamaño de sus
-        // tarjetas. En las tres vistas la meteorológica va abajo de todo.
-        vista === "compacta" && "lg:[container-type:size]",
+        // tarjetas, y Frentes para el de la meteorológica al costado.
+        vista !== "detallada" && "lg:[container-type:size]",
+        // La meteorológica va abajo de todo, salvo en Frentes con el marco
+        // apaisado: ahí va al costado, en dos columnas, y los racks toman todo
+        // el alto. En 1536×730 con el menú abierto el frente pasa de 290 a
+        // ~360 px de ancho; en marcos más altos (1366×768, 1440×900) al
+        // costado achicaba los frentes, por eso no va siempre.
+        vista === "frentes" &&
+          "apaisado:grid-cols-[minmax(0,1fr)_auto]! apaisado:grid-rows-[minmax(0,1fr)]!",
       )}
     >
       <section
@@ -73,7 +80,7 @@ export default function DataGrid({
           <GrillaFrentes tarjetas={tarjetas} />
         )}
       </section>
-      <TiraMeteorologica data={data} />
+      <TiraMeteorologica data={data} lateral={vista === "frentes"} />
     </div>
   );
 }

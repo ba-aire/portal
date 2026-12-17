@@ -4,6 +4,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* `apaisado:` vale cuando el marco de una estación (/estaciones, el contenedor
+   `estacion` de station.tsx, solo desde lg) es ancho y bajo: ancho / alto ≥ 1,7.
+   Frentes pone ahí la meteorológica al costado y los racks ganan el alto de la
+   tira (BAIRE-164). Mide el marco, no la ventana: cuenta si el menú está abierto. */
+@custom-variant apaisado {
+  @container estacion (min-aspect-ratio: 17 / 10) {
+    @slot;
+  }
+}
+
 /* Colores de estaciones y de sus parámetros. `static`: Tailwind v4 solo emite
    las variables de @theme que usa alguna clase, y estas se usan casi todas
    desde JS (`colorSerie()` en lib/estaciones.ts devuelve
