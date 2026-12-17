@@ -9,6 +9,7 @@ import {
   soloEn,
 } from "@/app/(main)/estaciones/components/detallada";
 import {
+  anchoRack,
   GrillaFrentes,
   repartoRacks,
 } from "@/app/(main)/estaciones/components/grilla-frentes";
@@ -124,6 +125,14 @@ describe("repartoRacks", () => {
     expect(repartoRacks(4)).toEqual({ lugares: 3, racks: [2, 2] });
     expect(repartoRacks(6)).toEqual({ lugares: 3, racks: [3, 3] });
     expect(repartoRacks(7)).toEqual({ lugares: 4, racks: [4, 3] });
+  });
+});
+
+describe("anchoRack", () => {
+  it("el ancho de un frente según el alto de su lugar, más rieles y márgenes, sin pasar la mitad de la sección", () => {
+    expect(anchoRack(3)).toBe(
+      "min(calc((100cqh - 40px) / 3 * 2.4 + 60px), calc((100cqw - 1.5rem) / 2))",
+    );
   });
 });
 

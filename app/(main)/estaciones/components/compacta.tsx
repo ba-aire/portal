@@ -367,13 +367,18 @@ function DatoMeteo({
     m.key === "uv_mean" ? SunDim : m.key === "pa_mean" ? Gauge : m.icon;
   const viento = m.key === "dv_mean" && valor != null;
   return (
-    <div className="relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 px-2 py-2 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
+    <div className="relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 px-2 py-2 text-center lg:px-1 xl:px-2 text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
       {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta. */}
       <div
         className="flex max-w-full items-center gap-1.5 text-[length:var(--fs-rotulo-tira)] font-semibold"
         title={m.nombre}
       >
-        <Icono className="size-[1.2em] shrink-0 text-primary/80" aria-hidden />
+        {/* Entre lg y xl las ocho tarjetas son angostas: sin ícono, el
+            rótulo entra entero. */}
+        <Icono
+          className="size-[1.2em] shrink-0 text-primary/80 lg:hidden xl:block"
+          aria-hidden
+        />
         <span className="truncate">{CORTO[m.key] ?? m.nombre}</span>
       </div>
       <div className="flex flex-1 items-center py-[0.6vh]">
@@ -424,7 +429,7 @@ export function TiraMeteorologica({
       className={cn("flex min-h-0 flex-col gap-2", className)}
     >
       <RotuloSeccion id="titulo-meteorologica">Meteorológica</RotuloSeccion>
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8 lg:gap-2 xl:gap-3">
         {meteorologica.map((m) => (
           <DatoMeteo
             key={m.key}

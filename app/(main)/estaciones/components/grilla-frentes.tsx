@@ -78,6 +78,23 @@ function Lugar({ t }: { t: TarjetaAnalizador }) {
   );
 }
 
+/**
+ * El ancho de cada rack desde lg: el de un frente (480×200, 2,4 veces su
+ * alto) más los rieles y los márgenes del rack, para que el rack no sea más
+ * ancho que los equipos. El alto de un lugar sale del alto de la sección
+ * (`cqh` de la grilla, que mide su tamaño) menos los márgenes y las
+ * separaciones del rack, repartido entre sus lugares. Si la pantalla es
+ * angosta, manda el ancho: dos racks y su separación entran en la sección.
+ * Lo que sobra a los costados queda afuera, con los racks centrados.
+ */
+export function anchoRack(lugares: number): string {
+  // Vertical: p-2 del rack (8 + 8) y py-1.5 de adentro (6 + 6), y gap-1.5
+  // (6 px) entre lugares. Horizontal: p-2 (8 + 8), dos rieles de 14 px y px-2
+  // de adentro (8 + 8).
+  const vertical = 28 + (lugares - 1) * 6;
+  return `min(calc((100cqh - ${vertical}px) / ${lugares} * 2.4 + 60px), calc((100cqw - 1.5rem) / 2))`;
+}
+
 function Rack({
   tarjetas,
   lugares,
@@ -87,7 +104,7 @@ function Rack({
 }) {
   const vacios = lugares - tarjetas.length;
   return (
-    <div className="flex min-h-0 md:rounded-lg md:bg-gradient-to-b md:from-[#2b3238] md:to-[#1d2328] md:p-2 md:shadow-[0_2px_8px_rgb(0_0_0/0.35)]">
+    <div className="flex min-h-0 md:rounded-lg md:bg-gradient-to-b lg:h-full lg:w-(--ancho-rack) lg:flex-none md:from-[#2b3238] md:to-[#1d2328] md:p-2 md:shadow-[0_2px_8px_rgb(0_0_0/0.35)]">
       <div className="hidden w-3.5 shrink-0 rounded-sm md:block" style={RIEL} />
       <div
         className="grid min-w-0 flex-1 grid-cols-1 gap-6 md:gap-1.5 md:bg-[#151a1e] md:px-2 md:py-1.5 lg:grid-rows-[repeat(var(--lugares),minmax(0,1fr))]"
@@ -112,7 +129,10 @@ export function GrillaFrentes({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
     racks: [primero],
   } = repartoRacks(tarjetas.length);
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:min-h-0 lg:flex-1">
+    <div
+      className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex lg:min-h-0 lg:flex-1 lg:justify-center lg:[container-type:size]"
+      style={{ "--ancho-rack": anchoRack(lugares) } as CSSProperties}
+    >
       <Rack tarjetas={tarjetas.slice(0, primero)} lugares={lugares} />
       <Rack tarjetas={tarjetas.slice(primero)} lugares={lugares} />
     </div>
