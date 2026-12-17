@@ -19,6 +19,7 @@ import {
   sombraConAcento,
   textoEstado,
 } from "./compacta";
+import { TEXTO } from "./escala";
 import { MODELOS_FRENTE } from "./frentes/modelos";
 import { formatoValor, trazo } from "./graficos";
 
@@ -119,7 +120,8 @@ function Eje({ horaria, className }: { horaria: boolean; className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "flex justify-between text-(length:--fs-det-chico) leading-none text-white/70",
+        "flex justify-between leading-none text-white/70",
+        TEXTO.detChico,
         className,
       )}
     >
@@ -228,7 +230,10 @@ function Grafico({
         </div>
         <div
           aria-hidden="true"
-          className="flex w-[4.7em] shrink-0 flex-col justify-between text-right text-(length:--fs-det-chico) leading-none tabular-nums text-white/70"
+          className={cn(
+            "flex w-[4.7em] shrink-0 flex-col justify-between text-right leading-none tabular-nums text-white/70",
+            TEXTO.detChico,
+          )}
         >
           {escala && <span>máx {formatoValor(escala.max, decimales)}</span>}
           {/* El BAM va en otra escala de tiempo que el resto: se dice. */}
@@ -282,7 +287,8 @@ function Valor({
   return (
     <span
       className={cn(
-        "text-(length:--fs-det-valor) font-semibold leading-none tabular-nums",
+        "font-semibold leading-none tabular-nums",
+        TEXTO.detValor,
         sinDatos ? "text-white/35" : !acento && "text-white",
       )}
       style={!sinDatos && acento ? { color: acento } : undefined}
@@ -334,13 +340,18 @@ function Fila({
         )}
       >
         <div className="flex min-w-0 items-baseline gap-2 leading-tight">
-          <h3 className="text-(length:--fs-det-codigo) font-semibold text-white">
+          <h3 className={cn("font-semibold text-white", TEXTO.detCodigo)}>
             <ConSubindices texto={ultimaLectura.parametro} />
           </h3>
-          <span className="truncate text-(length:--fs-det-texto) text-white/70">
+          <span className={cn("truncate text-white/70", TEXTO.detTexto)}>
             {NOMBRE[t.measurement]}
           </span>
-          <span className="ml-auto shrink-0 whitespace-nowrap text-(length:--fs-det-texto) font-semibold text-white/70">
+          <span
+            className={cn(
+              "ml-auto shrink-0 whitespace-nowrap font-semibold text-white/70",
+              TEXTO.detTexto,
+            )}
+          >
             {sinDatos ? (
               sinLectura(ultima, ahora)
             ) : (
@@ -361,7 +372,12 @@ function Fila({
             <span key={l.parametro} className="flex items-baseline gap-1">
               {varios && (
                 // La muestra de la línea dice cuál es cuál en la curva.
-                <span className="flex items-center gap-1 self-center text-(length:--fs-det-chico) font-semibold text-white/70">
+                <span
+                  className={cn(
+                    "flex items-center gap-1 self-center font-semibold text-white/70",
+                    TEXTO.detChico,
+                  )}
+                >
                   <Muestra i={i} />
                   <span>
                     <ConSubindices texto={l.parametro} />
@@ -370,7 +386,7 @@ function Fila({
               )}
               <Valor t={t} valor={l.valor} decimales={l.decimales} />
               {i === t.lecturas.length - 1 && (
-                <span className="text-(length:--fs-det-texto) text-white/70">
+                <span className={cn("text-white/70", TEXTO.detTexto)}>
                   {l.unidad}
                 </span>
               )}
@@ -409,7 +425,7 @@ export function ContaminantesDetallada({
         className="flex flex-col gap-1.5 lg:grid lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
         style={{
           // Cada fila al menos `--det-fila-min` (código, valor y una curva
-          // legible; `escala.css`): si no entran, scrollean dentro de la
+          // legible; `escala.ts`): si no entran, scrollean dentro de la
           // sección y la meteorológica no se corta.
           gridTemplateRows: `repeat(${tarjetas.length},minmax(var(--det-fila-min),1fr))`,
         }}

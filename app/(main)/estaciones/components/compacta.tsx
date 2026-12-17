@@ -12,6 +12,7 @@ import {
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
+import { RELLENO, TEXTO } from "./escala";
 import { formatoValor } from "./graficos";
 import { meteorologica } from "./items";
 
@@ -125,17 +126,17 @@ export function SinAnalizadores() {
 }
 
 /**
- * La grilla fija de la Compacta desde md: dos filas de tres columnas, o de
- * cuatro cuando no entran en seis (la estación completa, con NO, NO₂ y NOₓ en
- * tres tarjetas, son ocho: cuatro y cuatro). Las celdas no dependen de cuántas
- * tarjetas haya: una estación con un solo contaminante muestra una tarjeta del
- * mismo tamaño, arriba a la izquierda, y el resto queda vacío (decidido el
- * 2026-12-16: antes las tarjetas se estiraban para llenar la sección, y una
- * sola ocupaba toda la pantalla).
+ * La grilla fija de la Compacta desde lg: cuatro columnas siempre, dos filas
+ * o las que hagan falta (2026-12-17: con tres columnas hasta seis tarjetas,
+ * Centenario, con seis, dejaba vacío el costado que La Boca, con ocho, llenaba).
+ * Las celdas no dependen de cuántas tarjetas haya: todas las estaciones tienen
+ * tarjetas del mismo tamaño, y una con un solo contaminante muestra una
+ * tarjeta arriba a la izquierda y el resto vacío (decidido el 2026-12-16:
+ * antes las tarjetas se estiraban para llenar la sección, y una sola ocupaba
+ * toda la pantalla).
  */
 export function grillaCompacta(n: number): { columnas: number; filas: number } {
-  const columnas = n <= 6 ? 3 : 4;
-  return { columnas, filas: Math.max(2, Math.ceil(n / columnas)) };
+  return { columnas: 4, filas: Math.max(2, Math.ceil(n / 4)) };
 }
 
 /** La proporción de todas las tarjetas de la página: 1,6 de ancho por 1 de alto. */
@@ -146,7 +147,7 @@ export const PROPORCION = 1.6;
  * página (`DataGrid`, que mide su tamaño): todo menos los dos títulos con su
  * separación (28 + 12 px cada uno), la separación entre secciones (16 px) y la
  * tira meteorológica, cuyo alto sale de su ancho: ocho tarjetas 1,6 : 1 con
- * `--meteo-gap` entre ellas y `--meteo-max` de tope (`escala.css`). Con 4 px
+ * `--meteo-gap` entre ellas y `--meteo-max` de tope (`escala.ts`). Con 4 px
  * de margen por redondeos.
  */
 export const ALTO_CONTAMINANTES =
@@ -156,7 +157,7 @@ export const ALTO_CONTAMINANTES =
  * El ancho de cada tarjeta desde lg: el que entra a lo ancho (las columnas y
  * sus separaciones de 12 px) y, con la proporción fija, a lo alto
  * (`ALTO_CONTAMINANTES`), el menor de los dos, entre el mínimo y el máximo de
- * la franja de pantalla (`--tarjeta-min`, `--tarjeta-max` de `escala.css`).
+ * la franja de pantalla (`--tarjeta-min`, `--tarjeta-max` de `escala.ts`).
  * Lo que sobra queda en blanco entre los contaminantes y la meteorológica,
  * que va siempre abajo de la pantalla.
  */
@@ -233,7 +234,8 @@ function Valor({
   return (
     <div
       className={cn(
-        "text-(length:--fs-valor) font-bold leading-none tracking-[-0.01em] tabular-nums",
+        "font-bold leading-none tracking-[-0.01em] tabular-nums",
+        TEXTO.valor,
         atenuado ? "text-white/35" : !color && "text-white",
       )}
       style={!atenuado && color ? { color } : undefined}
@@ -263,15 +265,21 @@ function Tarjeta({
       className={cn(SUPERFICIE, "aspect-[1.6] text-primary-foreground/80")}
     >
       {/* La letra y el relleno son los de la franja de pantalla
-          (`escala.css`), fijos: no crecen con la tarjeta. */}
-      <div className="flex size-full min-w-0 flex-col px-(--tarjeta-relleno-x) py-(--tarjeta-relleno-y)">
+          (`escala.ts`), fijos: no crecen con la tarjeta. */}
+      <div
+        className={cn(
+          "flex size-full min-w-0 flex-col",
+          RELLENO.px,
+          RELLENO.py,
+        )}
+      >
         <header className="flex items-start justify-between gap-2 leading-tight">
           {/* Solo el código: el nombre queda para los lectores de pantalla,
               en el aria-label de la tarjeta (2026-12-17). */}
-          <h3 className="min-w-0 text-(length:--fs-codigo) font-bold">
+          <h3 className={cn("min-w-0 font-bold", TEXTO.codigo)}>
             <ConSubindices texto={lectura.parametro} />
           </h3>
-          <span className="shrink-0 pt-[0.2em] text-(length:--fs-meta) font-bold">
+          <span className={cn("shrink-0 pt-[0.2em] font-bold", TEXTO.meta)}>
             {lectura.unidad}
           </span>
         </header>
@@ -284,7 +292,7 @@ function Tarjeta({
           />
         </div>
 
-        <p className="truncate text-(length:--fs-meta) font-bold">
+        <p className={cn("truncate font-bold", TEXTO.meta)}>
           {sinDatos ? (
             sinLectura(ultima, ahora)
           ) : (
@@ -345,7 +353,7 @@ export function ContaminantesCompacta({
   if (tarjetas.length === 0) return <SinAnalizadores />;
   const { columnas, filas } = grillaCompacta(tarjetas.length);
   // Debajo de lg (la página scrollea) tantas columnas como entren con el
-  // ancho mínimo de la franja, cada una hasta su máximo (`escala.css`): una
+  // ancho mínimo de la franja, cada una hasta su máximo (`escala.ts`): una
   // en un teléfono chico, dos en uno grande, tres en una tablet. Desde lg, la
   // grilla fija de dos filas, con el ancho que entra a lo ancho y a lo alto
   // de la sección (`anchoTarjeta`); lo que sobra queda en blanco.
@@ -404,10 +412,13 @@ function DatoMeteo({
   return (
     <div className="relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
       {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta, con
-          la letra de la franja de pantalla (`escala.css`). */}
+          la letra de la franja de pantalla (`escala.ts`). */}
       <div className="flex size-full flex-col items-center px-2 py-2">
         <div
-          className="flex max-w-full items-center gap-1.5 text-(length:--fs-meteo-rotulo) font-semibold"
+          className={cn(
+            "flex max-w-full items-center gap-1.5 font-semibold",
+            TEXTO.meteoRotulo,
+          )}
           title={m.nombre}
         >
           {/* Entre lg y xl las ocho tarjetas son angostas: sin ícono, el
@@ -421,7 +432,8 @@ function DatoMeteo({
         <div className="flex min-h-0 flex-1 items-center">
           <div
             className={cn(
-              "flex items-baseline gap-1 text-(length:--fs-meteo-valor) font-bold leading-none tabular-nums",
+              "flex items-baseline gap-1 font-bold leading-none tabular-nums",
+              TEXTO.meteoValor,
               valor == null && "text-primary/70",
             )}
           >

@@ -1,65 +1,67 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  FRANJAS,
+  RELLENO,
+  TEXTO,
+  VARIABLES,
+} from "@/app/(main)/estaciones/components/escala";
+
+type Tres = readonly [number, number, number];
 
 /**
- * `escala.css` es la única fuente de los tamaños de la página de una
- * estación por franja de pantalla: las tres franjas tienen que definir las
- * mismas variables, cada mínimo por debajo de su máximo, y la franja grande
- * nunca más chica que la de notebook.
+ * Las clases que dicen una fila de la tabla: la de móvil sin variante, y
+ * `lg:` y `tv:` solo donde cambia respecto de la franja anterior.
  */
-const css = readFileSync(
-  join(process.cwd(), "app/(main)/estaciones/components/escala.css"),
-  "utf8",
-).replace(/\/\*[\s\S]*?\*\//g, "");
-
-function franja(desde: number, hasta?: number): Record<string, number> {
-  const texto = css.slice(desde, hasta);
-  return Object.fromEntries(
-    [...texto.matchAll(/(--[\w-]+):\s*(\d+)px;/g)].map((m) => [
-      m[1],
-      Number(m[2]),
-    ]),
-  );
+function escalones(clase: (px: number) => string, [m, n, g]: Tres): string {
+  const partes = [clase(m)];
+  if (n !== m) partes.push(`lg:${clase(n)}`);
+  if (g !== n) partes.push(`tv:${clase(g)}`);
+  return partes.join(" ");
 }
 
-const iNotebook = css.indexOf("@media (width >= 64rem)");
-const iGrande = css.indexOf("@media (width >= 120rem)");
-const franjas = {
-  movil: franja(0, iNotebook),
-  notebook: franja(iNotebook, iGrande),
-  grande: franja(iGrande),
-};
-
-describe("escala.css", () => {
-  it("tiene las tres franjas, en orden", () => {
-    expect(iNotebook).toBeGreaterThan(0);
-    expect(iGrande).toBeGreaterThan(iNotebook);
-  });
-
-  it("las tres franjas definen las mismas variables", () => {
-    const nombres = Object.keys(franjas.movil).sort();
-    expect(nombres.length).toBeGreaterThan(15);
-    expect(Object.keys(franjas.notebook).sort()).toEqual(nombres);
-    expect(Object.keys(franjas.grande).sort()).toEqual(nombres);
-  });
-
-  it.each(Object.entries(franjas))(
-    "en %s cada mínimo es menor que su máximo",
-    (_, f) => {
-      for (const [nombre, valor] of Object.entries(f)) {
-        if (!nombre.endsWith("-min")) continue;
-        // El alto mínimo de la fila de Detallada no tiene máximo: crece.
-        const maximo = f[nombre.replace(/-min$/, "-max")];
-        if (maximo === undefined) continue;
-        expect(valor, nombre).toBeLessThan(maximo);
-      }
+describe("escala.ts", () => {
+  it.each(Object.entries(FRANJAS.variables))(
+    "la variable --%s dice lo que la tabla",
+    (nombre, valores) => {
+      expect(VARIABLES[nombre as keyof typeof VARIABLES]).toBe(
+        escalones((px) => `[--${nombre}:${px}px]`, valores),
+      );
     },
   );
 
+  it.each(Object.entries(FRANJAS.texto))(
+    "la letra %s dice lo que la tabla",
+    (nombre, valores) => {
+      expect(TEXTO[nombre as keyof typeof TEXTO]).toBe(
+        escalones((px) => `text-[${px}px]`, valores),
+      );
+    },
+  );
+
+  it.each(Object.entries(FRANJAS.relleno))(
+    "el relleno %s dice lo que la tabla",
+    (nombre, valores) => {
+      expect(RELLENO[nombre as keyof typeof RELLENO]).toBe(
+        escalones((px) => `${nombre}-[${px}px]`, valores),
+      );
+    },
+  );
+
+  it("en cada franja, cada mínimo es menor que su máximo", () => {
+    const v = FRANJAS.variables;
+    for (let f = 0; f < 3; f++) {
+      expect(v["tarjeta-min"][f]).toBeLessThan(v["tarjeta-max"][f]);
+      expect(v["meteo-min"][f]).toBeLessThan(v["meteo-max"][f]);
+      expect(v["det-izquierda-min"][f]).toBeLessThan(v["det-izquierda-max"][f]);
+    }
+  });
+
   it("la franja grande no achica nada de la de notebook", () => {
-    for (const [nombre, valor] of Object.entries(franjas.notebook)) {
-      expect(franjas.grande[nombre], nombre).toBeGreaterThanOrEqual(valor);
+    for (const grupo of Object.values(FRANJAS)) {
+      for (const [nombre, valores] of Object.entries(grupo)) {
+        const [, notebook, grande] = valores as Tres;
+        expect(grande, nombre).toBeGreaterThanOrEqual(notebook);
+      }
     }
   });
 });

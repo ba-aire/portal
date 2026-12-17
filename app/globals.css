@@ -50,6 +50,10 @@
 }
 
 @theme {
+  /* Pantallas grandes (monitores de 1920 px y teles): la franja «grande»
+     de la escala de /estaciones (app/(main)/estaciones/components/escala.ts). */
+  --breakpoint-tv: 120rem;
+
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));

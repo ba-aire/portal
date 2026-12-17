@@ -42,14 +42,14 @@ const o3: InstrumentoVigente = {
 };
 
 describe("grillaCompacta", () => {
-  it("dos filas de tres hasta seis tarjetas, de cuatro con la estación completa", () => {
-    expect(grillaCompacta(6)).toEqual({ columnas: 3, filas: 2 });
+  it("cuatro columnas siempre: todas las estaciones con tarjetas del mismo tamaño", () => {
+    expect(grillaCompacta(6)).toEqual({ columnas: 4, filas: 2 });
     expect(grillaCompacta(8)).toEqual({ columnas: 4, filas: 2 });
   });
 
   it("con pocas tarjetas la grilla no cambia: no se estiran", () => {
-    expect(grillaCompacta(1)).toEqual({ columnas: 3, filas: 2 });
-    expect(grillaCompacta(3)).toEqual({ columnas: 3, filas: 2 });
+    expect(grillaCompacta(1)).toEqual({ columnas: 4, filas: 2 });
+    expect(grillaCompacta(3)).toEqual({ columnas: 4, filas: 2 });
   });
 
   it("más de ocho agregan filas", () => {
