@@ -103,7 +103,7 @@ export function acentoDe(t: TarjetaAnalizador): string | undefined {
  * página): el navy con su degradé, su borde claro y su sombra.
  */
 export const SUPERFICIE =
-  "relative flex overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br from-primary to-primary/90 shadow-[0_1px_3px_0_rgb(0_0_0/0.3),0_1px_2px_-1px_rgb(0_0_0/0.3)]";
+  "relative flex overflow-hidden rounded-xl border border-border/60 bg-white bg-gradient-to-br from-primary to-primary/90 shadow-sm shadow-black/30 backdrop-blur-3xl transition-all duration-300 hover:shadow-md";
 
 /** En calibración o alarma, una línea de 3 px de ese color arriba. */
 export function sombraConAcento(acento: string | undefined): CSSProperties {
@@ -367,7 +367,8 @@ function DatoMeteo({
     m.key === "uv_mean" ? SunDim : m.key === "pa_mean" ? Gauge : m.icon;
   const viento = m.key === "dv_mean" && valor != null;
   return (
-    <div className="flex min-w-0 flex-col items-center justify-center gap-[0.6vh] rounded-xl border border-primary/60 bg-gradient-to-br from-secondary/20 to-secondary/50 px-2 py-2 text-center text-primary shadow-sm shadow-black/30">
+    <div className="relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 px-2 py-2 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
+      {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta. */}
       <div
         className="flex max-w-full items-center gap-1.5 text-[length:var(--fs-rotulo-tira)] font-semibold"
         title={m.nombre}
@@ -375,30 +376,32 @@ function DatoMeteo({
         <Icono className="size-[1.2em] shrink-0 text-primary/80" aria-hidden />
         <span className="truncate">{CORTO[m.key] ?? m.nombre}</span>
       </div>
-      <div
-        className={cn(
-          "flex items-baseline gap-1 text-[length:var(--fs-valor-meteo)] font-bold leading-none tabular-nums",
-          valor == null && "text-primary/70",
-        )}
-      >
-        {viento && (
-          // La flecha apunta hacia donde va el viento: el que viene del este
-          // (90°) sopla hacia el oeste.
-          <ArrowUp
-            className="size-[0.7em] self-center text-primary/70"
-            style={{ transform: `rotate(${valor + 180}deg)` }}
-            aria-hidden
-          />
-        )}
-        {viento
-          ? `${formatoValor(valor, 0)}°`
-          : formatoValor(valor, m.decimales)}
-        {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
-        {valor != null && (
-          <span className="text-[0.55em] font-medium text-primary/80">
-            {viento ? cardinal(valor) : m.unidad}
-          </span>
-        )}
+      <div className="flex flex-1 items-center py-[0.6vh]">
+        <div
+          className={cn(
+            "flex items-baseline gap-1 text-[length:var(--fs-valor-meteo)] font-bold leading-none tabular-nums",
+            valor == null && "text-primary/70",
+          )}
+        >
+          {viento && (
+            // La flecha apunta hacia donde va el viento: el que viene del este
+            // (90°) sopla hacia el oeste.
+            <ArrowUp
+              className="size-[0.7em] self-center text-primary/70"
+              style={{ transform: `rotate(${valor + 180}deg)` }}
+              aria-hidden
+            />
+          )}
+          {viento
+            ? `${formatoValor(valor, 0)}°`
+            : formatoValor(valor, m.decimales)}
+          {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
+          {valor != null && (
+            <span className="text-[0.55em] font-medium text-primary/80">
+              {viento ? cardinal(valor) : m.unidad}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

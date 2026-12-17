@@ -38,7 +38,7 @@ function DatoCabina({
   unidad: string;
 }) {
   return (
-    <div className="whitespace-nowrap rounded-lg border border-primary/30 bg-gradient-to-br from-accent/10 to-accent/20 px-3 py-1 leading-tight text-primary/80 shadow-sm shadow-black/20">
+    <div className="whitespace-nowrap rounded-xl border border-primary/30 bg-white bg-gradient-to-br from-accent/10 to-accent/20 px-3 py-1 leading-tight text-primary/80 shadow-sm shadow-black/20 transition-all hover:shadow-md">
       <div className="text-[11px] font-medium uppercase tracking-wide">
         {rotulo}
       </div>
@@ -178,13 +178,13 @@ export function EncabezadoEstacion({
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:ml-auto">
           <div className="flex items-center gap-2">
             <DatoCabina
-              rotulo="Temp. de cabina"
+              rotulo="Temp. cabina"
               icono={Thermometer}
               valor={formatoValor(data.temp_in_mean ?? null, 1)}
               unidad="°C"
             />
             <DatoCabina
-              rotulo="Hum. de cabina"
+              rotulo="Hum. cabina"
               icono={Droplets}
               valor={formatoValor(data.hr_in_mean ?? null, 0)}
               unidad="%"
