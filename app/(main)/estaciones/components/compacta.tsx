@@ -146,21 +146,22 @@ export const PROPORCION = 1.6;
  * página (`DataGrid`, que mide su tamaño): todo menos los dos títulos con su
  * separación (28 + 12 px cada uno), la separación entre secciones (16 px) y la
  * tira meteorológica, cuyo alto sale de su ancho: ocho tarjetas 1,6 : 1 con
- * `--gap-meteo` entre ellas. Con 4 px de margen por redondeos.
+ * `--meteo-gap` entre ellas y `--meteo-max` de tope (`escala.css`). Con 4 px
+ * de margen por redondeos.
  */
 export const ALTO_CONTAMINANTES =
-  "calc(100cqh - 100px - min((100cqw - 7 * var(--gap-meteo)) / 8, var(--max-meteo)) / 1.6)";
+  "calc(100cqh - 100px - min((100cqw - 7 * var(--meteo-gap)) / 8, var(--meteo-max)) / 1.6)";
 
 /**
- * El ancho de cada tarjeta desde lg, con un tope (`--max-tarjeta`: 280 px, la
- * tarjeta más grande que se lee cómoda en una notebook, 340 desde 1920 px de
- * pantalla): el que entra a lo ancho (las columnas y
+ * El ancho de cada tarjeta desde lg: el que entra a lo ancho (las columnas y
  * sus separaciones de 12 px) y, con la proporción fija, a lo alto
- * (`ALTO_CONTAMINANTES`). Manda el menor; lo que sobra queda en blanco entre
- * los contaminantes y la meteorológica, que va siempre abajo de la pantalla.
+ * (`ALTO_CONTAMINANTES`), el menor de los dos, entre el mínimo y el máximo de
+ * la franja de pantalla (`--tarjeta-min`, `--tarjeta-max` de `escala.css`).
+ * Lo que sobra queda en blanco entre los contaminantes y la meteorológica,
+ * que va siempre abajo de la pantalla.
  */
 export function anchoTarjeta(columnas: number, filas: number): string {
-  return `min(var(--max-tarjeta), calc((100cqw - ${(columnas - 1) * 12}px) / ${columnas}), calc((${ALTO_CONTAMINANTES} - ${(filas - 1) * 12}px) / ${filas} * ${PROPORCION}))`;
+  return `clamp(var(--tarjeta-min), min(calc((100cqw - ${(columnas - 1) * 12}px) / ${columnas}), calc((${ALTO_CONTAMINANTES} - ${(filas - 1) * 12}px) / ${filas} * ${PROPORCION})), var(--tarjeta-max))`;
 }
 
 /** El nombre de cada lectura: el NOₓ da tres, cada una con el suyo. */
@@ -232,7 +233,7 @@ function Valor({
   return (
     <div
       className={cn(
-        "text-[28px] font-bold leading-none tracking-[-0.01em] tabular-nums @min-[240px]:text-[32px] @min-[320px]:text-[36px]",
+        "text-(length:--fs-valor) font-bold leading-none tracking-[-0.01em] tabular-nums",
         atenuado ? "text-white/35" : !color && "text-white",
       )}
       style={!atenuado && color ? { color } : undefined}
@@ -259,21 +260,18 @@ function Tarjeta({
   return (
     <article
       aria-label={nombre}
-      className={cn(
-        SUPERFICIE,
-        "@container aspect-[1.6] text-primary-foreground/80",
-      )}
+      className={cn(SUPERFICIE, "aspect-[1.6] text-primary-foreground/80")}
     >
-      {/* Una escala fija de tres pasos según el ancho de la tarjeta (container
-          queries), no una letra que crece con la pantalla. */}
-      <div className="flex size-full min-w-0 flex-col px-4 py-3 @min-[240px]:px-[18px] @min-[240px]:py-3.5">
+      {/* La letra y el relleno son los de la franja de pantalla
+          (`escala.css`), fijos: no crecen con la tarjeta. */}
+      <div className="flex size-full min-w-0 flex-col px-(--tarjeta-relleno-x) py-(--tarjeta-relleno-y)">
         <header className="flex items-start justify-between gap-2 leading-tight">
           {/* Solo el código: el nombre queda para los lectores de pantalla,
               en el aria-label de la tarjeta (2026-12-17). */}
-          <h3 className="min-w-0 text-[18px] font-bold @min-[240px]:text-[20px] @min-[320px]:text-[22px]">
+          <h3 className="min-w-0 text-(length:--fs-codigo) font-bold">
             <ConSubindices texto={lectura.parametro} />
           </h3>
-          <span className="shrink-0 pt-[0.2em] text-[12px] font-bold @min-[240px]:text-[13px] @min-[320px]:text-[14px]">
+          <span className="shrink-0 pt-[0.2em] text-(length:--fs-meta) font-bold">
             {lectura.unidad}
           </span>
         </header>
@@ -286,7 +284,7 @@ function Tarjeta({
           />
         </div>
 
-        <p className="truncate text-[12px] font-bold @min-[240px]:text-[13px] @min-[320px]:text-[14px]">
+        <p className="truncate text-(length:--fs-meta) font-bold">
           {sinDatos ? (
             sinLectura(ultima, ahora)
           ) : (
@@ -346,13 +344,15 @@ export function ContaminantesCompacta({
   const tarjetas = tarjetasPorLectura(tarjetasOrdenadas(instrumentos, data));
   if (tarjetas.length === 0) return <SinAnalizadores />;
   const { columnas, filas } = grillaCompacta(tarjetas.length);
-  // Una columna en el teléfono; desde md, la grilla fija. Las tarjetas son
-  // siempre 1,6 : 1; desde lg el ancho es el que entra a lo ancho y a lo alto
-  // de la sección (`anchoTarjeta`), y lo que sobra queda en blanco.
+  // Debajo de lg (la página scrollea) tantas columnas como entren con el
+  // ancho mínimo de la franja, cada una hasta su máximo (`escala.css`): una
+  // en un teléfono chico, dos en uno grande, tres en una tablet. Desde lg, la
+  // grilla fija de dos filas, con el ancho que entra a lo ancho y a lo alto
+  // de la sección (`anchoTarjeta`); lo que sobra queda en blanco.
   return (
     <div>
       <div
-        className="grid grid-cols-1 content-start gap-3 md:grid-cols-[repeat(var(--columnas),minmax(0,1fr))] lg:grid-cols-[repeat(var(--columnas),var(--ancho-tarjeta))]"
+        className="grid grid-cols-[repeat(auto-fill,minmax(var(--tarjeta-min),1fr))] content-start gap-3 lg:grid-cols-[repeat(var(--columnas),var(--ancho-tarjeta))]"
         style={
           {
             "--columnas": columnas,
@@ -402,12 +402,12 @@ function DatoMeteo({
     m.key === "uv_mean" ? SunDim : m.key === "pa_mean" ? Gauge : m.icon;
   const viento = m.key === "dv_mean" && valor != null;
   return (
-    <div className="relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md @container">
+    <div className="relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
       {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta, con
-          dos pasos de letra según el ancho de la tarjeta. */}
-      <div className="flex size-full flex-col items-center px-2 py-2 @min-[130px]:py-2.5">
+          la letra de la franja de pantalla (`escala.css`). */}
+      <div className="flex size-full flex-col items-center px-2 py-2">
         <div
-          className="flex max-w-full items-center gap-1.5 text-[12px] font-semibold @min-[130px]:text-[13px]"
+          className="flex max-w-full items-center gap-1.5 text-(length:--fs-meteo-rotulo) font-semibold"
           title={m.nombre}
         >
           {/* Entre lg y xl las ocho tarjetas son angostas: sin ícono, el
@@ -421,7 +421,7 @@ function DatoMeteo({
         <div className="flex min-h-0 flex-1 items-center">
           <div
             className={cn(
-              "flex items-baseline gap-1 text-[18px] font-bold leading-none tabular-nums @min-[130px]:text-[20px]",
+              "flex items-baseline gap-1 text-(length:--fs-meteo-valor) font-bold leading-none tabular-nums",
               valor == null && "text-primary/70",
             )}
           >
@@ -469,7 +469,7 @@ export function TiraMeteorologica({
       <RotuloSeccion id="titulo-meteorologica" semibold>
         Meteorológica
       </RotuloSeccion>
-      <div className="grid grid-cols-[repeat(2,minmax(0,var(--max-meteo)))] gap-3 sm:grid-cols-[repeat(4,minmax(0,var(--max-meteo)))] lg:grid-cols-[repeat(8,minmax(0,var(--max-meteo)))] lg:gap-(--gap-meteo)">
+      <div className="grid grid-cols-[repeat(2,minmax(var(--meteo-min),var(--meteo-max)))] gap-(--meteo-gap) sm:grid-cols-[repeat(4,minmax(var(--meteo-min),var(--meteo-max)))] lg:grid-cols-[repeat(8,minmax(var(--meteo-min),var(--meteo-max)))]">
         {meteorologica.map((m) => (
           <DatoMeteo
             key={m.key}

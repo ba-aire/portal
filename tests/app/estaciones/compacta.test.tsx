@@ -147,9 +147,9 @@ describe("TiraMeteorologica", () => {
 });
 
 describe("anchoTarjeta", () => {
-  it("el menor entre el tope, el ancho de la columna y el que deja el alto a 1,6 : 1", () => {
+  it("el menor entre el ancho de la columna y el que deja el alto a 1,6 : 1, entre el mínimo y el máximo de la franja", () => {
     expect(anchoTarjeta(4, 2)).toBe(
-      "min(var(--max-tarjeta), calc((100cqw - 36px) / 4), calc((calc(100cqh - 100px - min((100cqw - 7 * var(--gap-meteo)) / 8, var(--max-meteo)) / 1.6) - 12px) / 2 * 1.6))",
+      "clamp(var(--tarjeta-min), min(calc((100cqw - 36px) / 4), calc((calc(100cqh - 100px - min((100cqw - 7 * var(--meteo-gap)) / 8, var(--meteo-max)) / 1.6) - 12px) / 2 * 1.6)), var(--tarjeta-max))",
     );
   });
 });

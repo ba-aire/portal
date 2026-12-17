@@ -10,6 +10,7 @@ import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import DataGrid from "./data-grid";
 import { EncabezadoEstacion } from "./encabezado";
+import "./escala.css";
 import { useVista } from "./vista";
 
 export default function Station({
@@ -34,7 +35,8 @@ export default function Station({
   return (
     <div
       className={cn(
-        "flex w-full flex-col gap-4 p-4 md:p-5",
+        // Los tamaños de cada franja de pantalla: `escala.css`.
+        "escala-estacion flex w-full flex-col gap-4 p-4 md:p-5",
         pantalla
           ? "min-h-full lg:h-[calc(100vh-1.5rem)] lg:min-h-[640px]"
           : "h-full",

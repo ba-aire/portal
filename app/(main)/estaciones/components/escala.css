@@ -1,0 +1,116 @@
+/*
+ * La escala de la página de una estación: TODOS los tamaños que cambian con
+ * la pantalla están acá, en tres franjas, y los componentes los leen como
+ * variables (`text-(length:--fs-valor)`, `var(--tarjeta-max)`). Para corregir
+ * un tamaño se cambia este archivo, no los componentes (2026-12-17).
+ *
+ *   Franja     Pantalla (CSS px)        Pensada para
+ *   móvil      < 1024                   teléfonos y tablets; la página scrollea
+ *   notebook   1024 a 1919              notebooks y monitores comunes
+ *   grande     ≥ 1920                   monitores grandes y teles, de lejos
+ *
+ * Dentro de una franja la letra es FIJA: no crece con la tarjeta ni con la
+ * ventana (una letra fluida dio valores enormes en una notebook). Lo único
+ * que se estira es el ancho de las tarjetas, entre su mínimo y su máximo, y
+ * la letra de cada franja está elegida para entrar en su tarjeta mínima.
+ *
+ *                                móvil     notebook   grande
+ *   Compacta, tarjeta (ancho)    160–360   160–280    240–400
+ *     código                     18        18         22
+ *     valor                      30        28         40
+ *     unidad y estado            13        12         15
+ *   Meteorológica, tarjeta       76–200    76–168     140–220
+ *     rótulo                     13        12         14
+ *     valor                      20        18         22
+ *   Detallada, código            16        16         20
+ *     valor                      22        22         28
+ *     nombre, unidad, estado     13        13         15
+ *     máx/mín, eje, muestras     12        12         14
+ *     alto mínimo de la fila     —         68         84
+ *     columna izquierda          —         330–420    400–520
+ *
+ * El mínimo de la tarjeta de notebook sale de la pantalla más chica de su
+ * franja: 1024 px con el menú abierto deja ~166 px a cada una de cuatro
+ * columnas. Los títulos de la página y de las secciones y las tarjetas de la
+ * cabina no cambian por franja (son los originales; el título de la página
+ * sigue la escala de `PageHeader`). Los frentes son dibujos y escalan con su
+ * lugar en el rack.
+ */
+.escala-estacion {
+  /* móvil */
+  --tarjeta-min: 160px;
+  --tarjeta-max: 360px;
+  --tarjeta-relleno-x: 16px;
+  --tarjeta-relleno-y: 12px;
+  --fs-codigo: 18px;
+  --fs-valor: 30px;
+  --fs-meta: 13px;
+
+  --meteo-min: 76px;
+  --meteo-max: 200px;
+  --meteo-gap: 12px;
+  --fs-meteo-rotulo: 13px;
+  --fs-meteo-valor: 20px;
+
+  --fs-det-codigo: 16px;
+  --fs-det-valor: 22px;
+  --fs-det-texto: 13px;
+  --fs-det-chico: 12px;
+  --det-fila-min: 68px;
+  --det-izquierda-min: 330px;
+  --det-izquierda-max: 420px;
+}
+
+@media (width >= 64rem) {
+  .escala-estacion {
+    /* notebook */
+    --tarjeta-min: 160px;
+    --tarjeta-max: 280px;
+    --tarjeta-relleno-x: 16px;
+    --tarjeta-relleno-y: 12px;
+    --fs-codigo: 18px;
+    --fs-valor: 28px;
+    --fs-meta: 12px;
+
+    --meteo-min: 76px;
+    --meteo-max: 168px;
+    --meteo-gap: 8px;
+    --fs-meteo-rotulo: 12px;
+    --fs-meteo-valor: 18px;
+
+    --fs-det-codigo: 16px;
+    --fs-det-valor: 22px;
+    --fs-det-texto: 13px;
+    --fs-det-chico: 12px;
+    --det-fila-min: 68px;
+    --det-izquierda-min: 330px;
+    --det-izquierda-max: 420px;
+  }
+}
+
+@media (width >= 120rem) {
+  .escala-estacion {
+    /* grande */
+    --tarjeta-min: 240px;
+    --tarjeta-max: 400px;
+    --tarjeta-relleno-x: 20px;
+    --tarjeta-relleno-y: 16px;
+    --fs-codigo: 22px;
+    --fs-valor: 40px;
+    --fs-meta: 15px;
+
+    --meteo-min: 140px;
+    --meteo-max: 220px;
+    --meteo-gap: 12px;
+    --fs-meteo-rotulo: 14px;
+    --fs-meteo-valor: 22px;
+
+    --fs-det-codigo: 20px;
+    --fs-det-valor: 28px;
+    --fs-det-texto: 15px;
+    --fs-det-chico: 14px;
+    --det-fila-min: 84px;
+    --det-izquierda-min: 400px;
+    --det-izquierda-max: 520px;
+  }
+}

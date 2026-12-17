@@ -119,7 +119,7 @@ function Eje({ horaria, className }: { horaria: boolean; className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "flex justify-between text-[12px] leading-none text-white/70",
+        "flex justify-between text-(length:--fs-det-chico) leading-none text-white/70",
         className,
       )}
     >
@@ -228,7 +228,7 @@ function Grafico({
         </div>
         <div
           aria-hidden="true"
-          className="flex w-[56px] shrink-0 flex-col justify-between text-right text-[12px] leading-none tabular-nums text-white/70"
+          className="flex w-[4.7em] shrink-0 flex-col justify-between text-right text-(length:--fs-det-chico) leading-none tabular-nums text-white/70"
         >
           {escala && <span>máx {formatoValor(escala.max, decimales)}</span>}
           {/* El BAM va en otra escala de tiempo que el resto: se dice. */}
@@ -282,7 +282,7 @@ function Valor({
   return (
     <span
       className={cn(
-        "text-[22px] font-semibold leading-none tabular-nums 2xl:text-[26px]",
+        "text-(length:--fs-det-valor) font-semibold leading-none tabular-nums",
         sinDatos ? "text-white/35" : !acento && "text-white",
       )}
       style={!sinDatos && acento ? { color: acento } : undefined}
@@ -292,7 +292,8 @@ function Valor({
   );
 }
 
-const ANCHO_IZQUIERDA = "lg:w-[clamp(330px,29%,460px)]";
+const ANCHO_IZQUIERDA =
+  "lg:w-[clamp(var(--det-izquierda-min),29%,var(--det-izquierda-max))]";
 const RELLENO = "px-4";
 
 function Fila({
@@ -333,13 +334,13 @@ function Fila({
         )}
       >
         <div className="flex min-w-0 items-baseline gap-2 leading-tight">
-          <h3 className="text-[16px] font-semibold text-white 2xl:text-[18px]">
+          <h3 className="text-(length:--fs-det-codigo) font-semibold text-white">
             <ConSubindices texto={ultimaLectura.parametro} />
           </h3>
-          <span className="truncate text-[13px] text-white/70">
+          <span className="truncate text-(length:--fs-det-texto) text-white/70">
             {NOMBRE[t.measurement]}
           </span>
-          <span className="ml-auto shrink-0 whitespace-nowrap text-[13px] font-semibold text-white/70">
+          <span className="ml-auto shrink-0 whitespace-nowrap text-(length:--fs-det-texto) font-semibold text-white/70">
             {sinDatos ? (
               sinLectura(ultima, ahora)
             ) : (
@@ -360,7 +361,7 @@ function Fila({
             <span key={l.parametro} className="flex items-baseline gap-1">
               {varios && (
                 // La muestra de la línea dice cuál es cuál en la curva.
-                <span className="flex items-center gap-1 self-center text-[12px] font-semibold text-white/70">
+                <span className="flex items-center gap-1 self-center text-(length:--fs-det-chico) font-semibold text-white/70">
                   <Muestra i={i} />
                   <span>
                     <ConSubindices texto={l.parametro} />
@@ -369,7 +370,9 @@ function Fila({
               )}
               <Valor t={t} valor={l.valor} decimales={l.decimales} />
               {i === t.lecturas.length - 1 && (
-                <span className="text-[13px] text-white/70">{l.unidad}</span>
+                <span className="text-(length:--fs-det-texto) text-white/70">
+                  {l.unidad}
+                </span>
               )}
             </span>
           ))}
@@ -405,10 +408,10 @@ export function ContaminantesDetallada({
       <div
         className="flex flex-col gap-1.5 lg:grid lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
         style={{
-          // Cada fila al menos 68 px (código, valor y una curva legible): si
-          // no entran, scrollean dentro de la sección y la meteorológica no
-          // se corta.
-          gridTemplateRows: `repeat(${tarjetas.length},minmax(68px,1fr))`,
+          // Cada fila al menos `--det-fila-min` (código, valor y una curva
+          // legible; `escala.css`): si no entran, scrollean dentro de la
+          // sección y la meteorológica no se corta.
+          gridTemplateRows: `repeat(${tarjetas.length},minmax(var(--det-fila-min),1fr))`,
         }}
       >
         {tarjetas.map((t, i) => (

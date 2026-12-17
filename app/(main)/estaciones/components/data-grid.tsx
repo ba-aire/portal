@@ -43,7 +43,7 @@ export default function DataGrid({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)_auto] lg:[--gap-meteo:8px] xl:[--gap-meteo:12px] [--max-tarjeta:280px] [--max-meteo:168px] min-[1920px]:[--max-tarjeta:340px] min-[1920px]:[--max-meteo:200px]",
+        "flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)_auto]",
         // Compacta mide la grilla (`ALTO_CONTAMINANTES`) para el tamaño de sus
         // tarjetas. En las tres vistas la meteorológica va abajo de todo.
         vista === "compacta" && "lg:[container-type:size]",
