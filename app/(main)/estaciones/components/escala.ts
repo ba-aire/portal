@@ -42,6 +42,8 @@ export const FRANJAS = {
     /** Detallada: ancho de la columna del código y el valor. */
     "det-izquierda-min": [330, 330, 400],
     "det-izquierda-max": [420, 420, 520],
+    /** Frentes: piso de los textos chicos de las pantallas (frentes.css). */
+    "fs-lcd-min": [11, 11, 12],
   },
   /** Tamaños de letra. */
   texto: {
@@ -79,6 +81,7 @@ export const VARIABLES: Record<keyof typeof FRANJAS.variables, string> = {
     "[--det-izquierda-min:330px] tv:[--det-izquierda-min:400px]",
   "det-izquierda-max":
     "[--det-izquierda-max:420px] tv:[--det-izquierda-max:520px]",
+  "fs-lcd-min": "[--fs-lcd-min:11px] tv:[--fs-lcd-min:12px]",
 };
 
 /** La clase de la raíz de la página: todas las variables. */

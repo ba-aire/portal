@@ -8,6 +8,12 @@
  * posiciona en porcentajes sobre el marco que dibuja su chasis; si se mueve el
  * marco en chasis.tsx, hay que mover también estos porcentajes.
  *
+ * Los textos chicos de las pantallas (rótulos, unidades, la barra de arriba
+ * y la de abajo) tienen un piso, `--fs-lcd-min` de `escala.ts`: en una
+ * notebook el frente mide ~290 px y, escalados con el dibujo, quedaban de 7 a
+ * 9 px, ilegibles (2026-12-17). Los valores grandes y el dibujo del chasis
+ * siguen escalando sin piso.
+ *
  * Los colores son del equipo, no del tema: un analizador es igual de día y de
  * noche.
  */
@@ -86,7 +92,7 @@
   column-gap: 1.6cqi;
 }
 .fa-p {
-  font-size: calc(var(--fz) * 0.55cqi);
+  font-size: max(calc(var(--fz) * 0.55cqi), var(--fs-lcd-min, 0px));
 }
 .fa-v {
   font-size: calc(var(--fz) * 1cqi);
@@ -95,7 +101,7 @@
   line-height: 1.05;
 }
 .fa-u {
-  font-size: calc(var(--fz) * 0.4cqi);
+  font-size: max(calc(var(--fz) * 0.4cqi), var(--fs-lcd-min, 0px));
   min-width: 5.5cqi;
 }
 .fa-sub {
@@ -134,7 +140,7 @@
   display: flex;
   justify-content: space-between;
   gap: 2cqi;
-  font-size: 2.5cqi;
+  font-size: max(2.5cqi, var(--fs-lcd-min, 0px));
   line-height: 1.2;
   padding: 0.15cqi 1.4cqi;
   background: #cfe5ff;
@@ -174,7 +180,7 @@
   border-bottom: 0.25cqi solid rgb(255 255 255 / 85%);
 }
 .fa-lcd--serinus .fa-lbl {
-  font-size: 3cqi;
+  font-size: max(3cqi, var(--fs-lcd-min, 0px));
 }
 .fa-lcd--serinus .fa-filas {
   gap: 0.15cqi;
@@ -185,7 +191,7 @@
 .fa-lcd--serinus .fa-pie {
   display: flex;
   justify-content: space-between;
-  font-size: 2.9cqi;
+  font-size: max(2.9cqi, var(--fs-lcd-min, 0px));
   line-height: 1.15;
   padding: 0.2cqi 1.4cqi;
   border-top: 0.25cqi solid rgb(255 255 255 / 85%);
@@ -206,7 +212,7 @@
   justify-content: space-between;
   background: #1e3f8f;
   color: #fff;
-  font-size: 2.9cqi;
+  font-size: max(2.9cqi, var(--fs-lcd-min, 0px));
   padding: 0.3cqi 1.4cqi;
 }
 .fa-lcd--teledyne .fa-cuerpo {
@@ -221,7 +227,7 @@
   background: #2f6fd6;
   color: #fff;
   font-weight: 700;
-  font-size: 3.6cqi;
+  font-size: max(3.6cqi, var(--fs-lcd-min, 0px));
   padding: 0.3cqi 1.6cqi;
   border-radius: 0.8cqi;
 }
@@ -232,7 +238,7 @@
   line-height: 1;
 }
 .fa-lcd--teledyne .fa-u {
-  font-size: 3.2cqi;
+  font-size: max(3.2cqi, var(--fs-lcd-min, 0px));
   color: #4b5d7a;
   margin-left: 0.8cqi;
   min-width: 0;
@@ -242,7 +248,7 @@
   justify-content: space-between;
   align-items: center;
   background: #e2e8f4;
-  font-size: 2.8cqi;
+  font-size: max(2.8cqi, var(--fs-lcd-min, 0px));
   padding: 0.3cqi 1.4cqi;
 }
 .fa-lcd--teledyne .fa-dot {
@@ -268,7 +274,7 @@
 .fa-lcd--bam .fa-barra {
   display: flex;
   justify-content: space-between;
-  font-size: 2.8cqi;
+  font-size: max(2.8cqi, var(--fs-lcd-min, 0px));
   line-height: 1.2;
   padding: 0.1cqi 1cqi;
   border-bottom: 0.2cqi solid currentColor;
