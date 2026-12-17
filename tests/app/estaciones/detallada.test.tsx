@@ -137,13 +137,13 @@ describe("anchoRack", () => {
 });
 
 describe("GrillaFrentes", () => {
-  it("con un solo analizador, el resto de los lugares lleva tapas ciegas", () => {
+  it("con un solo analizador, el resto de los lugares queda vacío", () => {
     const tarjetas = tarjetasDeEstacion(
       [{ measurement: "co", marca: "THERMO", modelo: "48i", serie: "1" }],
       datos({ co_mean: 0.42, co_mean_status: "k" }),
     );
     const html = renderToStaticMarkup(<GrillaFrentes tarjetas={tarjetas} />);
-    expect(html.match(/aspect-\[12\/5\]/g)).toHaveLength(5);
+    expect(html.match(/md:aspect-\[12\/5\]/g)).toHaveLength(5);
     expect(html).toContain("Monóxido de carbono");
   });
 });

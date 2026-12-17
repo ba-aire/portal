@@ -11,8 +11,8 @@ import { TarjetaFrente } from "./frentes/frente-analizador";
  * los frentes montados uno debajo del otro como en la cabina (la maqueta B
  * del 2026-12-16, elegida ese mismo día después de probar la grilla). Cada
  * rack tiene un número fijo de lugares, tres para la estación completa, y los
- * que sobran llevan una tapa ciega: el frente tiene siempre el mismo tamaño y
- * una estación con un solo analizador no muestra un frente enorme. En el
+ * que sobran quedan vacíos: el frente tiene siempre el mismo tamaño y una
+ * estación con un solo analizador no muestra un frente enorme. En el
  * teléfono, una columna de frentes con el contaminante debajo, sin racks.
  */
 
@@ -42,19 +42,16 @@ const RIEL: CSSProperties = {
  */
 const ANCHO_FRENTE = "w-full lg:w-[min(100cqw,calc(100cqh_*_2.4))]";
 
-/** Un lugar vacío del rack: una tapa ciega del tamaño de un frente. */
-function TapaCiega() {
+/**
+ * Un lugar vacío del rack: el fondo del rack, sin nada montado. Ocupa su
+ * lugar para que los frentes tengan siempre el mismo tamaño.
+ */
+function LugarVacio() {
   return (
-    <div className="hidden min-h-0 md:block lg:[container-type:size]">
-      <div className="flex h-full items-center justify-center">
-        <div
-          className={`${ANCHO_FRENTE} flex aspect-[12/5] items-center justify-between rounded-[3px] border border-white/5 bg-gradient-to-b from-[#252c31] to-[#1c2226] px-[3%]`}
-        >
-          <span className="size-2 rounded-full bg-[#0f1316] shadow-[inset_0_1px_1px_rgb(255_255_255/0.08)]" />
-          <span className="size-2 rounded-full bg-[#0f1316] shadow-[inset_0_1px_1px_rgb(255_255_255/0.08)]" />
-        </div>
-      </div>
-    </div>
+    <div
+      aria-hidden="true"
+      className="hidden min-h-0 md:block md:aspect-[12/5] lg:aspect-auto"
+    />
   );
 }
 
@@ -114,8 +111,8 @@ function Rack({
           <Lugar key={t.measurement} t={t} />
         ))}
         {Array.from({ length: vacios }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: las tapas no tienen identidad.
-          <TapaCiega key={i} />
+          // biome-ignore lint/suspicious/noArrayIndexKey: los lugares vacíos no tienen identidad.
+          <LugarVacio key={i} />
         ))}
       </div>
       <div className="hidden w-3.5 shrink-0 rounded-sm md:block" style={RIEL} />
