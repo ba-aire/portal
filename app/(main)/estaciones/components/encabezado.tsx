@@ -84,7 +84,12 @@ function FechaHora() {
     <div className="whitespace-nowrap leading-tight">
       <div className={ROTULO}>{ahora ? fecha.format(ahora) : " "}</div>
       <div className={VALOR}>
-        <span className="size-[7px] rounded-[2px] bg-[#2f9e78]" aria-hidden />
+        {/* El punto que late dice que la página está en vivo (antes, una
+            pastilla «En vivo» al lado del título). */}
+        <span className="relative flex size-2" aria-hidden>
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
+          <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
+        </span>
         {/* Sin aria-live: anunciar cada segundo sería ruido. */}
         <time>{ahora ? hora.format(ahora) : "--:--:--"}</time>
       </div>
@@ -133,9 +138,10 @@ function SelectorVista({
 }
 
 /**
- * El encabezado de la página en vivo, en una franja (BAIRE-164): la estación y
- * «En vivo» a la izquierda; a la derecha la cabina, en el amarillo de sus
- * tarjetas de antes, la fecha con el reloj y, al final, el selector de la
+ * El encabezado de la página en vivo, en una franja (BAIRE-164): la estación a
+ * la izquierda, con el título de antes (negrita, mayúsculas); a la derecha la
+ * cabina, en el amarillo de sus tarjetas de antes, la fecha con el reloj y su
+ * punto que late, y, al final, el selector de la
  * vista, que cambia la página entera. Sin datos todavía (conectando, error)
  * queda solo el título.
  */
@@ -152,27 +158,18 @@ export function EncabezadoEstacion({
 }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-border pb-3">
-      <div className="flex items-center gap-3 self-stretch">
+      <div className="flex items-center gap-3">
         <div
           className={cn("h-6 w-1 rounded-full", claseFondoEstacion(location))}
         />
         <h1
           className={cn(
-            "whitespace-nowrap font-semibold tracking-tight text-primary",
+            "whitespace-nowrap font-bold uppercase tracking-wider text-primary",
             ESCALA_TITULO,
           )}
         >
           Estación {nombreEstacion(location)}
         </h1>
-        {data && (
-          <span className="inline-flex items-center gap-1.5 self-end rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-800">
-            <span className="relative flex size-2" aria-hidden>
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
-            </span>
-            En vivo
-          </span>
-        )}
       </div>
       {data && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:ml-auto">

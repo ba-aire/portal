@@ -4,6 +4,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  anchoTarjeta,
   ContaminantesCompacta,
   cardinal,
   grillaCompacta,
@@ -142,5 +143,13 @@ describe("TiraMeteorologica", () => {
     expect(html).toContain("80°");
     expect(html).toContain("E");
     expect(html).not.toContain("°C");
+  });
+});
+
+describe("anchoTarjeta", () => {
+  it("el menor entre el ancho de la columna y el que deja el alto a 1,6 : 1", () => {
+    expect(anchoTarjeta(4, 2)).toBe(
+      "min(calc((100cqw - 36px) / 4), calc((calc(100cqh - 100px - (100cqw - 7 * var(--gap-meteo)) / 8 / 1.6) - 12px) / 2 * 1.6))",
+    );
   });
 });

@@ -30,8 +30,6 @@ export const ESCALA_COMPACTA = {
   "--fs-codigo": "clamp(20px, 1vw + 1.1vh, 34px)",
   "--fs-nombre": "clamp(12px, 0.4vw + 0.5vh, 17px)",
   "--fs-estado": "clamp(13px, 0.45vw + 0.55vh, 18px)",
-  "--fs-valor-meteo": "clamp(18px, 0.9vw + 0.9vh, 32px)",
-  "--fs-rotulo-tira": "clamp(11px, 0.4vw + 0.35vh, 14px)",
 } as CSSProperties;
 
 export const ALARMA = "#ef476f";
@@ -148,6 +146,29 @@ export function grillaCompacta(n: number): { columnas: number; filas: number } {
   return { columnas, filas: Math.max(2, Math.ceil(n / columnas)) };
 }
 
+/** La proporción de todas las tarjetas de la página: 1,6 de ancho por 1 de alto. */
+export const PROPORCION = 1.6;
+
+/**
+ * El alto que les queda a los contaminantes desde lg, en la grilla de la
+ * página (`DataGrid`, que mide su tamaño): todo menos los dos títulos con su
+ * separación (28 + 12 px cada uno), la separación entre secciones (16 px) y la
+ * tira meteorológica, cuyo alto sale de su ancho: ocho tarjetas 1,6 : 1 con
+ * `--gap-meteo` entre ellas. Con 4 px de margen por redondeos.
+ */
+export const ALTO_CONTAMINANTES =
+  "calc(100cqh - 100px - (100cqw - 7 * var(--gap-meteo)) / 8 / 1.6)";
+
+/**
+ * El ancho de cada tarjeta desde lg: el que entra a lo ancho (las columnas y
+ * sus separaciones de 12 px) y, con la proporción fija, a lo alto
+ * (`ALTO_CONTAMINANTES`). Manda el menor; lo que sobra queda en blanco abajo
+ * de la página, con la meteorológica pegada a los contaminantes.
+ */
+export function anchoTarjeta(columnas: number, filas: number): string {
+  return `min(calc((100cqw - ${(columnas - 1) * 12}px) / ${columnas}), calc((${ALTO_CONTAMINANTES} - ${(filas - 1) * 12}px) / ${filas} * ${PROPORCION}))`;
+}
+
 /** El nombre de cada lectura: el NOₓ da tres, cada una con el suyo. */
 const NOMBRE_LECTURA: Record<string, string> = {
   NO: "Monóxido de nitrógeno",
@@ -217,7 +238,7 @@ function Valor({
   return (
     <div
       className={cn(
-        "text-[length:var(--fs-valor)] font-bold leading-none tracking-[-0.01em] tabular-nums",
+        "text-[clamp(24px,17cqi,80px)] font-bold leading-none tracking-[-0.01em] tabular-nums",
         atenuado ? "text-white/35" : !color && "text-white",
       )}
       style={!atenuado && color ? { color } : undefined}
@@ -246,40 +267,44 @@ function Tarjeta({
       aria-label={nombre}
       className={cn(
         SUPERFICIE,
-        "min-h-40 flex-col px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.6vh,20px)] text-primary-foreground/80 lg:min-h-0",
+        "aspect-[1.6] text-primary-foreground/80 [container-type:inline-size]",
       )}
     >
-      <header className="flex items-start justify-between gap-2 leading-tight">
-        <div className="min-w-0">
-          <h3 className="text-[length:var(--fs-codigo)] font-bold">
-            <ConSubindices texto={lectura.parametro} />
-          </h3>
-          <p className="truncate text-[length:var(--fs-nombre)] text-primary-foreground/60">
-            {nombre}
-          </p>
+      {/* La letra y los márgenes siguen al ancho de la tarjeta (cqi): con la
+          proporción fija, el contenido entra en cualquier tamaño. */}
+      <div className="flex size-full min-w-0 flex-col px-[6cqi] py-[4.5cqi]">
+        <header className="flex items-start justify-between gap-2 leading-tight">
+          <div className="min-w-0">
+            <h3 className="text-[clamp(15px,9cqi,34px)] font-bold">
+              <ConSubindices texto={lectura.parametro} />
+            </h3>
+            <p className="truncate text-[clamp(10px,5cqi,17px)] text-primary-foreground/60">
+              {nombre}
+            </p>
+          </div>
+          <span className="shrink-0 pt-[0.25em] text-[clamp(10px,5.4cqi,18px)] font-bold">
+            {lectura.unidad}
+          </span>
+        </header>
+
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <Valor
+            valor={formatoValor(lectura.valor, lectura.decimales)}
+            color={color}
+            atenuado={sinDatos}
+          />
         </div>
-        <span className="shrink-0 pt-[0.25em] text-[length:var(--fs-estado)] font-bold">
-          {lectura.unidad}
-        </span>
-      </header>
 
-      <div className="flex flex-1 items-center justify-center py-3">
-        <Valor
-          valor={formatoValor(lectura.valor, lectura.decimales)}
-          color={color}
-          atenuado={sinDatos}
-        />
+        <p className="truncate text-[clamp(10px,5.4cqi,18px)] font-bold">
+          {sinDatos ? (
+            sinLectura(ultima, ahora)
+          ) : (
+            <>
+              Estado: <span style={{ color }}>{textoEstado(status)}</span>
+            </>
+          )}
+        </p>
       </div>
-
-      <p className="text-[length:var(--fs-estado)] font-bold">
-        {sinDatos ? (
-          sinLectura(ultima, ahora)
-        ) : (
-          <>
-            Estado: <span style={{ color }}>{textoEstado(status)}</span>
-          </>
-        )}
-      </p>
     </article>
   );
 }
@@ -291,16 +316,22 @@ function Tarjeta({
 export function RotuloSeccion({
   id,
   children,
+  semibold = false,
 }: {
   id: string;
   children: ReactNode;
+  /** «Meteorológica» era semibold; «Contaminantes», bold. */
+  semibold?: boolean;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-3">
       <div className="h-6 w-1 rounded-full bg-primary" />
       <h2
         id={id}
-        className="text-lg font-bold uppercase tracking-wider text-foreground sm:text-xl"
+        className={cn(
+          "text-lg uppercase tracking-wider text-foreground sm:text-xl",
+          semibold ? "font-semibold" : "font-bold",
+        )}
       >
         {children}
       </h2>
@@ -324,23 +355,30 @@ export function ContaminantesCompacta({
   const tarjetas = tarjetasPorLectura(tarjetasOrdenadas(instrumentos, data));
   if (tarjetas.length === 0) return <SinAnalizadores />;
   const { columnas, filas } = grillaCompacta(tarjetas.length);
-  // Una columna en el teléfono; desde md, la grilla fija. Desde lg las filas
-  // reparten el alto de la sección; entre md y lg la página scrollea y cada
-  // tarjeta tiene su alto mínimo.
+  // Una columna en el teléfono; desde md, la grilla fija. Las tarjetas son
+  // siempre 1,6 : 1; desde lg el ancho es el que entra a lo ancho y a lo alto
+  // de la sección (`anchoTarjeta`), y lo que sobra queda en blanco.
   return (
-    <div
-      className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-[repeat(var(--columnas),minmax(0,1fr))] lg:grid-rows-[repeat(var(--filas),minmax(0,1fr))]"
-      style={{ "--columnas": columnas, "--filas": filas } as CSSProperties}
-    >
-      {tarjetas.map((tarjeta) => (
-        <Tarjeta
-          key={tarjeta.clave}
-          tarjeta={tarjeta}
-          status={data[CAMPO_STATUS[tarjeta.t.measurement]] as string | null}
-          ultima={data.timestamps[tarjeta.t.measurement]}
-          ahora={ahora}
-        />
-      ))}
+    <div>
+      <div
+        className="grid grid-cols-1 content-start gap-3 md:grid-cols-[repeat(var(--columnas),minmax(0,1fr))] lg:grid-cols-[repeat(var(--columnas),var(--ancho-tarjeta))]"
+        style={
+          {
+            "--columnas": columnas,
+            "--ancho-tarjeta": anchoTarjeta(columnas, filas),
+          } as CSSProperties
+        }
+      >
+        {tarjetas.map((tarjeta) => (
+          <Tarjeta
+            key={tarjeta.clave}
+            tarjeta={tarjeta}
+            status={data[CAMPO_STATUS[tarjeta.t.measurement]] as string | null}
+            ultima={data.timestamps[tarjeta.t.measurement]}
+            ahora={ahora}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -373,45 +411,49 @@ function DatoMeteo({
     m.key === "uv_mean" ? SunDim : m.key === "pa_mean" ? Gauge : m.icon;
   const viento = m.key === "dv_mean" && valor != null;
   return (
-    <div className="relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 px-2 py-2 text-center lg:px-1 xl:px-2 text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
-      {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta. */}
-      <div
-        className="flex max-w-full items-center gap-1.5 text-[length:var(--fs-rotulo-tira)] font-semibold"
-        title={m.nombre}
-      >
-        {/* Entre lg y xl las ocho tarjetas son angostas: sin ícono, el
-            rótulo entra entero. */}
-        <Icono
-          className="size-[1.2em] shrink-0 text-primary/80 lg:hidden xl:block"
-          aria-hidden
-        />
-        <span className="truncate">{CORTO[m.key] ?? m.nombre}</span>
-      </div>
-      <div className="flex flex-1 items-center py-[0.6vh]">
+    <div className="relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md [container-type:inline-size]">
+      {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta. La
+          letra sigue al ancho de la tarjeta (cqi), como en las de los
+          contaminantes. */}
+      <div className="flex size-full flex-col items-center px-[6cqi] py-[5cqi]">
         <div
-          className={cn(
-            "flex items-baseline gap-1 text-[length:var(--fs-valor-meteo)] font-bold leading-none tabular-nums",
-            valor == null && "text-primary/70",
-          )}
+          className="flex max-w-full items-center gap-1.5 text-[clamp(10px,11.5cqi,15px)] font-semibold"
+          title={m.nombre}
         >
-          {viento && (
-            // La flecha apunta hacia donde va el viento: el que viene del este
-            // (90°) sopla hacia el oeste.
-            <ArrowUp
-              className="size-[0.7em] self-center text-primary/70"
-              style={{ transform: `rotate(${valor + 180}deg)` }}
-              aria-hidden
-            />
-          )}
-          {viento
-            ? `${formatoValor(valor, 0)}°`
-            : formatoValor(valor, m.decimales)}
-          {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
-          {valor != null && (
-            <span className="text-[0.55em] font-medium text-primary/80">
-              {viento ? cardinal(valor) : m.unidad}
-            </span>
-          )}
+          {/* Entre lg y xl las ocho tarjetas son angostas: sin ícono, el
+            rótulo entra entero. */}
+          <Icono
+            className="size-[1.2em] shrink-0 text-primary/80 lg:hidden xl:block"
+            aria-hidden
+          />
+          <span className="truncate">{CORTO[m.key] ?? m.nombre}</span>
+        </div>
+        <div className="flex min-h-0 flex-1 items-center">
+          <div
+            className={cn(
+              "flex items-baseline gap-1 text-[clamp(15px,20cqi,32px)] font-bold leading-none tabular-nums",
+              valor == null && "text-primary/70",
+            )}
+          >
+            {viento && (
+              // La flecha apunta hacia donde va el viento: el que viene del este
+              // (90°) sopla hacia el oeste.
+              <ArrowUp
+                className="size-[0.7em] self-center text-primary/70"
+                style={{ transform: `rotate(${valor + 180}deg)` }}
+                aria-hidden
+              />
+            )}
+            {viento
+              ? `${formatoValor(valor, 0)}°`
+              : formatoValor(valor, m.decimales)}
+            {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
+            {valor != null && (
+              <span className="text-[0.7em] font-semibold text-primary/80">
+                {viento ? cardinal(valor) : m.unidad}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -432,10 +474,12 @@ export function TiraMeteorologica({
   return (
     <section
       aria-labelledby="titulo-meteorologica"
-      className={cn("flex min-h-0 flex-col gap-3", className)}
+      className={cn("flex flex-col gap-3", className)}
     >
-      <RotuloSeccion id="titulo-meteorologica">Meteorológica</RotuloSeccion>
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8 lg:gap-2 xl:gap-3">
+      <RotuloSeccion id="titulo-meteorologica" semibold>
+        Meteorológica
+      </RotuloSeccion>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8 lg:gap-(--gap-meteo)">
         {meteorologica.map((m) => (
           <DatoMeteo
             key={m.key}

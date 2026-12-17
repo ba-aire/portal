@@ -3,6 +3,7 @@
 import useHistoria from "@/hooks/useHistoria";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
+import { cn } from "@/lib/utils";
 import {
   ContaminantesCompacta,
   RotuloSeccion,
@@ -16,8 +17,8 @@ import type { Vista } from "./vista";
 
 /**
  * Lo que va debajo del encabezado, según la vista (BAIRE-164). Las tres llenan
- * la pantalla desde lg, sin scroll: los contaminantes en unas tres cuartas
- * partes del alto y la tira meteorológica en el resto. En el teléfono la
+ * la pantalla desde lg, sin scroll: la tira meteorológica, con sus tarjetas
+ * 1,6 : 1, toma su alto y los contaminantes el resto. En el teléfono la
  * página scrollea.
  */
 export default function DataGrid({
@@ -40,7 +41,16 @@ export default function DataGrid({
   const tarjetas = tarjetasOrdenadas(instrumentos, data);
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,70fr)_minmax(0,24fr)]">
+    <div
+      className={cn(
+        "flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:[--gap-meteo:8px] xl:[--gap-meteo:12px]",
+        // Compacta mide la grilla (`ALTO_CONTAMINANTES`) y apila las dos
+        // secciones arriba; Detallada y Frentes llenan el alto que queda.
+        vista === "compacta"
+          ? "lg:grid-rows-[auto_auto] lg:content-start lg:[container-type:size]"
+          : "lg:grid-rows-[minmax(0,1fr)_auto]",
+      )}
+    >
       <section
         aria-labelledby="titulo-contaminantes"
         className="flex min-h-0 flex-col gap-3"
