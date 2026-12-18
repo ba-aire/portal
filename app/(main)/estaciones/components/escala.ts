@@ -52,8 +52,11 @@ export const FRANJAS = {
      * Compacta: código, valor, unidad y estado. En móvil y notebook son los
      * de la página antes de BAIRE-93 (16, 30, 14 y 12: text-base, text-3xl,
      * text-sm y text-xs), que se volvieron a poner el 2026-12-18; grande
-     * conserva los suyos.
+     * conserva los suyos. Arriba, el equipo: marca y modelo en el título y
+     * el número de serie más chico debajo (2026-12-18).
      */
+    titulo: [14, 14, 18],
+    serie: [12, 12, 14],
     codigo: [16, 16, 22],
     valor: [30, 30, 40],
     unidad: [14, 14, 15],
@@ -62,8 +65,7 @@ export const FRANJAS = {
     meteoRotulo: [14, 14, 14],
     meteoValor: [20, 20, 22],
     meteoUnidad: [12, 12, 13],
-    /** Detallada: código, valor, nombre/unidad/estado, y máx/mín/eje. */
-    detCodigo: [16, 16, 20],
+    /** Detallada: valor, unidad/estado, y código/máx/mín/eje. */
     detValor: [22, 22, 28],
     detTexto: [13, 13, 15],
     detChico: [12, 12, 14],
@@ -97,6 +99,8 @@ export const ESCALA_ESTACION = Object.values(VARIABLES).join(" ");
 
 /** Los tamaños de letra de `FRANJAS.texto`. */
 export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
+  titulo: "text-[14px] tv:text-[18px]",
+  serie: "text-[12px] tv:text-[14px]",
   codigo: "text-[16px] tv:text-[22px]",
   valor: "text-[30px] tv:text-[40px]",
   unidad: "text-[14px] tv:text-[15px]",
@@ -104,7 +108,6 @@ export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
   meteoRotulo: "text-[14px]",
   meteoValor: "text-[20px] tv:text-[22px]",
   meteoUnidad: "text-[12px] tv:text-[13px]",
-  detCodigo: "text-[16px] tv:text-[20px]",
   detValor: "text-[22px] tv:text-[28px]",
   detTexto: "text-[13px] tv:text-[15px]",
   detChico: "text-[12px] tv:text-[14px]",
@@ -121,6 +124,16 @@ export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
 export const METEO_ANGOSTA = {
   rotulo: "@max-[100px]/meteo:text-[12px]",
   valor: "@max-[100px]/meteo:text-[18px]",
+} as const;
+
+/**
+ * La otra excepción: el título de una tarjeta de contaminante de menos de
+ * 180 px de ancho (167 px a 1024 con el menú abierto). A 14 px, «ACOEM
+ * SERINUS30» y «ECOTECH BAM1020» se cortaban; a 12 entran. Se mide la
+ * tarjeta (`@container/tarjeta`), como la meteorológica.
+ */
+export const TARJETA_ANGOSTA = {
+  titulo: "@max-[180px]/tarjeta:text-[12px]",
 } as const;
 
 /**

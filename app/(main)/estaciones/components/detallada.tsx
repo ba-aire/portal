@@ -11,13 +11,12 @@ import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import {
   ALARMA,
-  acentoDe,
   CALIBRACION,
   CAMPO_STATUS,
+  colorEstado,
   NOMBRE,
   SUPERFICIE,
   sinLectura,
-  sombraConAcento,
   textoEstado,
 } from "./compacta";
 import { DET_FILA_ALTA, TEXTO } from "./escala";
@@ -275,27 +274,27 @@ function Grafico({
 }
 
 function Valor({
-  t,
   valor,
   decimales,
+  color,
+  atenuado,
   alta,
 }: {
-  t: TarjetaAnalizador;
   valor: number | null;
   decimales: number;
+  color: string;
+  atenuado: boolean;
   alta: boolean;
 }) {
-  const acento = acentoDe(t);
-  const sinDatos = t.estado === "sindatos";
   return (
     <span
       className={cn(
         "font-semibold leading-none tabular-nums",
         TEXTO.detValor,
         alta && DET_FILA_ALTA.valor,
-        sinDatos ? "text-white/35" : !acento && "text-white",
+        atenuado && "text-white/35",
       )}
-      style={!sinDatos && acento ? { color: acento } : undefined}
+      style={atenuado ? undefined : { color }}
     >
       {formatoValor(valor, decimales)}
     </span>
@@ -323,7 +322,7 @@ function Fila({
   alta: boolean;
 }) {
   const sinDatos = t.estado === "sindatos";
-  const acento = acentoDe(t);
+  const color = colorEstado(status);
   const varios = t.lecturas.length > 1;
   const ultimaLectura = t.lecturas[t.lecturas.length - 1];
   return (
@@ -334,69 +333,40 @@ function Fila({
         RELLENO,
         "min-h-0 flex-col gap-2 py-2.5 lg:flex-row lg:items-stretch lg:gap-4 lg:py-2",
       )}
-      style={sombraConAcento(sinDatos ? undefined : acento)}
     >
-      {/* Arriba el código con el nombre y, contra la curva, el estado (sin el
-          rótulo «Estado:», que queda para el lector de pantalla); abajo el
-          valor. Abajo, el estado no entraba al lado de NO, NO₂ y NOₓ en una
-          notebook y bajaba a otra línea. Los dos juntos y centrados en la
-          fila: con `justify-between`, en una fila alta (105 px en 1440×900)
-          el valor quedaba pegado al piso, lejos de su código. */}
+      {/* Sin título (2026-12-18): el código de cada lectura a la izquierda
+          de su valor, chico como lo tenían NO, NO₂ y NOₓ (12 a 22: la proporción
+          del código y el valor de la Compacta), la unidad al final y el estado
+          debajo, con los colores de la Compacta. El nombre queda para el
+          lector de pantalla, en el aria-label de la fila. Los dos juntos y
+          centrados en la fila: con `justify-between`, en una fila alta
+          (105 px en 1440×900) el valor quedaba pegado al piso. */}
       <div
         className={cn(
-          "flex shrink-0 flex-col justify-center gap-1",
+          "flex shrink-0 flex-col justify-center gap-1.5",
           alta ? DET_FILA_ALTA.izquierda : ANCHO_IZQUIERDA,
         )}
       >
-        <div className="flex min-w-0 items-baseline gap-2 leading-tight">
-          <h3 className={cn("font-semibold text-white", TEXTO.detCodigo)}>
-            <ConSubindices texto={ultimaLectura.parametro} />
-          </h3>
-          <span className={cn("truncate text-white/70", TEXTO.detTexto)}>
-            {NOMBRE[t.measurement]}
-          </span>
-          <span
-            className={cn(
-              "ml-auto shrink-0 whitespace-nowrap font-semibold text-white/70",
-              TEXTO.detTexto,
-            )}
-          >
-            {sinDatos ? (
-              sinLectura(ultima, ahora)
-            ) : (
-              <>
-                <span className="sr-only">Estado: </span>
-                <span
-                  className={acento ? undefined : "text-white/80"}
-                  style={acento ? { color: acento } : undefined}
-                >
-                  {textoEstado(status)}
-                </span>
-              </>
-            )}
-          </span>
-        </div>
         <div className="flex flex-wrap items-baseline gap-x-2.5">
           {t.lecturas.map((l, i) => (
-            <span key={l.parametro} className="flex items-baseline gap-1">
-              {varios && (
-                // La muestra de la línea dice cuál es cuál en la curva.
-                <span
-                  className={cn(
-                    "flex items-center gap-1 self-center font-semibold text-white/70",
-                    TEXTO.detChico,
-                  )}
-                >
-                  <Muestra i={i} />
-                  <span>
-                    <ConSubindices texto={l.parametro} />
-                  </span>
+            <span key={l.parametro} className="flex items-baseline gap-1.5">
+              <h3
+                className={cn(
+                  "flex items-center gap-1 self-center font-semibold text-white/70",
+                  TEXTO.detChico,
+                )}
+              >
+                {/* La muestra de la línea dice cuál es cuál en la curva. */}
+                {varios && <Muestra i={i} />}
+                <span>
+                  <ConSubindices texto={l.parametro} />
                 </span>
-              )}
+              </h3>
               <Valor
-                t={t}
                 valor={l.valor}
                 decimales={l.decimales}
+                color={color}
+                atenuado={sinDatos}
                 alta={alta}
               />
               {i === t.lecturas.length - 1 && (
@@ -407,6 +377,20 @@ function Fila({
             </span>
           ))}
         </div>
+        <p
+          className={cn(
+            "truncate font-semibold text-white/70 leading-tight",
+            TEXTO.detTexto,
+          )}
+        >
+          {sinDatos ? (
+            sinLectura(ultima, ahora)
+          ) : (
+            <>
+              Estado: <span style={{ color }}>{textoEstado(status)}</span>
+            </>
+          )}
+        </p>
       </div>
       <div className="flex h-32 min-w-0 flex-1 flex-col lg:h-auto">
         <Grafico
