@@ -213,10 +213,16 @@
   background: #1e3f8f;
   color: #fff;
   font-size: max(2.9cqi, var(--fs-lcd-min, 0px));
+  /* Las dos franjas con el alto de línea de las otras pantallas: con el de
+     la fuente y la letra en su piso (--fs-lcd-min), en un frente de 280 px
+     (1024 con el menú abierto) sumaban 36 px de 63 y «Modo: ZERO» quedaba
+     cortado abajo. */
+  line-height: 1.2;
   padding: 0.3cqi 1.4cqi;
 }
 .fa-lcd--teledyne .fa-cuerpo {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -249,6 +255,7 @@
   align-items: center;
   background: #e2e8f4;
   font-size: max(2.8cqi, var(--fs-lcd-min, 0px));
+  line-height: 1.2;
   padding: 0.3cqi 1.4cqi;
 }
 .fa-lcd--teledyne .fa-dot {
