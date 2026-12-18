@@ -332,10 +332,12 @@ function Fila({
       {/* Arriba el código con el nombre y, contra la curva, el estado (sin el
           rótulo «Estado:», que queda para el lector de pantalla); abajo el
           valor. Abajo, el estado no entraba al lado de NO, NO₂ y NOₓ en una
-          notebook y bajaba a otra línea. */}
+          notebook y bajaba a otra línea. Los dos juntos y centrados en la
+          fila: con `justify-between`, en una fila alta (105 px en 1440×900)
+          el valor quedaba pegado al piso, lejos de su código. */}
       <div
         className={cn(
-          "flex shrink-0 flex-col justify-between gap-1",
+          "flex shrink-0 flex-col justify-center gap-1",
           ANCHO_IZQUIERDA,
         )}
       >
