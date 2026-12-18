@@ -3,7 +3,6 @@
 import { ArrowUp, Gauge, SunDim } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
-import { tituloEquipo } from "@/lib/inventario/titulos";
 import {
   type Lectura,
   type MeasurementAnalizador,
@@ -13,7 +12,7 @@ import {
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { METEO_ANGOSTA, RELLENO, TARJETA_ANGOSTA, TEXTO } from "./escala";
+import { METEO_ANGOSTA, RELLENO, TEXTO } from "./escala";
 import { formatoValor } from "./graficos";
 import { meteorologica } from "./items";
 
@@ -248,10 +247,7 @@ function Tarjeta({
   return (
     <article
       aria-label={nombre}
-      className={cn(
-        SUPERFICIE,
-        "@container/tarjeta aspect-[1.6] text-primary-foreground/80",
-      )}
+      className={cn(SUPERFICIE, "aspect-[1.6] text-primary-foreground/80")}
     >
       {/* La letra y el relleno son los de la franja de pantalla
           (`escala.ts`), fijos: no crecen con la tarjeta. */}
@@ -262,45 +258,23 @@ function Tarjeta({
           RELLENO.py,
         )}
       >
-        {/* Arriba, el equipo que mide: marca y modelo, y su número de
-            serie más chico (2026-12-18). Una lectura sin instrumento en el
-            inventario lo dice, como su frente en Frentes. */}
-        <header className="min-w-0 leading-tight">
-          <p
-            className={cn(
-              "truncate font-bold",
-              TEXTO.titulo,
-              TARJETA_ANGOSTA.titulo,
-            )}
-          >
-            {t.instrumento ? tituloEquipo(t.instrumento) : "Sin registrar"}
-          </p>
-          <p
-            className={cn(
-              "truncate font-semibold text-primary-foreground/60",
-              TEXTO.serie,
-            )}
-          >
-            {t.instrumento ? `N.º ${t.instrumento.serie}` : "en el inventario"}
-          </p>
+        <header className="flex items-start justify-between gap-2 leading-tight">
+          {/* Solo el código: el nombre queda para los lectores de pantalla,
+              en el aria-label de la tarjeta (2026-12-17). */}
+          <h3 className={cn("min-w-0 font-bold", TEXTO.codigo)}>
+            <ConSubindices texto={lectura.parametro} />
+          </h3>
+          <span className={cn("shrink-0 pt-[0.2em] font-bold", TEXTO.unidad)}>
+            {lectura.unidad}
+          </span>
         </header>
 
-        {/* El código a la izquierda del valor y la unidad a la derecha, en
-            la línea de base del valor. */}
         <div className="flex min-h-0 flex-1 items-center justify-center">
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <h3 className={cn("font-bold", TEXTO.codigo)}>
-              <ConSubindices texto={lectura.parametro} />
-            </h3>
-            <Valor
-              valor={formatoValor(lectura.valor, lectura.decimales)}
-              color={color}
-              atenuado={sinDatos}
-            />
-            <span className={cn("whitespace-nowrap font-bold", TEXTO.unidad)}>
-              {lectura.unidad}
-            </span>
-          </div>
+          <Valor
+            valor={formatoValor(lectura.valor, lectura.decimales)}
+            color={color}
+            atenuado={sinDatos}
+          />
         </div>
 
         <p className={cn("truncate font-bold", TEXTO.estado)}>
