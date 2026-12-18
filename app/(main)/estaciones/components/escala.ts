@@ -39,7 +39,8 @@ export const FRANJAS = {
     "meteo-gap": [12, 8, 12],
     /** Detallada: alto mínimo de cada fila (si no entran, scrollean). */
     "det-fila-min": [68, 68, 84],
-    /** Detallada: ancho de la columna del código y el valor. */
+    /** Detallada: ancho de la columna del código y el valor (y ver
+        `DET_FILA_ALTA`). */
     "det-izquierda-min": [330, 330, 400],
     "det-izquierda-max": [420, 420, 520],
     /** Frentes: piso de los textos chicos de las pantallas (frentes.css). */
@@ -120,6 +121,29 @@ export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
 export const METEO_ANGOSTA = {
   rotulo: "@max-[100px]/meteo:text-[12px]",
   valor: "@max-[100px]/meteo:text-[18px]",
+} as const;
+
+/**
+ * Detallada con filas altas: si cada fila mide 96 px o más (pantallas de
+ * ~900 px de alto en adelante: 105 px en 1440×900, 133 en Centenario con
+ * tres filas), el valor va a 28 px en lugar de 22, porque sobra alto y a 22
+ * quedaba chico al lado de la Compacta (30). En las filas bajas (70 px en
+ * 1536×730) no entra. Con 28, «NO 8,4 · NO₂ 17,9 · NOₓ 26,3 ppb» pide
+ * ~375 px y en los 330 de la columna saltaba a dos líneas: la columna pasa a
+ * 380 como mínimo, solo en las filas altas (siempre, a 1024 con el menú
+ * abierto, dejaba la curva en ~140 px). Y solo si la lista mide 900 px de
+ * ancho o más: en 1024 con el menú abierto (~700 px), aun con filas altas,
+ * la columna de 380 dejaba la curva en ~140 px; ahí queda en 22. Lo decide
+ * `ContaminantesDetallada`
+ * midiendo la primera fila, y lo aplica también al eje de tiempo, que va
+ * fuera de las filas y se alinea con ese ancho.
+ */
+export const DET_FILA_ALTA = {
+  minimo: 96,
+  anchoMinimo: 900,
+  valor: "lg:text-[28px]",
+  izquierda:
+    "lg:w-[clamp(max(var(--det-izquierda-min),380px),29%,var(--det-izquierda-max))]",
 } as const;
 
 /** El relleno de `FRANJAS.relleno`. */

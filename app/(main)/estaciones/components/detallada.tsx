@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
 import type {
   MeasurementAnalizador,
@@ -19,7 +20,7 @@ import {
   sombraConAcento,
   textoEstado,
 } from "./compacta";
-import { TEXTO } from "./escala";
+import { DET_FILA_ALTA, TEXTO } from "./escala";
 import { MODELOS_FRENTE } from "./frentes/modelos";
 import { formatoValor, trazo } from "./graficos";
 
@@ -277,10 +278,12 @@ function Valor({
   t,
   valor,
   decimales,
+  alta,
 }: {
   t: TarjetaAnalizador;
   valor: number | null;
   decimales: number;
+  alta: boolean;
 }) {
   const acento = acentoDe(t);
   const sinDatos = t.estado === "sindatos";
@@ -289,6 +292,7 @@ function Valor({
       className={cn(
         "font-semibold leading-none tabular-nums",
         TEXTO.detValor,
+        alta && DET_FILA_ALTA.valor,
         sinDatos ? "text-white/35" : !acento && "text-white",
       )}
       style={!sinDatos && acento ? { color: acento } : undefined}
@@ -308,12 +312,15 @@ function Fila({
   status,
   ultima,
   ahora,
+  alta,
 }: {
   t: TarjetaAnalizador;
   serie: SerieFila;
   status: string | null | undefined;
   ultima: string | Date | null | undefined;
   ahora: Date;
+  /** La fila mide `DET_FILA_ALTA.minimo` o más: valor a 28 y columna ancha. */
+  alta: boolean;
 }) {
   const sinDatos = t.estado === "sindatos";
   const acento = acentoDe(t);
@@ -338,7 +345,7 @@ function Fila({
       <div
         className={cn(
           "flex shrink-0 flex-col justify-center gap-1",
-          ANCHO_IZQUIERDA,
+          alta ? DET_FILA_ALTA.izquierda : ANCHO_IZQUIERDA,
         )}
       >
         <div className="flex min-w-0 items-baseline gap-2 leading-tight">
@@ -386,7 +393,12 @@ function Fila({
                   </span>
                 </span>
               )}
-              <Valor t={t} valor={l.valor} decimales={l.decimales} />
+              <Valor
+                t={t}
+                valor={l.valor}
+                decimales={l.decimales}
+                alta={alta}
+              />
               {i === t.lecturas.length - 1 && (
                 <span className={cn("text-white/70", TEXTO.detTexto)}>
                   {l.unidad}
@@ -407,6 +419,35 @@ function Fila({
   );
 }
 
+/**
+ * Si las filas son altas (`DET_FILA_ALTA`): mide la primera fila y el ancho
+ * de la lista cada vez que cambia su tamaño. El alto de una fila lo da la grilla (las
+ * filas se reparten el alto de la sección), no su contenido, así que el
+ * cambio de letra no lo vuelve a mover. En el teléfono también mide, pero las
+ * clases que activa son de `lg:`.
+ */
+function useFilasAltas() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [alta, setAlta] = useState(false);
+  useEffect(() => {
+    const lista = ref.current;
+    if (!lista || typeof ResizeObserver === "undefined") return;
+    const medir = () => {
+      const fila = lista.firstElementChild;
+      setAlta(
+        fila != null &&
+          fila.getBoundingClientRect().height >= DET_FILA_ALTA.minimo &&
+          lista.getBoundingClientRect().width >= DET_FILA_ALTA.anchoMinimo,
+      );
+    };
+    const observador = new ResizeObserver(medir);
+    observador.observe(lista);
+    medir();
+    return () => observador.disconnect();
+  }, []);
+  return [ref, alta] as const;
+}
+
 /** Los analizadores de la vista Detallada, uno por fila. */
 export function ContaminantesDetallada({
   tarjetas,
@@ -421,9 +462,11 @@ export function ContaminantesDetallada({
 }) {
   const series = tarjetas.map((t) => serieDeFila(t, historia));
   const todasHorarias = series.every((s) => s.horaria);
+  const [filas, alta] = useFilasAltas();
   return (
     <>
       <div
+        ref={filas}
         className="flex flex-col gap-1.5 lg:grid lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
         style={{
           // Cada fila al menos `--det-fila-min` (código, valor y una curva
@@ -440,12 +483,18 @@ export function ContaminantesDetallada({
             status={data[CAMPO_STATUS[t.measurement]] as string | null}
             ultima={data.timestamps[t.measurement]}
             ahora={ahora}
+            alta={alta}
           />
         ))}
       </div>
       {/* El eje de tiempo, una vez, alineado con las curvas (+1 px del borde). */}
       <div className="hidden shrink-0 gap-4 px-[17px] lg:flex">
-        <div className={cn("shrink-0", ANCHO_IZQUIERDA)} />
+        <div
+          className={cn(
+            "shrink-0",
+            alta ? DET_FILA_ALTA.izquierda : ANCHO_IZQUIERDA,
+          )}
+        />
         <Eje
           horaria={todasHorarias}
           className="mr-[60px] flex-1 text-muted-foreground"
