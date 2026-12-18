@@ -47,13 +47,20 @@ export const FRANJAS = {
   },
   /** Tamaños de letra. */
   texto: {
-    /** Compacta: código, valor, y unidad y estado. */
-    codigo: [18, 18, 22],
-    valor: [30, 28, 40],
-    meta: [13, 12, 15],
-    /** Meteorológica: rótulo y valor (la unidad va a 0,7 del valor). */
-    meteoRotulo: [13, 12, 14],
-    meteoValor: [20, 18, 22],
+    /**
+     * Compacta: código, valor, unidad y estado. En móvil y notebook son los
+     * de la página antes de BAIRE-93 (16, 30, 14 y 12: text-base, text-3xl,
+     * text-sm y text-xs), que se volvieron a poner el 2026-12-18; grande
+     * conserva los suyos.
+     */
+    codigo: [16, 16, 22],
+    valor: [30, 30, 40],
+    unidad: [14, 14, 15],
+    estado: [12, 12, 15],
+    /** Meteorológica: rótulo, valor y unidad; los originales (14, 20, 12). */
+    meteoRotulo: [14, 14, 14],
+    meteoValor: [20, 20, 22],
+    meteoUnidad: [12, 12, 13],
     /** Detallada: código, valor, nombre/unidad/estado, y máx/mín/eje. */
     detCodigo: [16, 16, 20],
     detValor: [22, 22, 28],
@@ -89,16 +96,31 @@ export const ESCALA_ESTACION = Object.values(VARIABLES).join(" ");
 
 /** Los tamaños de letra de `FRANJAS.texto`. */
 export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
-  codigo: "text-[18px] tv:text-[22px]",
-  valor: "text-[30px] lg:text-[28px] tv:text-[40px]",
-  meta: "text-[13px] lg:text-[12px] tv:text-[15px]",
-  meteoRotulo: "text-[13px] lg:text-[12px] tv:text-[14px]",
-  meteoValor: "text-[20px] lg:text-[18px] tv:text-[22px]",
+  codigo: "text-[16px] tv:text-[22px]",
+  valor: "text-[30px] tv:text-[40px]",
+  unidad: "text-[14px] tv:text-[15px]",
+  estado: "text-[12px] tv:text-[15px]",
+  meteoRotulo: "text-[14px]",
+  meteoValor: "text-[20px] tv:text-[22px]",
+  meteoUnidad: "text-[12px] tv:text-[13px]",
   detCodigo: "text-[16px] tv:text-[20px]",
   detValor: "text-[22px] tv:text-[28px]",
   detTexto: "text-[13px] tv:text-[15px]",
   detChico: "text-[12px] tv:text-[14px]",
 };
+
+/**
+ * La única excepción a la letra fija de la franja: una tarjeta meteorológica
+ * de menos de 100 px de ancho (1024 px con el menú abierto deja 81 px a cada
+ * una de las ocho) no tiene lugar para la letra original, 14 y 20: el rótulo
+ * se cortaba («Humed…») y «1008 hPa» tocaba los bordes. Ahí van 12 y 18, lo
+ * que entra. Se mide la tarjeta (`@container/meteo`), no la ventana: a 1024
+ * con el menú cerrado las tarjetas miden 105 px y llevan la original.
+ */
+export const METEO_ANGOSTA = {
+  rotulo: "@max-[100px]/meteo:text-[12px]",
+  valor: "@max-[100px]/meteo:text-[18px]",
+} as const;
 
 /** El relleno de `FRANJAS.relleno`. */
 export const RELLENO: Record<keyof typeof FRANJAS.relleno, string> = {

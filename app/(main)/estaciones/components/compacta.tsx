@@ -12,7 +12,7 @@ import {
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { RELLENO, TEXTO } from "./escala";
+import { METEO_ANGOSTA, RELLENO, TEXTO } from "./escala";
 import { formatoValor } from "./graficos";
 import { meteorologica } from "./items";
 
@@ -279,7 +279,7 @@ function Tarjeta({
           <h3 className={cn("min-w-0 font-bold", TEXTO.codigo)}>
             <ConSubindices texto={lectura.parametro} />
           </h3>
-          <span className={cn("shrink-0 pt-[0.2em] font-bold", TEXTO.meta)}>
+          <span className={cn("shrink-0 pt-[0.2em] font-bold", TEXTO.unidad)}>
             {lectura.unidad}
           </span>
         </header>
@@ -292,7 +292,7 @@ function Tarjeta({
           />
         </div>
 
-        <p className={cn("truncate font-bold", TEXTO.meta)}>
+        <p className={cn("truncate font-bold", TEXTO.estado)}>
           {sinDatos ? (
             sinLectura(ultima, ahora)
           ) : (
@@ -410,7 +410,7 @@ function DatoMeteo({
     m.key === "uv_mean" ? SunDim : m.key === "pa_mean" ? Gauge : m.icon;
   const viento = m.key === "dv_mean" && valor != null;
   return (
-    <div className="relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
+    <div className="@container/meteo relative aspect-[1.6] min-w-0 overflow-hidden rounded-xl border border-primary/60 bg-white bg-gradient-to-br from-secondary/20 to-secondary/50 text-center text-primary shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-300 hover:shadow-md">
       {/* El rótulo arriba; el valor, centrado en el resto de la tarjeta, con
           la letra de la franja de pantalla (`escala.ts`). */}
       <div className="flex size-full flex-col items-center px-2 py-2">
@@ -418,6 +418,7 @@ function DatoMeteo({
           className={cn(
             "flex max-w-full items-center gap-1.5 font-semibold",
             TEXTO.meteoRotulo,
+            METEO_ANGOSTA.rotulo,
           )}
           title={m.nombre}
         >
@@ -434,6 +435,7 @@ function DatoMeteo({
             className={cn(
               "flex items-baseline gap-1 font-bold leading-none tabular-nums",
               TEXTO.meteoValor,
+              METEO_ANGOSTA.valor,
               valor == null && "text-primary/70",
             )}
           >
@@ -451,7 +453,12 @@ function DatoMeteo({
               : formatoValor(valor, m.decimales)}
             {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
             {valor != null && (
-              <span className="text-[0.7em] font-semibold text-primary/80">
+              <span
+                className={cn(
+                  "font-semibold text-primary/80",
+                  TEXTO.meteoUnidad,
+                )}
+              >
                 {viento ? cardinal(valor) : m.unidad}
               </span>
             )}
