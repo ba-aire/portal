@@ -53,7 +53,7 @@ function buildCsp(nonce: string) {
     "connect-src 'self' https://tile.openstreetmap.org",
     "worker-src 'self' blob:",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'", // el portal no usa <base> (BAIRE-166)
     "form-action 'self'",
     "frame-ancestors 'none'",
     // Solo con HTTPS adelante: por HTTP haría pedir cada recurso por https.
