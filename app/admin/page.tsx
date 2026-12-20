@@ -10,7 +10,7 @@ export default async function RegisterPage() {
   const role = cookie.data.role;
 
   return (
-    <main className="flex min-h-screen flex-1 flex-col items-center gap-6 overflow-y-auto p-4 md:p-6">
+    <main className="flex min-h-dvh flex-1 flex-col items-center gap-6 overflow-y-auto p-4 md:p-6">
       {/* La página no tiene menú lateral: sin este enlace era un callejón sin
           salida y había que volver con el navegador. */}
       <Link

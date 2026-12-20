@@ -28,7 +28,7 @@ export default function Station({
   // Las tres vistas llenan la pantalla desde `lg`, sin scroll (BAIRE-164);
   // por debajo de 640 px de alto ya no entran y la página vuelve a
   // scrollear. En el teléfono la página scrollea como siempre. El alto es el
-  // del marco (h-screen con p-3), no un 100 % del contenedor: con un
+  // del marco (h-dvh con p-3), no un 100 % del contenedor: con un
   // porcentaje, si el contenido no entraba (las filas de Detallada) el
   // contenedor crecía y la meteorológica quedaba fuera de la pantalla.
   const pantalla = status === "open" && data;
@@ -41,7 +41,7 @@ export default function Station({
         pantalla
           ? // Contenedor `estacion` desde lg, con alto definido: lo mide la
             // variante `apaisado:` (globals.css).
-            "min-h-full lg:h-[calc(100vh-1.5rem)] lg:min-h-[640px] lg:[container:estacion/size]"
+            "min-h-full lg:h-[calc(100dvh-1.5rem)] lg:min-h-[640px] lg:[container:estacion/size]"
           : "h-full",
       )}
     >

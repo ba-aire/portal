@@ -132,7 +132,7 @@ export default function NuevoCilindro({
       <DialogTrigger asChild>
         <BotonDarDeAlta />
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Alta de un cilindro</DialogTitle>
           <DialogDescription>

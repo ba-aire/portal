@@ -322,7 +322,7 @@ export function InfoIndice({ indice }: { indice: Indice }) {
           pantalla. Alto máximo y scroll propio: no entra en una notebook.
           flex en vez del grid del Dialog: el grid estiraba su columna con la
           tabla y cortaba el texto. */}
-      <DialogContent className="flex max-h-[90vh] w-fit max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg p-4 sm:min-w-[min(48rem,calc(100vw-1.5rem))] sm:p-6">
+      <DialogContent className="flex max-h-[90svh] w-fit max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto rounded-lg p-4 sm:min-w-[min(48rem,calc(100vw-1.5rem))] sm:p-6">
         <DialogHeader className={`${SIN_ANCHO} pr-6 text-left`}>
           <DialogTitle className="text-primary">{texto.titulo}</DialogTitle>
           <DialogDescription>

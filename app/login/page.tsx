@@ -14,7 +14,7 @@ export const metadata = { title: "BA Aire - Ingresar" };
 
 export default function WelcomePage() {
   return (
-    <main className="flex flex-1 h-screen w-full flex-col items-center p-4 md:p-6 bg-primary">
+    <main className="flex flex-1 h-dvh w-full flex-col items-center p-4 md:p-6 bg-primary">
       <div className="flex items-center mb-8">
         <Avatar className="h-11 w-11 rounded-sm">
           <AvatarImage src={balogo.src} alt="" className={cn("bg-accent")} />

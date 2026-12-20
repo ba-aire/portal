@@ -134,6 +134,10 @@
   color utility to any element that depends on these defaults.
 */
 :root {
+  /* El portal es solo claro: que los controles nativos (el slider de hora del
+     ICA, las barras de scroll) no salgan oscuros en un sistema en modo
+     oscuro (BAIRE-167). */
+  color-scheme: light;
   /* Color Estaciones */
   --centenario: #118ab2;
   --cordoba: #ef476f;

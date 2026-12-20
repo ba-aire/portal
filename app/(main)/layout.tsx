@@ -31,7 +31,7 @@ export default async function InicioLayout({
       <AppSidebar />
       {/* min-w-0: sin esto, una tabla ancha (Descargas, Explorar Datos) estira
           el main más allá de la pantalla en vez de scrollear dentro de su caja. */}
-      <main className="w-full min-w-0 h-screen p-3">
+      <main className="w-full min-w-0 h-dvh p-3">
         <div className="flex flex-col h-full rounded bg-gray-50 shadow-md shadow-black/25 overflow-auto">
           {/* Sin migas: el menú marca dónde se está y el título de cada
               página lo dice; las fichas llevan un link a su lista. En
