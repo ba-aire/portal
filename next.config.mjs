@@ -12,7 +12,7 @@ const securityHeaders = [
   // La app no usa ninguna de estas APIs.
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    value: "camera=(), microphone=(), geolocation=()",
   },
   // Sin HSTS: el portal se sirve por HTTP dentro de la VPN (lib/https.ts). Si
   // vuelve el HTTPS: { key: "Strict-Transport-Security", value: "max-age=63072000" }.

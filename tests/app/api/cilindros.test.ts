@@ -217,6 +217,11 @@ describe("GET /api/inventario/documentos/:id", () => {
     expect(res.headers.get("content-disposition")).toBe(
       "inline; filename*=UTF-8''certificado%20%C3%B1and%C3%BA.pdf",
     );
+    // Lo subió un usuario: se abre aislado, sin scripts ni la sesión (BAIRE-166).
+    expect(res.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; sandbox",
+    );
+    expect(res.headers.get("cross-origin-resource-policy")).toBe("same-origin");
     expect(Buffer.from(await res.arrayBuffer()).toString()).toBe(PDF);
     expect(leerDocumento).toHaveBeenCalledWith(5);
   });

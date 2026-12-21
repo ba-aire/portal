@@ -37,6 +37,13 @@ export async function GET(
         "Content-Type": "application/pdf",
         "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(documento.nombre)}`,
         "Cache-Control": "private, max-age=3600",
+        // El PDF lo subió un usuario y se abre inline en el origen del portal.
+        // /api queda fuera del matcher de proxy.ts, así que sin esto la
+        // respuesta no lleva CSP: `sandbox` lo abre en un origen opaco, sin
+        // scripts ni acceso a la sesión, y CORP impide que otro sitio lo
+        // incruste. El visor de PDF de Chrome lo dibuja igual (BAIRE-166).
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Cross-Origin-Resource-Policy": "same-origin",
       },
     });
   } catch (error) {

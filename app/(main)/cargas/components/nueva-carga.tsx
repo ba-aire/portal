@@ -201,7 +201,7 @@ export default function NuevaCarga({
           Nueva carga
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nueva carga</DialogTitle>
           <DialogDescription>
