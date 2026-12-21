@@ -32,8 +32,8 @@ export default function DataGrid({
   instrumentos: InstrumentoVigente[];
   vista: Vista;
 }) {
-  // La historia solo la usa Detallada: sin ella no se pide.
-  const historia = useHistoria(vista === "detallada" ? location : null);
+  // La historia (las curvas) la usan Compacta y Detallada; Frentes no la pide.
+  const historia = useHistoria(vista === "frentes" ? null : location);
   // Se recalcula con cada mensaje del SSE (cada 5 s): alcanza para "hace N min".
   const ahora = new Date();
   // Los instalados (aunque no transmitan) y lo que transmite sin estar
@@ -68,6 +68,7 @@ export default function DataGrid({
             data={data}
             instrumentos={instrumentos}
             ahora={ahora}
+            historia={historia}
           />
         ) : vista === "detallada" ? (
           <ContaminantesDetallada

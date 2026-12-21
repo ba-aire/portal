@@ -49,15 +49,18 @@ export const FRANJAS = {
   /** Tamaños de letra. */
   texto: {
     /**
-     * Compacta: código, valor, unidad y estado. En móvil y notebook son los
-     * de la página antes de BAIRE-93 (16, 30, 14 y 12: text-base, text-3xl,
-     * text-sm y text-xs), que se volvieron a poner el 2026-12-18; grande
-     * conserva los suyos.
+     * Compacta: nombre con su código, valor, unidad, estado y los números del
+     * eje de la curva (2026-12-21). Valor, unidad y estado son los de la
+     * página antes de BAIRE-93 (30, 14 y 12: text-3xl, text-sm y text-xs),
+     * que se volvieron a poner el 2026-12-18; grande conserva los suyos. El
+     * nombre, 14 como la unidad; el eje, 11 como el mínimo de las pantallas
+     * de Frentes (`fs-lcd-min`).
      */
-    codigo: [16, 16, 22],
+    nombre: [14, 14, 18],
     valor: [30, 30, 40],
     unidad: [14, 14, 15],
     estado: [12, 12, 15],
+    eje: [11, 11, 12],
     /** Meteorológica: rótulo, valor y unidad; los originales (14, 20, 12). */
     meteoRotulo: [14, 14, 14],
     meteoValor: [20, 20, 22],
@@ -96,10 +99,11 @@ export const ESCALA_ESTACION = Object.values(VARIABLES).join(" ");
 
 /** Los tamaños de letra de `FRANJAS.texto`. */
 export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
-  codigo: "text-[16px] tv:text-[22px]",
+  nombre: "text-[14px] tv:text-[18px]",
   valor: "text-[30px] tv:text-[40px]",
   unidad: "text-[14px] tv:text-[15px]",
   estado: "text-[12px] tv:text-[15px]",
+  eje: "text-[11px] tv:text-[12px]",
   meteoRotulo: "text-[14px]",
   meteoValor: "text-[20px] tv:text-[22px]",
   meteoUnidad: "text-[12px] tv:text-[13px]",
@@ -119,6 +123,20 @@ export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
 export const METEO_ANGOSTA = {
   rotulo: "@max-[100px]/meteo:text-[12px]",
   valor: "@max-[100px]/meteo:text-[18px]",
+} as const;
+
+/**
+ * La otra: en una tarjeta de contaminante de menos de 200 px de ancho (167 a
+ * 1024 con el menú abierto) el nombre no entra («Óxidos de nitrógeno (NOₓ)»
+ * pide ~185 px a 14 px): queda solo el código. Y el estado (alarma,
+ * calibración) no entra al lado del valor: sube a la línea del código, que
+ * tiene lugar. Se mide la tarjeta (`@container/tarjeta`), como la
+ * meteorológica.
+ */
+export const TARJETA_ANGOSTA = {
+  nombre: "@max-[200px]/tarjeta:hidden",
+  estadoAlLado: "@max-[200px]/tarjeta:hidden",
+  estadoArriba: "hidden @max-[200px]/tarjeta:inline",
 } as const;
 
 /**

@@ -9,12 +9,15 @@ import {
   type TarjetaAnalizador,
   tarjetasDeEstacion,
 } from "@/lib/location/frentes";
+import type { Historia } from "@/lib/location/historia";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { METEO_ANGOSTA, RELLENO, TEXTO } from "./escala";
+import { CurvaTarjeta } from "./curva-tarjeta";
+import { METEO_ANGOSTA, RELLENO, TARJETA_ANGOSTA, TEXTO } from "./escala";
 import { formatoValor } from "./graficos";
 import { meteorologica } from "./items";
+import { type SerieFila, serieDeFila } from "./serie";
 
 /*
  * La vista Compacta (BAIRE-164, diseño elegido sobre maquetas el 2026-12-16):
@@ -230,62 +233,142 @@ function Valor({
   );
 }
 
+/** OK no se dice: el estado aparece solo si es otro (alarma, calibración, mantenimiento). */
+export function estadoAnormal(status: string | null | undefined): boolean {
+  return !!status && status !== "k" && status !== "v";
+}
+
+/** El nombre que se ve: el de PM₂.₅ sin su «2.5», que ya dice el código. */
+export function nombreVisible(nombre: string): string {
+  return nombre.replace(/ 2\.5$/, "");
+}
+
+/** «Zero cal», «Alarma equipo»: en su color, sin «OK». */
+function Estado({
+  status,
+  color,
+  className,
+}: {
+  status: string | null | undefined;
+  color: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn("whitespace-nowrap font-bold", TEXTO.estado, className)}
+      style={{ color }}
+    >
+      <span className="sr-only">Estado: </span>
+      {textoEstado(status)}
+    </span>
+  );
+}
+
 function Tarjeta({
   tarjeta,
   status,
   ultima,
   ahora,
+  serie,
 }: {
   tarjeta: TarjetaLectura;
   status: string | null | undefined;
   ultima: string | Date | null | undefined;
   ahora: Date;
+  serie: SerieFila;
 }) {
   const { t, lectura, nombre } = tarjeta;
   const sinDatos = t.estado === "sindatos";
   const color = colorEstado(status);
+  const i = Math.max(0, t.lecturas.indexOf(lectura));
+  const anormal = !sinDatos && estadoAnormal(status);
   return (
     <article
       aria-label={nombre}
-      className={cn(SUPERFICIE, "aspect-[1.6] text-primary-foreground/80")}
+      className={cn(
+        SUPERFICIE,
+        "@container/tarjeta aspect-[1.6] text-primary-foreground/80",
+      )}
     >
       {/* La letra y el relleno son los de la franja de pantalla
-          (`escala.ts`), fijos: no crecen con la tarjeta. */}
+          (`escala.ts`), fijos: no crecen con la tarjeta. Arriba el nombre con
+          su código, debajo el valor con su unidad (y el estado, si no es OK)
+          y en el resto la curva de los últimos minutos (2026-12-21). */}
       <div
         className={cn(
-          "flex size-full min-w-0 flex-col",
+          "flex size-full min-w-0 flex-col gap-1",
           RELLENO.px,
           RELLENO.py,
         )}
       >
-        <header className="flex items-start justify-between gap-2 leading-tight">
-          {/* Solo el código: el nombre queda para los lectores de pantalla,
-              en el aria-label de la tarjeta (2026-12-17). */}
-          <h3 className={cn("min-w-0 font-bold", TEXTO.codigo)}>
-            <ConSubindices texto={lectura.parametro} />
+        <header className="flex min-w-0 items-baseline justify-between gap-2">
+          <h3
+            className={cn(
+              "flex min-w-0 flex-1 font-bold leading-tight",
+              TEXTO.nombre,
+            )}
+            title={`${nombreVisible(nombre)} (${lectura.parametro})`}
+          >
+            {/* En una tarjeta angosta el nombre no entra: queda el código. */}
+            <span className={cn("min-w-0 truncate", TARJETA_ANGOSTA.nombre)}>
+              {nombreVisible(nombre)}
+            </span>
+            <span className="shrink-0 whitespace-pre">
+              <span className={TARJETA_ANGOSTA.nombre}> (</span>
+              <ConSubindices texto={lectura.parametro} />
+              <span className={TARJETA_ANGOSTA.nombre}>)</span>
+            </span>
           </h3>
-          <span className={cn("shrink-0 pt-[0.2em] font-bold", TEXTO.unidad)}>
-            {lectura.unidad}
-          </span>
+          {/* En una tarjeta angosta el estado no entra al lado del valor
+              (bajaba a otra línea y la curva quedaba en ~10 px): va acá, al
+              lado del código, que es lo único que queda en esta línea. */}
+          {anormal && (
+            <Estado
+              status={status}
+              color={color}
+              className={TARJETA_ANGOSTA.estadoArriba}
+            />
+          )}
         </header>
 
-        <div className="flex min-h-0 flex-1 items-center justify-center">
+        <div className="flex flex-wrap items-baseline gap-x-1.5 leading-none">
           <Valor
             valor={formatoValor(lectura.valor, lectura.decimales)}
             color={color}
             atenuado={sinDatos}
           />
+          <span
+            className={cn(
+              "font-bold",
+              TEXTO.unidad,
+              sinDatos && "text-white/35",
+            )}
+            style={sinDatos ? undefined : { color }}
+          >
+            {lectura.unidad}
+          </span>
+          {anormal && (
+            <Estado
+              status={status}
+              color={color}
+              className={cn("ml-1.5", TARJETA_ANGOSTA.estadoAlLado)}
+            />
+          )}
         </div>
 
-        <p className={cn("truncate font-bold", TEXTO.estado)}>
-          {sinDatos ? (
-            sinLectura(ultima, ahora)
-          ) : (
-            <>
-              Estado: <span style={{ color }}>{textoEstado(status)}</span>
-            </>
-          )}
-        </p>
+        <CurvaTarjeta
+          valores={serie.lineas[i] ?? []}
+          marcas={serie.marcas}
+          horaria={serie.horaria}
+          decimales={lectura.decimales}
+          unidad={lectura.unidad}
+          colores={{
+            ok: colorEstado("k"),
+            calibracion: colorEstado("m"),
+            alarma: colorEstado("a"),
+          }}
+          aviso={sinDatos ? sinLectura(ultima, ahora) : undefined}
+        />
       </div>
     </article>
   );
@@ -326,10 +409,13 @@ export function ContaminantesCompacta({
   data,
   instrumentos,
   ahora,
+  historia = null,
 }: {
   data: FullLocationData;
   instrumentos: InstrumentoVigente[];
   ahora: Date;
+  /** La de `useHistoria`: las curvas. Sin ella, los ejes vacíos. */
+  historia?: Historia | null;
 }) {
   // Los instalados (aunque no transmitan) y lo que transmite sin estar
   // registrado: el mismo cruce que Detallada y Frentes. NO, NO₂ y NOₓ van
@@ -360,6 +446,7 @@ export function ContaminantesCompacta({
             status={data[CAMPO_STATUS[tarjeta.t.measurement]] as string | null}
             ultima={data.timestamps[tarjeta.t.measurement]}
             ahora={ahora}
+            serie={serieDeFila(tarjeta.t, historia)}
           />
         ))}
       </div>

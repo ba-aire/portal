@@ -2,11 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
-import type {
-  MeasurementAnalizador,
-  TarjetaAnalizador,
-} from "@/lib/location/frentes";
-import type { EstadoMinuto, Historia } from "@/lib/location/historia";
+import type { TarjetaAnalizador } from "@/lib/location/frentes";
+import type { Historia } from "@/lib/location/historia";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import {
@@ -20,8 +17,8 @@ import {
   textoEstado,
 } from "./compacta";
 import { DET_FILA_ALTA, TEXTO } from "./escala";
-import { MODELOS_FRENTE } from "./frentes/modelos";
 import { formatoValor, trazo } from "./graficos";
+import { type SerieFila, serieDeFila, soloEn } from "./serie";
 
 /*
  * La vista Detallada (BAIRE-164, elegida sobre maquetas el 2026-12-16): una
@@ -30,63 +27,6 @@ import { formatoValor, trazo } from "./graficos";
  * última hora con una marca por minuto debajo. Todas las curvas comparten la escala de tiempo, así que
  * se comparan los equipos minuto a minuto; el eje va una sola vez, al pie.
  */
-
-/** Los campos de bronze de cada measurement, en el orden de sus lecturas. */
-const CAMPOS: Record<MeasurementAnalizador, string[]> = {
-  co: ["co"],
-  nox: ["no", "no2", "nox"],
-  o3: ["o3"],
-  so2: ["so2"],
-  pm10: ["pm10"],
-  pm25: ["pm25"],
-};
-
-export interface SerieFila {
-  /** Una línea por lectura (NO, NO₂ y NOₓ son tres), del punto más viejo al actual. */
-  lineas: Array<Array<number | null>>;
-  /** El estado de cada punto: la barra de marcas y el color de la curva. */
-  marcas: EstadoMinuto[];
-  /** El BAM da un valor por hora: sus últimas 24 horas, no la última hora. */
-  horaria: boolean;
-}
-
-/** La curva y las marcas de una fila, desde la historia (vacías sin ella). */
-export function serieDeFila(
-  t: TarjetaAnalizador,
-  historia: Historia | null,
-): SerieFila {
-  const horaria = t.clave ? MODELOS_FRENTE[t.clave]?.familia === "bam" : false;
-  if (horaria) {
-    const horas = historia?.horas[t.measurement] ?? [];
-    return {
-      horaria,
-      lineas: [horas.map((h) => h.valor)],
-      marcas: horas.map((h) => (h.valor == null ? "nada" : "ok")),
-    };
-  }
-  const minutos = historia?.minutos[t.measurement] ?? [];
-  return {
-    horaria,
-    lineas: CAMPOS[t.measurement].map((c) =>
-      minutos.map((m) => m.valores[c] ?? null),
-    ),
-    marcas: minutos.map((m) => m.estado),
-  };
-}
-
-/**
- * Solo los tramos en un estado, para pintarlos encima de su color. Entra
- * también el punto anterior: el segmento que llega al tramo va pintado.
- */
-export function soloEn(
-  valores: Array<number | null>,
-  marcas: EstadoMinuto[],
-  estado: EstadoMinuto,
-): Array<number | null> {
-  return valores.map((v, i) =>
-    marcas[i] === estado || marcas[i + 1] === estado ? v : null,
-  );
-}
 
 /** NO punteada y tenue, NO₂ intermedia, NOₓ la más fuerte (es la suma). */
 const ESTILO_LINEA = [

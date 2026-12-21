@@ -7,10 +7,16 @@ import {
   anchoTarjeta,
   ContaminantesCompacta,
   cardinal,
+  estadoAnormal,
   grillaCompacta,
   TiraMeteorologica,
   tarjetasPorLectura,
 } from "@/app/(main)/estaciones/components/compacta";
+import {
+  minutosQueEntran,
+  textoMarca,
+  topeRedondo,
+} from "@/app/(main)/estaciones/components/curva-tarjeta";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
@@ -151,5 +157,60 @@ describe("anchoTarjeta", () => {
     expect(anchoTarjeta(4, 2)).toBe(
       "clamp(var(--tarjeta-min), min(calc((100cqw - 36px) / 4), calc((calc(100cqh - 100px - min((100cqw - 7 * var(--meteo-gap)) / 8, var(--meteo-max)) / 1.6) - 12px) / 2 * 1.6)), var(--tarjeta-max))",
     );
+  });
+});
+
+describe("la curva de la tarjeta (2026-12-21)", () => {
+  it("60 minutos si entran a 3 px cada uno; si no 30; si no 20", () => {
+    expect(minutosQueEntran(228)).toBe(60);
+    expect(minutosQueEntran(180)).toBe(60);
+    expect(minutosQueEntran(120)).toBe(30);
+    expect(minutosQueEntran(60)).toBe(20);
+  });
+
+  it("el tope del eje es un número redondo que no queda debajo del máximo", () => {
+    expect(topeRedondo(17.3)).toBe(20);
+    expect(topeRedondo(41)).toBe(50);
+    expect(topeRedondo(0.58)).toBe(1);
+    expect(topeRedondo(0.42)).toBe(0.5);
+    expect(topeRedondo(2.4)).toBe(2.5);
+    expect(topeRedondo(20)).toBe(20);
+    expect(topeRedondo(0)).toBe(1);
+  });
+
+  it("las marcas del eje con coma y sin ceros de más", () => {
+    expect(textoMarca(0.5)).toBe("0,5");
+    expect(textoMarca(12.5)).toBe("12,5");
+    expect(textoMarca(20)).toBe("20");
+  });
+});
+
+describe("el estado en la tarjeta", () => {
+  it("OK no se dice; alarma, calibración y mantenimiento sí", () => {
+    expect(estadoAnormal("k")).toBe(false);
+    expect(estadoAnormal("v")).toBe(false);
+    expect(estadoAnormal(null)).toBe(false);
+    for (const s of ["a", "c", "z", "s", "m"])
+      expect(estadoAnormal(s)).toBe(true);
+  });
+
+  it("el nombre lleva el código entre paréntesis, y PM₂.₅ no repite su «2.5»", () => {
+    const html = renderToStaticMarkup(
+      <ContaminantesCompacta
+        data={datos({
+          co_mean: 0.42,
+          co_mean_status: "k",
+          pm25_mean: 11,
+          pm25_mean_status: "k",
+        })}
+        instrumentos={[]}
+        ahora={AHORA}
+      />,
+    );
+    expect(html).toContain("Monóxido de carbono");
+    expect(html).not.toContain("OK");
+    // El nombre entero queda en el aria-label; el que se ve, sin el «2.5».
+    expect(html).toContain(">Material particulado</span>");
+    expect(html).not.toContain(">Material particulado 2.5<");
   });
 });

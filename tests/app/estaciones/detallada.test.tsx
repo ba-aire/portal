@@ -3,16 +3,13 @@
 // la grilla de frentes y qué dice una fila según su estado.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import {
-  ContaminantesDetallada,
-  serieDeFila,
-  soloEn,
-} from "@/app/(main)/estaciones/components/detallada";
+import { ContaminantesDetallada } from "@/app/(main)/estaciones/components/detallada";
 import {
   anchoRack,
   GrillaFrentes,
   repartoRacks,
 } from "@/app/(main)/estaciones/components/grilla-frentes";
+import { serieDeFila, soloEn } from "@/app/(main)/estaciones/components/serie";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type { Historia, PuntoMinuto } from "@/lib/location/historia";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
