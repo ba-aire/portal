@@ -83,7 +83,7 @@ function Tarjeta({
           <span className="sr-only">{NOMBRE_LECTURA[l.codigo]} </span>
           <ConSubindices texto={l.parametro} />
         </b>
-        <span className={cn("font-semibold text-tenue", TEXTO.unidad)}>
+        <span className={cn("font-medium text-tenue", TEXTO.unidad)}>
           ({l.unidad})
         </span>
       </span>
@@ -98,7 +98,7 @@ function Tarjeta({
       </span>
       <span
         className={cn(
-          "block font-semibold leading-snug",
+          "block font-medium leading-snug",
           TEXTO.estado,
           sinDatos && TONO.sindatos.pastilla,
         )}

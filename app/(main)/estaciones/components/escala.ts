@@ -41,7 +41,7 @@ export const FRANJAS = {
     valor: [34, 34, 46],
     estado: [13, 13, 15],
     /** Los números y las horas de los ejes, y la fecha. */
-    eje: [12, 12, 13],
+    eje: [12, 12, 14],
     /** Los paneles: rótulo, dato, valor medido y sus aclaraciones. */
     rotulo: [13, 13, 15],
     dato: [14, 14, 17],
@@ -70,7 +70,7 @@ export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
   unidad: "text-[14px] tv:text-[17px]",
   valor: "text-[34px] tv:text-[46px]",
   estado: "text-[13px] tv:text-[15px]",
-  eje: "text-[12px] tv:text-[13px]",
+  eje: "text-[12px] tv:text-[14px]",
   rotulo: "text-[13px] tv:text-[15px]",
   dato: "text-[14px] tv:text-[17px]",
   meteo: "text-[18px] tv:text-[23px]",

@@ -241,8 +241,8 @@ describe("Cabina", () => {
 
 describe("El borde de una tarjeta de Lecturas", () => {
   it.each([
-    ["k", "border-[#08765a]"],
-    ["z", "border-[#8a5a00]"],
+    ["k", "border-[#0a8f6c]"],
+    ["z", "border-[#a86c00]"],
     ["a", "border-[#c2214a]"],
   ])(
     "con status %s, solo la elegida lleva el color de su estado",

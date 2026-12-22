@@ -34,7 +34,7 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
           "size-2 rounded-full",
           cortado
             ? "bg-[#c98500]"
-            : "animate-pulse bg-[#0a9b74] motion-reduce:animate-none",
+            : "animate-pulse bg-[#0a8f6c] motion-reduce:animate-none",
         )}
       />
       {cortado

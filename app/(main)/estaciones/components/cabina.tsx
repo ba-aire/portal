@@ -36,7 +36,7 @@ function Temperatura({ t }: { t: number | null }) {
       className="relative mt-2 mb-1 h-[5px] w-[calc((100%-16px)/2)] rounded-full bg-primary/12"
     >
       <span
-        className="absolute inset-y-0 rounded-full bg-[#3f8c72]"
+        className="absolute inset-y-0 rounded-full bg-[#0a8f6c]"
         style={{
           left: enBarra(REFERENCIA.min),
           right: `calc(100% - ${enBarra(REFERENCIA.max)})`,
