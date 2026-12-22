@@ -91,7 +91,7 @@ export function EncabezadoEstacion({
   onVista: (v: Vista) => void;
 }) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-primary/30 pb-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1
