@@ -13,7 +13,6 @@ import {
   PERIODOS,
   type Periodo,
   rachas,
-  resumen,
   serieDe,
   textoMarca,
   topeRedondo,
@@ -22,12 +21,7 @@ import {
 import { TEXTO } from "./escala";
 import { desdeCuando, TONO, textoEstado } from "./estado";
 import { diaMes, formatoValor, horaMinuto } from "./formato";
-import {
-  esAnormal,
-  type LecturaDeEquipo,
-  NOMBRE_LECTURA,
-  ValorLectura,
-} from "./lecturas";
+import { esAnormal, type LecturaDeEquipo, NOMBRE_LECTURA } from "./lecturas";
 import { Segmentos } from "./seccion";
 
 /**
@@ -96,11 +90,8 @@ export function Grafico({
   t,
   l,
   historia,
-  conValor,
 }: LecturaDeEquipo & {
   historia: Historia | null;
-  /** Es la única lectura: su nombre y su valor van en el encabezado. */
-  conValor: boolean;
 }) {
   const [pedido, setPedido] = useState<Periodo>("h1");
   const [foco, setFoco] = useState<number | null>(null);
@@ -116,7 +107,6 @@ export function Grafico({
   const hay = Object.values(serie.valores)
     .flat()
     .filter((v): v is number => v != null);
-  const r = resumen(propios, serie.estados);
   const desde =
     periodo === "h1"
       ? desdeCuando(historia?.minutos[t.measurement], t.estado)
@@ -161,7 +151,7 @@ export function Grafico({
   const dibuja = ancho > 0 && alto > 0 && hay.length > 0;
 
   return (
-    <div className="flex h-[320px] flex-col gap-1.5 rounded-[10px] border border-linea bg-white px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:px-4 tv:pt-4">
+    <div className="flex h-[320px] flex-col gap-1.5 rounded-xl border border-linea bg-white shadow-sm shadow-primary/15 px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:px-4 tv:pt-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
         <div className="min-w-0">
           <h3 className={cn("font-bold text-primary", TEXTO.seccion)}>
@@ -176,33 +166,8 @@ export function Grafico({
               </>
             )}
           </h3>
-          {conValor && <ValorLectura t={t} l={l} />}
         </div>
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-          {r && (
-            <span
-              className={cn("tabular-nums text-tenue", TEXTO.chico)}
-              title={
-                r.parcial ? "Calculado solo con lo medido en OK" : undefined
-              }
-            >
-              {varias && (
-                <b className="text-primary">
-                  <ConSubindices texto={l.parametro} />{" "}
-                </b>
-              )}
-              mín{" "}
-              <b className="text-primary">{formatoValor(r.min, l.decimales)}</b>{" "}
-              · prom{" "}
-              <b className="text-primary">
-                {formatoValor(r.prom, l.decimales)}
-              </b>{" "}
-              · máx{" "}
-              <b className="text-primary">{formatoValor(r.max, l.decimales)}</b>{" "}
-              {l.unidad}
-              {r.parcial && " · solo en OK"}
-            </span>
-          )}
           <Segmentos
             rotulo="Período"
             valor={periodo}

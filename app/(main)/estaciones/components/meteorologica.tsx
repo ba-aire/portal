@@ -90,18 +90,15 @@ function Panel({ data }: { data: FullLocationData }) {
           </div>
         </dl>
       </div>
-      <dl className="grid grid-cols-[1.22fr_1fr] gap-x-3 tabular-nums">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 tabular-nums tv:gap-y-5">
         {DATOS.map(([rotulo, campo, unidad, decimales]) => (
-          <div
-            key={campo}
-            className="flex items-baseline justify-between gap-1 whitespace-nowrap border-t border-[#cfe8e3] py-1 tv:py-2"
-          >
-            <dt className={cn("text-tenue", TEXTO.chico)}>{rotulo}</dt>
-            <dd className={cn("font-semibold", TEXTO.dato)}>
+          <div key={campo} className="whitespace-nowrap leading-tight">
+            <dt className={cn("text-tenue", TEXTO.rotulo)}>{rotulo}</dt>
+            <dd className={cn("mt-0.5 font-bold", TEXTO.meteo)}>
               {oRaya(data[campo], decimales)}
               {data[campo] != null && unidad && (
                 <span
-                  className={cn("ml-0.5 font-medium text-tenue", TEXTO.chico)}
+                  className={cn("ml-1 font-semibold text-tenue", TEXTO.rotulo)}
                 >
                   {unidad}
                 </span>
@@ -125,7 +122,7 @@ function Caja({
     <section
       aria-labelledby="meteorologica"
       className={cn(
-        "shrink-0 rounded-[10px] border px-3.5 py-2.5 text-primary tv:px-[18px] tv:py-4",
+        "shrink-0 rounded-xl border px-3.5 py-2.5 text-primary tv:px-[18px] tv:py-4",
         className,
       )}
     >
@@ -187,8 +184,10 @@ export function Meteorologica({
       </section>
     );
 
+  // El celeste original. Es translúcido: la base casi blanca, la que tenía la
+  // página, evita que se mezcle con el fondo.
   return (
-    <Caja className="border-[#cfe8e3] bg-[#eff8f6]">
+    <Caja className="border-primary/25 [background-color:var(--color-gray-50)] bg-gradient-to-br from-secondary/20 to-secondary/50 shadow-sm shadow-primary/15">
       <TituloSeccion id="meteorologica" barra="bg-[#3fb8a8]">
         Meteorológica
       </TituloSeccion>

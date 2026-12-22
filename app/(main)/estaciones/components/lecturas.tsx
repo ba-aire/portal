@@ -9,13 +9,10 @@ import type {
 } from "@/lib/location/frentes";
 import type { Historia } from "@/lib/location/historia";
 import { cn } from "@/lib/utils";
-import { Chispa } from "./chispa";
-import { esHoraria, serieDe } from "./curvas";
 import { TARJETA_ANGOSTA, TEXTO } from "./escala";
 import { sinLectura, TONO, textoCorto, textoEstado } from "./estado";
 import { formatoValor } from "./formato";
 import { Grafico } from "./grafico";
-import { TituloSeccion } from "./seccion";
 
 /** El nombre de cada lectura, por su parameter_code. */
 export const NOMBRE_LECTURA: Record<string, string> = {
@@ -47,142 +44,101 @@ export function columnasLecturas(n: number): number {
   return n <= 6 || n === 9 ? 3 : 4;
 }
 
+/** El borde de la tarjeta: rojo o ámbar como en Frentes, si no está en OK. */
+const BORDE: Record<EstadoFrente, string> = {
+  ok: "border-linea",
+  alarma: "border-[#ef476f] ring-1 ring-[#ef476f]",
+  calibracion: "border-[#dd9a00] ring-1 ring-[#dd9a00]",
+  sindatos: "border-dashed border-[#8fa5b1]",
+};
+
 export const esAnormal = (e: EstadoFrente) =>
   e === "alarma" || e === "calibracion";
 
-/** El valor con su unidad y, si no está en OK, su estado al lado. */
-export function ValorLectura({ t, l }: LecturaDeEquipo) {
-  return (
-    <span
-      className="flex items-baseline gap-1 whitespace-nowrap tabular-nums"
-      style={{ color: TONO[t.estado].texto }}
-    >
-      <b
-        className={cn(
-          "font-bold leading-[1.1] tracking-[-0.015em]",
-          TEXTO.valor,
-        )}
-      >
-        {l.valor == null ? "—" : formatoValor(l.valor, l.decimales)}
-      </b>
-      {l.valor != null && (
-        <span className={cn("font-semibold", TEXTO.unidad)}>{l.unidad}</span>
-      )}
-      {esAnormal(t.estado) && (
-        <span
-          className={cn(
-            "ml-1 self-center font-bold leading-tight",
-            TEXTO.estado,
-            TONO[t.estado].pastilla,
-            TARJETA_ANGOSTA.estadoAlLado,
-          )}
-        >
-          <span className={TARJETA_ANGOSTA.estadoEntero}>
-            {textoEstado(t.status)}
-          </span>
-          <span className={TARJETA_ANGOSTA.estadoCorto} aria-hidden>
-            {textoCorto(t.status)}
-          </span>
-        </span>
-      )}
-    </span>
-  );
-}
-
+/**
+ * Una lectura: su código, la unidad, el valor de ahora y el estado del equipo.
+ * Nada más (2026-12-22): la curva es la del gráfico de abajo, que la tarjeta
+ * elige. La única de su estación no elige nada y no es un botón.
+ */
 function Tarjeta({
   t,
   l,
-  historia,
   ahora,
   elegida,
-  gemela,
   onElegir,
 }: LecturaDeEquipo & {
-  historia: Historia | null;
   ahora: number;
   elegida: boolean;
-  /** La acompaña en el gráfico: viene del mismo equipo que la elegida. */
-  gemela: boolean;
-  onElegir: () => void;
+  onElegir?: () => void;
 }) {
-  const nombre = NOMBRE_LECTURA[l.codigo];
-  const horaria = esHoraria(t);
-  const sin = t.estado === "sindatos";
+  const tono = { color: TONO[t.estado].texto };
+  const clase = cn(
+    "block min-w-0 rounded-xl border bg-white px-3.5 pt-2.5 pb-2.5 text-left text-primary shadow-sm shadow-primary/15 [container:tarjeta/inline-size] tv:px-5 tv:py-4",
+    BORDE[t.estado],
+    onElegir
+      ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      : "w-full mediana:w-[calc((100%-24px)/3)]",
+    elegida && "outline-3 outline-solid outline-offset-2 outline-[#17857a]",
+  );
+  const contenido = (
+    <>
+      <span className="flex items-baseline justify-between gap-1.5">
+        <b className={cn("font-bold", TEXTO.codigo)}>
+          <span className="sr-only">{NOMBRE_LECTURA[l.codigo]} </span>
+          <ConSubindices texto={l.parametro} />
+        </b>
+        <span className={cn("font-semibold text-tenue", TEXTO.unidad)}>
+          ({l.unidad})
+        </span>
+      </span>
+      <span
+        className={cn(
+          "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums tv:my-2",
+          TEXTO.valor,
+        )}
+        style={tono}
+      >
+        {l.valor == null ? "—" : formatoValor(l.valor, l.decimales)}
+      </span>
+      <span
+        className={cn("block font-semibold leading-snug", TEXTO.estado)}
+        style={t.estado === "sindatos" ? tono : undefined}
+      >
+        {t.estado === "sindatos" ? (
+          sinLectura(t.ultima, ahora)
+        ) : (
+          <>
+            <span className="text-tenue">Estado: </span>
+            <b style={tono}>
+              <span className={TARJETA_ANGOSTA.estadoEntero}>
+                {textoEstado(t.status)}
+              </span>
+              <span className={TARJETA_ANGOSTA.estadoCorto} aria-hidden>
+                {textoCorto(t.status)}
+              </span>
+            </b>
+          </>
+        )}
+      </span>
+    </>
+  );
+  if (!onElegir) return <div className={clase}>{contenido}</div>;
   return (
     <button
       type="button"
       aria-pressed={elegida}
-      title={`Ver ${l.parametro} en el gráfico`}
+      title={`Ver ${NOMBRE_LECTURA[l.codigo]} (${l.parametro}) en el gráfico`}
       onClick={onElegir}
-      className={cn(
-        "min-w-0 flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] rounded-[10px] border bg-white text-left outline-hidden transition-[border-color,box-shadow] [container:tarjeta/inline-size] hover:border-[#a9bdc8] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
-        sin
-          ? "border-dashed border-[#b9c8d0] bg-transparent"
-          : gemela
-            ? "border-[#8fd0c6]"
-            : "border-linea",
-        elegida &&
-          "border-[#17a08f] shadow-[0_0_0_1px_#17a08f] hover:border-[#17a08f]",
-      )}
+      className={clase}
     >
-      <span className="flex h-full flex-col gap-0.5 px-3 pt-2.5 pb-2">
-        <span className="flex items-center justify-between gap-2">
-          <span
-            className={cn(
-              "truncate font-semibold text-[#2f4a5a]",
-              TEXTO.nombre,
-              TARJETA_ANGOSTA.nombre,
-            )}
-          >
-            <span className={TARJETA_ANGOSTA.sinNombre}>{nombre} (</span>
-            <ConSubindices texto={l.parametro} />
-            <span className={TARJETA_ANGOSTA.sinNombre}>)</span>
-          </span>
-          {esAnormal(t.estado) && (
-            <span
-              className={cn(
-                "font-bold leading-tight",
-                TEXTO.estado,
-                TONO[t.estado].pastilla,
-                TARJETA_ANGOSTA.estadoArriba,
-              )}
-            >
-              {textoCorto(t.status)}
-            </span>
-          )}
-        </span>
-        <span className="flex items-baseline">
-          <ValorLectura t={t} l={l} />
-          {horaria && !sin && (
-            <span
-              className={cn("ml-auto pl-2 text-tenue", TEXTO.chico)}
-              title="El BAM da un valor por hora: la curva es de las últimas 24 horas"
-            >
-              24 h
-            </span>
-          )}
-        </span>
-        {sin ? (
-          <span className={cn("leading-snug text-tenue", TEXTO.chico)}>
-            {sinLectura(t.ultima, ahora)}
-          </span>
-        ) : (
-          <span className="mt-1 mb-0.5 block h-[34px] tv:h-[60px]">
-            <Chispa
-              serie={serieDe(t, historia, horaria ? "h24" : "h1")}
-              codigo={l.codigo}
-            />
-          </span>
-        )}
-      </span>
+      {contenido}
     </button>
   );
 }
 
 /**
  * La vista Lecturas (BAIRE-164): una tarjeta por valor, que además elige qué se
- * ve en el gráfico de abajo. Con una sola lectura no hay nada que elegir: el
- * gráfico ocupa todo y su encabezado lleva el valor.
+ * ve en el gráfico de abajo.
  */
 export function Lecturas({
   tarjetas,
@@ -203,40 +159,36 @@ export function Lecturas({
       aria-labelledby="contaminantes"
       className="flex min-h-0 min-w-0 flex-col gap-3 tv:gap-4"
     >
-      <TituloSeccion id="contaminantes">Contaminantes</TituloSeccion>
+      <h2 id="contaminantes" className="sr-only">
+        Contaminantes
+      </h2>
       {!elegida ? (
         <p className={cn("text-tenue", TEXTO.dato)}>
           Esta estación no tiene analizadores instalados.
         </p>
       ) : (
         <>
-          {lecturas.length > 1 && (
-            <div
-              className="flex flex-wrap gap-3 [--col:2] mediana:[--col:var(--columnas)]"
-              style={
-                {
-                  "--columnas": columnasLecturas(lecturas.length),
-                } as CSSProperties
-              }
-            >
-              {lecturas.map((x) => (
-                <Tarjeta
-                  key={x.l.codigo}
-                  {...x}
-                  historia={historia}
-                  ahora={ahora}
-                  elegida={x === elegida}
-                  gemela={x.t === elegida.t}
-                  onElegir={() => setCodigo(x.l.codigo)}
-                />
-              ))}
-            </div>
-          )}
-          <Grafico
-            {...elegida}
-            historia={historia}
-            conValor={lecturas.length === 1}
-          />
+          <div
+            className="flex flex-wrap gap-3 [--col:2] mediana:[--col:var(--columnas)]"
+            style={
+              {
+                "--columnas": columnasLecturas(lecturas.length),
+              } as CSSProperties
+            }
+          >
+            {lecturas.map((x) => (
+              <Tarjeta
+                key={x.l.codigo}
+                {...x}
+                ahora={ahora}
+                elegida={lecturas.length > 1 && x === elegida}
+                onElegir={
+                  lecturas.length > 1 ? () => setCodigo(x.l.codigo) : undefined
+                }
+              />
+            ))}
+          </div>
+          <Grafico {...elegida} historia={historia} />
         </>
       )}
     </section>

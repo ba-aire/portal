@@ -7,7 +7,6 @@ import {
   marcasDeTiempo,
   marcasDeValor,
   rachas,
-  resumen,
   serieDe,
   textoMarca,
   topeRedondo,
@@ -120,19 +119,6 @@ describe("tramos", () => {
       { estado: "alarma", desde: 1, hasta: 2 },
       { estado: "calibracion", desde: 4, hasta: 4 },
     ]);
-  });
-});
-
-describe("resumen", () => {
-  it("cuenta solo los puntos en OK y dice si dejó alguno afuera", () => {
-    expect(resumen([10, 20, 400], ["ok", "ok", "calibracion"])).toEqual({
-      min: 10,
-      prom: 15,
-      max: 20,
-      parcial: true,
-    });
-    expect(resumen([10, null], ["ok", "nada"])?.parcial).toBe(false);
-    expect(resumen([5], ["alarma"])).toBeNull();
   });
 });
 

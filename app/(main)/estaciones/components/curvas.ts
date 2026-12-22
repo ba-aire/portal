@@ -1,6 +1,6 @@
 /**
  * @file Las cuentas de las curvas de /estaciones: de la historia a una serie, y
- * de la serie a sus tramos, su eje y su resumen. Sin React.
+ * de la serie a sus tramos y su eje. Sin React.
  */
 import type { TarjetaAnalizador } from "@/lib/location/frentes";
 import {
@@ -131,23 +131,6 @@ export function rachas(estados: EstadoMinuto[]): Tramo[] {
     else r.push({ estado: e, desde: i, hasta: i });
   });
   return r;
-}
-
-/** Mínimo, promedio y máximo de los puntos en OK; null si no hay ninguno. */
-export function resumen(
-  valores: Array<number | null>,
-  estados: EstadoMinuto[],
-): { min: number; prom: number; max: number; parcial: boolean } | null {
-  const ok = valores.filter(
-    (v, i): v is number => v != null && estados[i] === "ok",
-  );
-  if (!ok.length) return null;
-  return {
-    min: Math.min(...ok),
-    prom: ok.reduce((a, b) => a + b, 0) / ok.length,
-    max: Math.max(...ok),
-    parcial: ok.length < valores.filter((v) => v != null).length,
-  };
 }
 
 /** Un path con los puntos de un tramo; uno solo es un segmento de largo cero,

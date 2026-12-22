@@ -35,17 +35,18 @@ export const FRANJAS = {
     /** Los títulos de sección, el del gráfico y el de cada equipo. */
     seccion: [15, 15, 18],
     equipo: [15, 15, 19],
-    /** Una lectura: nombre con su código, valor, unidad y estado. */
-    nombre: [14, 14, 17],
-    valor: [28, 28, 38],
-    unidad: [13, 13, 15],
-    estado: [12, 12, 14],
+    /** Una lectura: código, unidad, valor y estado. */
+    codigo: [16, 16, 20],
+    unidad: [14, 14, 17],
+    valor: [34, 34, 46],
+    estado: [13, 13, 15],
     /** Los números y las horas de los ejes. */
     eje: [11, 11, 13],
     /** Los paneles: rótulo, dato, dato principal y sus aclaraciones. */
     rotulo: [13, 13, 15],
     dato: [14, 14, 17],
     destacado: [20, 20, 26],
+    meteo: [18, 18, 23],
     chico: [12, 12, 14],
     /** Las listas de la cabina y los datos de un equipo. */
     lista: [13, 13, 16],
@@ -66,31 +67,24 @@ export const ESCALA_ESTACION = Object.values(VARIABLES).join(" ");
 export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
   seccion: "text-[15px] tv:text-[18px]",
   equipo: "text-[15px] tv:text-[19px]",
-  nombre: "text-[14px] tv:text-[17px]",
-  valor: "text-[28px] tv:text-[38px]",
-  unidad: "text-[13px] tv:text-[15px]",
-  estado: "text-[12px] tv:text-[14px]",
+  codigo: "text-[16px] tv:text-[20px]",
+  unidad: "text-[14px] tv:text-[17px]",
+  valor: "text-[34px] tv:text-[46px]",
+  estado: "text-[13px] tv:text-[15px]",
   eje: "text-[11px] tv:text-[13px]",
   rotulo: "text-[13px] tv:text-[15px]",
   dato: "text-[14px] tv:text-[17px]",
   destacado: "text-[20px] tv:text-[26px]",
+  meteo: "text-[18px] tv:text-[23px]",
   chico: "text-[12px] tv:text-[14px]",
   lista: "text-[13px] tv:text-[16px]",
 };
 
 /**
- * La excepción a la letra fija: una tarjeta de lectura angosta. Se mide la
- * tarjeta (`@container/tarjeta`), no la ventana. Hasta 210 px el nombre baja a
- * 12 («Monóxido de nitrógeno (NO)» no entraba); hasta 180 no entra ni así:
- * queda solo el código y el estado sube a su línea. Hasta 240 el estado va
- * abreviado.
+ * En una tarjeta de lectura angosta (se mide la tarjeta, `@container/tarjeta`, no
+ * la ventana) el estado va abreviado: «Estado: Error de conexión» no entra.
  */
 export const TARJETA_ANGOSTA = {
-  nombre: "@max-[210px]/tarjeta:text-[12px]",
-  sinNombre: "@max-[180px]/tarjeta:hidden",
-  soloCodigo: "hidden @max-[180px]/tarjeta:inline",
-  estadoAlLado: "@max-[180px]/tarjeta:hidden",
-  estadoArriba: "hidden @max-[180px]/tarjeta:inline-block",
-  estadoEntero: "@max-[240px]/tarjeta:hidden",
-  estadoCorto: "hidden @max-[240px]/tarjeta:inline",
+  estadoEntero: "@max-[190px]/tarjeta:sr-only",
+  estadoCorto: "hidden @max-[190px]/tarjeta:inline",
 } as const;

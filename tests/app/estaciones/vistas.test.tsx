@@ -93,12 +93,24 @@ describe("Lecturas", () => {
     expect(html.match(/aria-pressed/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain("Monóxido de nitrógeno");
     expect(html).toContain("17,9");
-    expect(html).toMatch(/aria-pressed="true" title="Ver NO₂/);
+    expect(html).toMatch(
+      /aria-pressed="true" title="Ver Dióxido de nitrógeno \(NO₂\)/,
+    );
     expect(html).not.toContain("Alarma");
   });
 
   it("en alarma lo dice, no solo con el color", () => {
     expect(lecturas([nox], conNox("a"))).toContain("Alarma equipo");
+  });
+
+  it("una sola lectura lleva su tarjeta, que no elige nada", () => {
+    const html = lecturas(
+      [{ ...nox, measurement: "o3", modelo: "49i" }],
+      datos({ timestamps: { o3: AHORA }, o3_mean: 21.7, o3_mean_status: "k" }),
+    );
+    expect(html).toContain("21,7");
+    expect(html).toContain("Estado: ");
+    expect(html).not.toContain("en el gráfico");
   });
 
   it("un equipo que no transmite queda a la vista", () => {
