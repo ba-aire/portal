@@ -22,7 +22,7 @@ import { TEXTO } from "./escala";
 import { desdeCuando, TONO, textoEstado } from "./estado";
 import { diaMes, formatoValor, horaMinuto } from "./formato";
 import { esAnormal, type LecturaDeEquipo, NOMBRE_LECTURA } from "./lecturas";
-import { Segmentos } from "./seccion";
+import { Segmentos, SUPERFICIE } from "./seccion";
 
 /**
  * El trazo de cada línea cuando hay tres: el color ya dice el estado del equipo,
@@ -151,7 +151,12 @@ export function Grafico({
   const dibuja = ancho > 0 && alto > 0 && hay.length > 0;
 
   return (
-    <div className="flex h-[320px] flex-col gap-1.5 rounded-xl border border-linea bg-white shadow-sm shadow-primary/15 px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:px-4 tv:pt-4">
+    <div
+      className={cn(
+        "flex h-[320px] flex-col gap-1.5 rounded-xl border border-[#cbd7de] shadow-sm shadow-primary/15 px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:px-4 tv:pt-4",
+        SUPERFICIE,
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
         <div className="min-w-0">
           <h3 className={cn("font-bold text-primary", TEXTO.seccion)}>
@@ -229,7 +234,7 @@ export function Grafico({
                   x2={ancho - derecha}
                   y1={y(v)}
                   y2={y(v)}
-                  stroke={i === 0 ? "#9fb2bd" : "#e3eaee"}
+                  stroke={i === 0 ? "#9fb2bd" : "#d5dfe5"}
                 />
                 <text x={IZQUIERDA - 8} y={y(v) + 4} textAnchor="end">
                   {textoMarca(v)}

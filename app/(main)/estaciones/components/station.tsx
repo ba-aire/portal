@@ -48,7 +48,7 @@ export default function Station({
     // (globals.css). El alto va en el hijo: un contenedor no se mide a sí mismo.
     <div
       className={cn(
-        "flex w-full flex-1 flex-col bg-[linear-gradient(180deg,#c3dcea_0%,#d9e8f0_45%,#ecf3f7_100%)] leading-[1.35] [container:estacion/inline-size]",
+        "flex w-full flex-1 flex-col bg-white leading-[1.35] [container:estacion/inline-size]",
         ESCALA_ESTACION,
         FUENTES_FRENTE,
       )}
