@@ -5,34 +5,47 @@
 import type { EstadoFrente } from "@/lib/location/frentes";
 import type { EstadoMinuto } from "@/lib/location/historia";
 
-/** Texto del valor, línea de la curva y fondo del tramo en ese estado. */
+/**
+ * Texto del valor, línea de la curva, fondo del tramo, estado escrito y borde de
+ * la tarjeta elegida, en ese estado.
+ */
 export const TONO: Record<
   EstadoFrente,
-  { texto: string; linea: string; fondo: string; pastilla: string }
+  {
+    texto: string;
+    linea: string;
+    fondo: string;
+    pastilla: string;
+    elegida: string;
+  }
 > = {
   ok: {
     texto: "#08765a",
     linea: "#0a8f6c",
     fondo: "transparent",
     pastilla: "text-[#08765a]",
+    elegida: "border-[#08765a] ring-[#08765a]",
   },
   calibracion: {
     texto: "#8a5a00",
     linea: "#a86c00",
     fondo: "#fff1cc",
     pastilla: "rounded-[5px] bg-[#ffe6ad] px-1.5 py-0.5 text-[#734a00]",
+    elegida: "border-[#8a5a00] ring-[#8a5a00]",
   },
   alarma: {
     texto: "#c2214a",
     linea: "#c2214a",
     fondo: "#fde8ed",
     pastilla: "rounded-[5px] bg-[#fbd5de] px-1.5 py-0.5 text-[#a01439]",
+    elegida: "border-[#c2214a] ring-[#c2214a]",
   },
   sindatos: {
     texto: "#546a78",
     linea: "#546a78",
     fondo: "transparent",
     pastilla: "text-[#546a78]",
+    elegida: "border-[#546a78] ring-[#546a78]",
   },
 };
 

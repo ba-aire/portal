@@ -240,9 +240,15 @@ describe("Cabina", () => {
 });
 
 describe("El borde de una tarjeta de Lecturas", () => {
-  it("es navy solo en la elegida y no dice el estado", () => {
-    const html = lecturas([nox], conNox("a"));
-    expect(html.match(/border-primary ring-1 ring-primary/g)).toHaveLength(1);
-    expect(html).not.toMatch(/border-\[#(ef476f|dd9a00)\]/);
-  });
+  it.each([
+    ["k", "border-[#08765a]"],
+    ["z", "border-[#8a5a00]"],
+    ["a", "border-[#c2214a]"],
+  ])(
+    "con status %s, solo la elegida lleva el color de su estado",
+    (status, borde) => {
+      const html = lecturas([nox], conNox(status));
+      expect(html.split(borde)).toHaveLength(2);
+    },
+  );
 });

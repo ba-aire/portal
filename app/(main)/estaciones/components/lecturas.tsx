@@ -68,14 +68,13 @@ function Tarjeta({
   const clase = cn(
     "block min-w-0 rounded-xl px-3.5 pt-2.5 pb-2.5 text-left text-primary [container:tarjeta/inline-size] tv:px-5 tv:py-4",
     SUPERFICIE,
-    // El borde no dice el estado (lo dicen el valor y su texto, con fondo de
-    // color en alarma o calibración: el verde y el rojo solos no alcanzan): dice cuál está
-    // elegida, en navy. Punteado, si el equipo no transmite.
+    // El borde es gris claro, punteado si el equipo no transmite; el de la elegida
+    // es más grueso y del color de su estado, como el valor.
     t.estado === "sindatos" && "border-dashed border-[#b3c1cc]",
     onElegir
       ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       : "w-full mediana:w-[calc((100%-24px)/3)]",
-    elegida && "border-solid border-primary ring-1 ring-primary",
+    elegida && ["border-solid ring-1", TONO[t.estado].elegida],
   );
   const contenido = (
     <>
