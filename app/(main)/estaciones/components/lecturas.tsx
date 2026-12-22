@@ -36,13 +36,11 @@ export const lecturasDe = (tarjetas: TarjetaAnalizador[]): LecturaDeEquipo[] =>
   tarjetas.flatMap((t) => t.lecturas.map((l) => ({ t, l })));
 
 /**
- * Cuántas columnas: las que dejan filas parejas. Hasta cuatro, una fila; cinco,
- * seis y nueve, de a tres; el resto, de a cuatro.
+ * Cuántas columnas tiene la grilla: tres si alcanzan para una sola fila, o cuatro.
+ * Las tarjetas no se estiran para llenar la fila: todas miden lo mismo y, con la
+ * relación de aspecto fija, una fila toma cerca del 25 % del alto y dos, del 40 %.
  */
-export function columnasLecturas(n: number): number {
-  if (n <= 4) return Math.max(1, n);
-  return n <= 6 || n === 9 ? 3 : 4;
-}
+export const columnasLecturas = (n: number): number => (n <= 3 ? 3 : 4);
 
 export const esAnormal = (e: EstadoFrente) =>
   e === "alarma" || e === "calibracion";
@@ -65,13 +63,13 @@ function Tarjeta({
 }) {
   const sinDatos = t.estado === "sindatos";
   const clase = cn(
-    "flex min-w-0 flex-col justify-between rounded-xl border border-primary bg-gradient-to-br from-primary to-[#25485c] px-3.5 pt-2.5 pb-2.5 text-left shadow-tarjeta [container:tarjeta/inline-size] tv:px-5 tv:py-4",
+    "flex min-w-0 flex-col justify-between rounded-xl border border-primary bg-gradient-to-br from-primary to-[#25485c] px-3.5 pt-2.5 pb-2.5 text-left shadow-tarjeta [container:tarjeta/inline-size] mediana:aspect-[1.85] tv:px-5 tv:py-4",
     // Punteado si el equipo no transmite. La elegida lleva un anillo del color de
     // su estado, el mismo de su curva, separado de la tarjeta.
     sinDatos && "border-dashed border-[#8fa5b1]",
     onElegir
-      ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
-      : "w-full mediana:w-[calc((100%-24px)/3)]",
+      ? "outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
+      : "col-span-2 mediana:col-span-1",
     elegida && [
       "ring-[3px] ring-offset-2 ring-offset-white focus-visible:outline-offset-[6px]",
       TONO[t.estado].elegida,
@@ -154,9 +152,6 @@ export function Lecturas({
   const elegida =
     lecturas.find((x) => x.l.codigo === codigo) ?? lecturas[0] ?? null;
 
-  const columnas = columnasLecturas(lecturas.length);
-  const filas = Math.ceil(lecturas.length / columnas);
-
   return (
     <section
       aria-labelledby="contaminantes"
@@ -172,13 +167,10 @@ export function Lecturas({
       ) : (
         <>
           <div
-            // En la franja grande la altura se reparte: 20 % por fila de tarjetas
-            // y el resto para el gráfico; con dos filas, 40/60.
-            className="flex flex-wrap gap-3 [--col:2] mediana:[--col:var(--columnas)] tv:ancha:flex-[var(--parte)_0_0%] tv:ancha:min-h-min"
+            className="grid shrink-0 grid-cols-2 gap-3 mediana:grid-cols-[repeat(var(--columnas),minmax(0,1fr))]"
             style={
               {
-                "--columnas": columnas,
-                "--parte": Math.min(filas * 20, 50),
+                "--columnas": columnasLecturas(lecturas.length),
               } as CSSProperties
             }
           >
@@ -194,11 +186,7 @@ export function Lecturas({
               />
             ))}
           </div>
-          <Grafico
-            {...elegida}
-            historia={historia}
-            parte={100 - Math.min(filas * 20, 50)}
-          />
+          <Grafico {...elegida} historia={historia} />
         </>
       )}
     </section>

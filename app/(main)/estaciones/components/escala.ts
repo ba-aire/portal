@@ -25,7 +25,7 @@ export const FRANJAS = {
   /** Variables CSS: las usan los cálculos de ancho y las grillas. */
   variables: {
     /** Ancho de la columna de la meteorológica y la cabina. */
-    riel: [272, 272, 380],
+    riel: [272, 272, 340],
     /** Separación entre los frentes. */
     "frentes-gap": [14, 14, 18],
     /** Frentes: piso de los textos chicos de las pantallas (frentes.css). */
@@ -55,7 +55,7 @@ export const FRANJAS = {
 
 /** Las variables de `FRANJAS.variables`, en la raíz de la página. */
 export const VARIABLES: Record<keyof typeof FRANJAS.variables, string> = {
-  riel: "[--riel:272px] tv:[--riel:380px]",
+  riel: "[--riel:272px] tv:[--riel:340px]",
   "frentes-gap": "[--frentes-gap:14px] tv:[--frentes-gap:18px]",
   "fs-lcd-min": "[--fs-lcd-min:11px] tv:[--fs-lcd-min:12px]",
 };
