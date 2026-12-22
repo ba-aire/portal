@@ -243,11 +243,12 @@ export function Cabina({
         </div>
       </section>
     );
-  // El amarillo de siempre de la temperatura y la humedad de cabina, más claro.
+  // El amarillo de siempre de la temperatura y la humedad de cabina, más claro. Con
+  // dos columnas llega hasta abajo, a la par del gráfico; el contenido queda arriba.
   return (
     <section
       aria-labelledby="cabina"
-      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-[#d3dce6] bg-gradient-to-br from-accent/4 to-accent/12 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-3 tv:px-[18px] tv:py-4"
+      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-[#d3dce6] ancha:grow bg-gradient-to-br from-accent/4 to-accent/12 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-3 tv:px-[18px] tv:py-4"
     >
       {titulo}
       {contenido}
