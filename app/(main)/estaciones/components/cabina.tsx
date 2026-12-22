@@ -6,6 +6,7 @@ import {
   textoConcentracion,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
+import type { TarjetaAnalizador } from "@/lib/location/frentes";
 import type {
   CilindroConectado,
   InstrumentoVigente,
@@ -13,6 +14,8 @@ import type {
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
+import { TONO, textoCorto } from "./estado";
+import { nombreEquipo, urlFicha } from "./frentes/ficha";
 import { oRaya, tieneMeteo } from "./meteorologica";
 import { TituloSeccion } from "./seccion";
 
@@ -24,10 +27,10 @@ const enBarra = (t: number) =>
 
 function Temperatura({ t }: { t: number | null }) {
   return (
-    <div>
+    <div className="grid grid-cols-2 items-center gap-4">
       <div
         aria-hidden="true"
-        className="relative mt-1.5 h-[5px] rounded-full bg-primary/12"
+        className="relative h-[5px] rounded-full bg-primary/12"
       >
         <span
           className="absolute inset-y-0 rounded-full bg-[#9cc9b8]"
@@ -43,9 +46,8 @@ function Temperatura({ t }: { t: number | null }) {
           />
         )}
       </div>
-      <p className={cn("mt-1 text-tenue", TEXTO.eje)}>
-        <span className="sr-only">Referencia: </span>
-        {REFERENCIA.min} a {REFERENCIA.max} °C
+      <p className={cn("text-tenue", TEXTO.eje)}>
+        Temp. de {REFERENCIA.min} a {REFERENCIA.max} °C
       </p>
     </div>
   );
@@ -64,7 +66,7 @@ function Lista({
     <div>
       <div
         className={cn(
-          "flex justify-between gap-3 pb-1 text-tenue",
+          "flex justify-between gap-3 pb-1 text-tenue ancha:max-tv:pb-0",
           TEXTO.rotulo,
         )}
       >
@@ -96,7 +98,7 @@ function Renglon({
         prefetch={false}
         title={titulo}
         className={cn(
-          "group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden focus-visible:ring-2 focus-visible:ring-primary tv:grid-cols-[56px_minmax(0,1fr)_auto] tv:py-2",
+          "group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden ancha:max-tv:min-h-6 ancha:max-tv:py-0 focus-visible:ring-2 focus-visible:ring-primary tv:grid-cols-[56px_minmax(0,1fr)_auto] tv:py-2",
           TEXTO.lista,
         )}
       >
@@ -113,23 +115,62 @@ function Renglon({
 const GAS: Record<string, string> = { no: "NO", co: "CO", so2: "SO₂" };
 
 /**
+ * Los analizadores que miden en la cabina, con su estado de ahora. La estación
+ * meteorológica tiene su propio panel, justo arriba.
+ */
+function EquiposMidiendo({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
+  return (
+    <Lista titulo="Equipos midiendo" aclaracion="estado">
+      {tarjetas.map((t) => (
+        <Renglon
+          key={t.measurement}
+          href={urlFicha(t.instrumento)}
+          titulo={
+            t.instrumento
+              ? "Ver la ficha del equipo"
+              : "Llegan lecturas, pero el equipo no está registrado: ver el inventario"
+          }
+          // El de NOₓ da tres lecturas: la última es la que le da nombre.
+          codigo={t.lecturas[t.lecturas.length - 1].parametro}
+          detalle={nombreEquipo(t.instrumento)}
+        >
+          <span
+            className={cn(
+              "font-semibold leading-tight",
+              TEXTO.chico,
+              TONO[t.estado].pastilla,
+            )}
+          >
+            {textoCorto(t.status)}
+          </span>
+        </Renglon>
+      ))}
+    </Lista>
+  );
+}
+
+/**
  * La cabina por dentro: temperatura y humedad (las mide la estación
- * meteorológica) y los cilindros conectados. Los analizadores no se repiten: su
- * estado está en cada tarjeta, o en cada frente.
+ * meteorológica), los equipos que miden y los cilindros conectados. En Frentes
+ * no va la lista de equipos: están dibujados al lado.
  */
 export function Cabina({
   data,
   instrumentos,
+  tarjetas,
   cilindros,
   frentes,
 }: {
   data: FullLocationData;
+  /** Null si no se pudieron leer: sin ellos no hay lista de equipos. */
   instrumentos: InstrumentoVigente[] | null;
+  tarjetas: TarjetaAnalizador[];
   cilindros: CilindroConectado[];
   frentes: boolean;
 }) {
   const conAmbiente = tieneMeteo(data, instrumentos);
-  if (!conAmbiente && !cilindros.length) return null;
+  const conEquipos = !frentes && instrumentos != null && tarjetas.length > 0;
+  if (!conAmbiente && !conEquipos && !cilindros.length) return null;
   const titulo = (
     <TituloSeccion id="cabina" barra={frentes ? "bg-primary" : "bg-accent"}>
       Cabina
@@ -138,26 +179,27 @@ export function Cabina({
   const contenido = (
     <>
       {conAmbiente && (
-        <dl className="grid grid-cols-2 gap-4 tabular-nums">
-          <div>
-            <dt className={cn("text-tenue", TEXTO.rotulo)}>Temp. cabina</dt>
-            <dd className={cn("font-bold leading-tight", TEXTO.destacado)}>
-              {oRaya(data.temp_in_mean, 1)}
-              {data.temp_in_mean != null && " °C"}
-            </dd>
-            <dd>
-              <Temperatura t={data.temp_in_mean ?? null} />
-            </dd>
-          </div>
-          <div>
-            <dt className={cn("text-tenue", TEXTO.rotulo)}>Hum. cabina</dt>
-            <dd className={cn("font-bold leading-tight", TEXTO.destacado)}>
-              {oRaya(data.hr_in_mean, 0)}
-              {data.hr_in_mean != null && " %"}
-            </dd>
-          </div>
-        </dl>
+        <div>
+          <dl className="grid grid-cols-2 gap-4 tabular-nums">
+            <div>
+              <dt className={cn("text-tenue", TEXTO.rotulo)}>Temp. cabina</dt>
+              <dd className={cn("font-bold leading-tight", TEXTO.destacado)}>
+                {oRaya(data.temp_in_mean, 1)}
+                {data.temp_in_mean != null && " °C"}
+              </dd>
+            </div>
+            <div>
+              <dt className={cn("text-tenue", TEXTO.rotulo)}>Hum. cabina</dt>
+              <dd className={cn("font-bold leading-tight", TEXTO.destacado)}>
+                {oRaya(data.hr_in_mean, 0)}
+                {data.hr_in_mean != null && " %"}
+              </dd>
+            </div>
+          </dl>
+          <Temperatura t={data.temp_in_mean ?? null} />
+        </div>
       )}
+      {conEquipos && <EquiposMidiendo tarjetas={tarjetas} />}
       {cilindros.length > 0 && (
         <Lista titulo="Cilindros conectados" aclaracion="vence en">
           {cilindros.map((c) => {
@@ -210,7 +252,7 @@ export function Cabina({
   return (
     <section
       aria-labelledby="cabina"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-xl border border-primary/10 [background-color:var(--color-gray-50)] bg-gradient-to-br from-accent/10 to-accent/20 shadow-tarjeta px-3.5 py-2.5 text-primary tv:gap-4 tv:px-[18px] tv:py-4"
+      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-primary/10 [background-color:var(--color-gray-50)] bg-gradient-to-br from-accent/10 to-accent/20 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-4 tv:px-[18px] tv:py-4"
     >
       {titulo}
       {contenido}

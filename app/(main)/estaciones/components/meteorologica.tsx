@@ -90,7 +90,7 @@ function Panel({ data }: { data: FullLocationData }) {
           </div>
         </dl>
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 tabular-nums tv:gap-y-5">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 tabular-nums ancha:max-tv:mt-1.5 ancha:max-tv:gap-y-1.5 tv:gap-y-5">
         {DATOS.map(([rotulo, campo, unidad, decimales]) => (
           <div key={campo} className="whitespace-nowrap leading-tight">
             <dt className={cn("text-tenue", TEXTO.rotulo)}>{rotulo}</dt>

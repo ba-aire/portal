@@ -45,14 +45,6 @@ export function columnasLecturas(n: number): number {
   return n <= 6 || n === 9 ? 3 : 4;
 }
 
-/** El borde de la tarjeta: rojo o ámbar como en Frentes, si no está en OK. */
-const BORDE: Record<EstadoFrente, string> = {
-  ok: "border-[#d3dce6]",
-  alarma: "border-[#ef476f] ring-1 ring-[#ef476f]",
-  calibracion: "border-[#dd9a00] ring-1 ring-[#dd9a00]",
-  sindatos: "border-dashed border-[#8fa5b1]",
-};
-
 export const esAnormal = (e: EstadoFrente) =>
   e === "alarma" || e === "calibracion";
 
@@ -74,13 +66,15 @@ function Tarjeta({
 }) {
   const tono = { color: TONO[t.estado].texto };
   const clase = cn(
-    "block min-w-0 rounded-xl border px-3.5 pt-2.5 pb-2.5 text-left text-primary [container:tarjeta/inline-size] tv:px-5 tv:py-4",
+    "block min-w-0 rounded-xl px-3.5 pt-2.5 pb-2.5 text-left text-primary [container:tarjeta/inline-size] tv:px-5 tv:py-4",
     SUPERFICIE,
-    BORDE[t.estado],
+    // El borde no dice el estado (lo dicen el valor y su texto): dice cuál está
+    // elegida, en navy. Punteado, si el equipo no transmite.
+    t.estado === "sindatos" && "border-dashed border-[#b3c1cc]",
     onElegir
       ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       : "w-full mediana:w-[calc((100%-24px)/3)]",
-    elegida && "outline-3 outline-solid outline-offset-2 outline-[#17857a]",
+    elegida && "border-solid border-primary ring-1 ring-primary",
   );
   const contenido = (
     <>

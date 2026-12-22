@@ -61,7 +61,10 @@ export default function Station({
         className={cn(
           "flex flex-1 flex-col gap-3 px-4 py-3 md:px-5",
           data &&
-            "ancha:h-[calc(100dvh-1.5rem)] ancha:min-h-[640px] ancha:flex-none",
+            (frentes
+              ? "ancha:h-[calc(100dvh-1.5rem)] ancha:min-h-[640px] ancha:flex-none"
+              : // Si los paneles no entran, scrollea la página y no la Cabina.
+                "ancha:min-h-[max(640px,calc(100dvh-1.5rem))] ancha:flex-none"),
         )}
       >
         <EncabezadoEstacion
@@ -130,6 +133,7 @@ export default function Station({
               <Cabina
                 data={data}
                 instrumentos={instrumentos}
+                tarjetas={tarjetas}
                 cilindros={cilindros}
                 frentes={frentes}
               />

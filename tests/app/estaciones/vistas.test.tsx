@@ -2,6 +2,7 @@
 // su estado (BAIRE-164).
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { Cabina } from "@/app/(main)/estaciones/components/cabina";
 import { FrenteDavis } from "@/app/(main)/estaciones/components/frentes/davis";
 import {
   datosDeFicha,
@@ -18,7 +19,10 @@ import {
   Lecturas,
 } from "@/app/(main)/estaciones/components/lecturas";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
-import type { InstrumentoVigente } from "@/lib/location/instrumentos";
+import type {
+  CilindroConectado,
+  InstrumentoVigente,
+} from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 
 vi.mock("next/font/google", () => {
@@ -187,5 +191,58 @@ describe("Frentes", () => {
     expect(muda).toContain("SIN DATOS");
     expect(muda).toContain("desde 11:20");
     expect(muda).toContain("--");
+  });
+});
+
+describe("Cabina", () => {
+  const cilindro: CilindroConectado = {
+    cilindro_id: 4,
+    parametro: "co",
+    concentracion: 4005,
+    unidad: "ppm",
+    vence_el: "2027-12-22",
+    dias_para_vencer: 365,
+  };
+  const cabina = (
+    i: InstrumentoVigente[] | null,
+    d: FullLocationData,
+    frentes = false,
+  ) =>
+    renderToStaticMarkup(
+      <Cabina
+        data={d}
+        instrumentos={i}
+        tarjetas={tarjetasDeEstacion(i ?? [], d)}
+        cilindros={[cilindro]}
+        frentes={frentes}
+      />,
+    );
+
+  it("lista los equipos que miden, con su estado, y los cilindros conectados", () => {
+    const html = cabina([nox], conNox("a"));
+    expect(html).toContain("Equipos midiendo");
+    expect(html).toContain('href="/inventario/equipos/7"');
+    expect(html).toContain("Thermo 42i");
+    expect(html).toContain("Alarma");
+    expect(html).toContain("Cilindros conectados");
+    expect(html).toContain('href="/inventario/cilindros/4"');
+  });
+
+  it("en Frentes, o sin inventario, no va la lista de equipos", () => {
+    for (const html of [
+      cabina([nox], conNox("k"), true),
+      cabina(null, conNox("k")),
+    ]) {
+      expect(html).not.toContain("Equipos midiendo");
+      expect(html).toContain("Cilindros conectados");
+    }
+  });
+});
+
+describe("El borde de una tarjeta de Lecturas", () => {
+  it("es navy solo en la elegida y no dice el estado", () => {
+    const html = lecturas([nox], conNox("a"));
+    expect(html.match(/border-primary ring-1 ring-primary/g)).toHaveLength(1);
+    expect(html).not.toMatch(/border-\[#(ef476f|dd9a00)\]/);
   });
 });
