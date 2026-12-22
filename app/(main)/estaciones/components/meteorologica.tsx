@@ -40,7 +40,7 @@ function Brujula({ grados }: { grados: number | null }) {
     <svg
       viewBox="0 0 76 76"
       aria-hidden="true"
-      className="size-[76px] shrink-0 fill-tenue text-[11px] font-semibold tv:size-24"
+      className="-ml-0.5 row-span-2 size-[76px] fill-tenue text-[11px] font-semibold tv:size-28"
     >
       <circle cx="38" cy="38" r="25" fill="#fff" stroke="#b9ddd6" />
       {(
@@ -68,46 +68,59 @@ function Brujula({ grados }: { grados: number | null }) {
   );
 }
 
+function Dato({
+  rotulo,
+  valor,
+  unidad,
+}: {
+  rotulo: string;
+  valor: string;
+  unidad?: string;
+}) {
+  return (
+    <div className="whitespace-nowrap leading-tight">
+      <dt className={cn("text-tenue", TEXTO.rotulo)}>{rotulo}</dt>
+      <dd className={cn("mt-0.5 font-bold ancha:max-tv:mt-0", TEXTO.meteo)}>
+        {valor}
+        {unidad && (
+          <span className={cn("ml-1 font-semibold text-tenue", TEXTO.rotulo)}>
+            {unidad}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * Una sola grilla de dos columnas: la brújula ocupa dos filas de la primera, y
+ * el viento, a su derecha, queda en línea con los datos de abajo.
+ */
 function Panel({ data }: { data: FullLocationData }) {
   const dv = data.dv_mean ?? null;
   return (
-    <>
-      <div className="my-1 flex items-center gap-3.5 tabular-nums">
-        <Brujula grados={dv} />
-        <dl>
-          <dt className={cn("text-tenue", TEXTO.rotulo)}>Vel. viento</dt>
-          <dd className={cn("font-bold leading-tight", TEXTO.destacado)}>
-            {oRaya(data.vv_mean, 1)}{" "}
-            <span className={cn("font-semibold text-tenue", TEXTO.rotulo)}>
-              m/s
-            </span>
-          </dd>
-          <div className={cn("mt-0.5 flex gap-1.5", TEXTO.rotulo)}>
-            <dt className="text-tenue">Dir. viento</dt>
-            <dd className="font-bold">
-              {dv == null ? "—" : `${formatoValor(dv, 0)}° ${cardinal(dv)}`}
-            </dd>
-          </div>
-        </dl>
-      </div>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 tabular-nums ancha:max-tv:mt-1.5 ancha:max-tv:gap-y-1.5 tv:gap-y-5">
+    <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-3 tabular-nums ancha:max-tv:mt-1 ancha:max-tv:gap-y-1.5 tv:gap-y-5">
+      <Brujula grados={dv} />
+      <dl className="contents">
+        <Dato
+          rotulo="Vel. viento"
+          valor={oRaya(data.vv_mean, 1)}
+          unidad={data.vv_mean != null ? "m/s" : undefined}
+        />
+        <Dato
+          rotulo="Dir. viento"
+          valor={dv == null ? "—" : `${formatoValor(dv, 0)}° ${cardinal(dv)}`}
+        />
         {DATOS.map(([rotulo, campo, unidad, decimales]) => (
-          <div key={campo} className="whitespace-nowrap leading-tight">
-            <dt className={cn("text-tenue", TEXTO.rotulo)}>{rotulo}</dt>
-            <dd className={cn("mt-0.5 font-bold", TEXTO.meteo)}>
-              {oRaya(data[campo], decimales)}
-              {data[campo] != null && unidad && (
-                <span
-                  className={cn("ml-1 font-semibold text-tenue", TEXTO.rotulo)}
-                >
-                  {unidad}
-                </span>
-              )}
-            </dd>
-          </div>
+          <Dato
+            key={campo}
+            rotulo={rotulo}
+            valor={oRaya(data[campo], decimales)}
+            unidad={data[campo] != null ? unidad : undefined}
+          />
         ))}
       </dl>
-    </>
+    </div>
   );
 }
 
