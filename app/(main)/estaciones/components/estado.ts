@@ -6,8 +6,8 @@ import type { EstadoFrente } from "@/lib/location/frentes";
 import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
- * Texto en el gráfico, línea de la curva, fondo del tramo, pastilla del estado y
- * borde de la tarjeta elegida, en ese estado.
+ * Texto en el gráfico, línea de la curva, fondo del tramo, pastilla del estado,
+ * borde de la tarjeta elegida y sombra de la tarjeta (RGB), en ese estado.
  */
 export const TONO: Record<
   EstadoFrente,
@@ -17,6 +17,7 @@ export const TONO: Record<
     fondo: string;
     pastilla: string;
     elegida: string;
+    sombra: string;
   }
 > = {
   ok: {
@@ -25,6 +26,7 @@ export const TONO: Record<
     fondo: "transparent",
     pastilla: "rounded-[5px] bg-[#d5f0e4] px-1.5 py-0.5 text-[#075a44]",
     elegida: "border-[#08765a] ring-[#08765a]",
+    sombra: "[--sombra:8_118_90]",
   },
   calibracion: {
     texto: "#8a5a00",
@@ -32,6 +34,7 @@ export const TONO: Record<
     fondo: "#fff1cc",
     pastilla: "rounded-[5px] bg-[#ffe6ad] px-1.5 py-0.5 text-[#734a00]",
     elegida: "border-[#8a5a00] ring-[#8a5a00]",
+    sombra: "[--sombra:201_133_0]",
   },
   alarma: {
     texto: "#c2214a",
@@ -39,6 +42,7 @@ export const TONO: Record<
     fondo: "#fde8ed",
     pastilla: "rounded-[5px] bg-[#fbd5de] px-1.5 py-0.5 text-[#a01439]",
     elegida: "border-[#c2214a] ring-[#c2214a]",
+    sombra: "[--sombra:194_33_74]",
   },
   sindatos: {
     texto: "#546a78",
@@ -46,6 +50,7 @@ export const TONO: Record<
     fondo: "transparent",
     pastilla: "text-[#546a78]",
     elegida: "border-[#546a78] ring-[#546a78]",
+    sombra: "[--sombra:84_106_120]",
   },
 };
 
