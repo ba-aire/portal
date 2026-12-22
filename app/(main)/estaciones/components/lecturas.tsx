@@ -47,7 +47,7 @@ export function columnasLecturas(n: number): number {
 
 /** El borde de la tarjeta: rojo o ámbar como en Frentes, si no está en OK. */
 const BORDE: Record<EstadoFrente, string> = {
-  ok: "border-transparent",
+  ok: "border-[#d3dce6]",
   alarma: "border-[#ef476f] ring-1 ring-[#ef476f]",
   calibracion: "border-[#dd9a00] ring-1 ring-[#dd9a00]",
   sindatos: "border-dashed border-[#8fa5b1]",

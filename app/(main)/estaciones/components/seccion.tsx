@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 
-/** Las tarjetas y el gráfico: blancos, sin borde, separados por su sombra. */
-export const SUPERFICIE = "bg-white shadow-tarjeta";
+/** Las tarjetas y el gráfico: blancos, con un borde gris navy muy claro y sombra. */
+export const SUPERFICIE = "border border-[#d3dce6] bg-white shadow-tarjeta";
 
 /** El título de una sección: barra de color y mayúsculas. */
 export function TituloSeccion({
