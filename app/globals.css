@@ -75,11 +75,11 @@
      en lo más oscuro del fondo de la página). */
   --color-tenue: #435b69;
   --color-linea: #dce5ea;
-  /* El relieve de sus tarjetas: una sombra corta y otra larga y difusa. */
+  /* El relieve de sus tarjetas: dos sombras cortas, oscuras y poco difusas. */
   --shadow-tarjeta:
-    0 1px 3px rgb(20 49 67 / 0.16), 0 8px 20px -4px rgb(20 49 67 / 0.3);
+    0 1px 2px rgb(20 49 67 / 0.22), 0 3px 7px -1px rgb(20 49 67 / 0.3);
   --shadow-tarjeta-alta:
-    0 2px 5px rgb(20 49 67 / 0.2), 0 14px 28px -6px rgb(20 49 67 / 0.42);
+    0 2px 3px rgb(20 49 67 / 0.24), 0 6px 12px -2px rgb(20 49 67 / 0.4);
 
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
