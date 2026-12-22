@@ -100,7 +100,7 @@ export function Dato({
 function Panel({ data }: { data: FullLocationData }) {
   const dv = data.dv_mean ?? null;
   return (
-    <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-3 tabular-nums ancha:max-tv:mt-1 ancha:max-tv:gap-y-1.5 tv:gap-y-5">
+    <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-3 tabular-nums ancha:max-tv:mt-1 ancha:max-tv:gap-y-1.5">
       <Brujula grados={dv} />
       <dl className="contents">
         <Dato

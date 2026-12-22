@@ -97,7 +97,7 @@ function Renglon({
         prefetch={false}
         title={titulo}
         className={cn(
-          "group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden ancha:max-tv:min-h-6 ancha:max-tv:py-0 focus-visible:ring-2 focus-visible:ring-primary tv:grid-cols-[56px_minmax(0,1fr)_auto] tv:py-2",
+          "group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden ancha:max-tv:min-h-6 ancha:max-tv:py-0 focus-visible:ring-2 focus-visible:ring-primary tv:grid-cols-[56px_minmax(0,1fr)_auto] tv:py-1",
           TEXTO.lista,
         )}
       >
@@ -247,7 +247,7 @@ export function Cabina({
   return (
     <section
       aria-labelledby="cabina"
-      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-[#d3dce6] bg-gradient-to-br from-accent/4 to-accent/12 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-4 tv:px-[18px] tv:py-4"
+      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-[#d3dce6] bg-gradient-to-br from-accent/4 to-accent/12 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-3 tv:px-[18px] tv:py-4"
     >
       {titulo}
       {contenido}

@@ -5,10 +5,11 @@
  *
  *   Franja     Pantalla (CSS px)   Pensada para                     Variante
  *   móvil      < 1024              teléfonos y tablets              (ninguna)
- *   notebook   1024 a 1919         notebooks y monitores comunes    lg:
- *   grande     ≥ 1920              monitores grandes y teles        tv:
+ *   notebook   1024 a 1799         notebooks y monitores comunes    lg:
+ *   grande     ≥ 1800              monitores grandes y teles        tv:
  *
- * (`tv` es un breakpoint de `@theme` en `app/globals.css`: 120rem.)
+ * (`tv` es un breakpoint de `@theme` en `app/globals.css`: 112.5rem; un monitor de 1920 da
+ * menos de 1920 cuando la ventana no está maximizada.)
  *
  * Dentro de una franja la letra es FIJA: no crece con la tarjeta ni con la
  * ventana (una letra fluida, en `cqi` o con `vw`, dio valores enormes en una
@@ -38,7 +39,7 @@ export const FRANJAS = {
     /** Una lectura: código, unidad, valor y estado. */
     codigo: [16, 16, 20],
     unidad: [14, 14, 17],
-    valor: [34, 34, 46],
+    valor: [34, 34, 54],
     estado: [13, 13, 15],
     /** Los números y las horas de los ejes, y la fecha. */
     eje: [12, 12, 14],
@@ -68,7 +69,7 @@ export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
   equipo: "text-[15px] tv:text-[19px]",
   codigo: "text-[16px] tv:text-[20px]",
   unidad: "text-[14px] tv:text-[17px]",
-  valor: "text-[34px] tv:text-[46px]",
+  valor: "text-[34px] tv:text-[54px]",
   estado: "text-[13px] tv:text-[15px]",
   eje: "text-[12px] tv:text-[14px]",
   rotulo: "text-[13px] tv:text-[15px]",

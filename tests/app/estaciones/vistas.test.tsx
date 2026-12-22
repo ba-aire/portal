@@ -239,11 +239,11 @@ describe("Cabina", () => {
   });
 });
 
-describe("El borde de una tarjeta de Lecturas", () => {
+describe("El anillo de una tarjeta de Lecturas", () => {
   it.each([
-    ["k", "border-[#0a8f6c]"],
-    ["z", "border-[#a86c00]"],
-    ["a", "border-[#c2214a]"],
+    ["k", "ring-[#0a8f6c]"],
+    ["z", "ring-[#a86c00]"],
+    ["a", "ring-[#c2214a]"],
   ])(
     "con status %s, solo la elegida lleva el color de su estado",
     (status, borde) => {
@@ -254,13 +254,17 @@ describe("El borde de una tarjeta de Lecturas", () => {
 });
 
 describe("Los colores de una tarjeta de Lecturas", () => {
-  it.each(["k", "z", "a"])(
-    "con status %s, el color va en la pastilla y no en el valor",
-    (status) => {
+  it.each([
+    ["k", "text-[#06d6a0]"],
+    ["z", "text-[#ffcc52]"],
+    ["a", "text-[#ff8aa3]"],
+  ])(
+    "con status %s, el valor y el estado llevan su color y el código va en blanco",
+    (status, color) => {
       const html = lecturas([nox], conNox(status));
-      expect(html).toMatch(/<b class="[^"]*text-tenue[^"]*">/);
-      expect(html).toMatch(/<b class="[^"]*rounded-\[5px\] bg-/);
-      expect(html).not.toMatch(/style="color:/);
+      // Tres lecturas, cada una con su valor y su estado.
+      expect(html.split(color)).toHaveLength(7);
+      expect(html).toMatch(/<b class="[^"]*text-white[^"]*">/);
     },
   );
 });

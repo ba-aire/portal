@@ -530,7 +530,7 @@
     font-size: 12px;
   }
 }
-@media (min-width: 120rem) {
+@media (min-width: 112.5rem) {
   .fr-datos > div,
   .fr--unico .fr-datos > div {
     padding: 10px 0;

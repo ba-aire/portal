@@ -13,7 +13,6 @@ import { TARJETA_ANGOSTA, TEXTO } from "./escala";
 import { sinLectura, TONO, textoCorto, textoEstado } from "./estado";
 import { formatoValor } from "./formato";
 import { Grafico } from "./grafico";
-import { SUPERFICIE } from "./seccion";
 
 /** El nombre de cada lectura, por su parameter_code. */
 export const NOMBRE_LECTURA: Record<string, string> = {
@@ -66,32 +65,34 @@ function Tarjeta({
 }) {
   const sinDatos = t.estado === "sindatos";
   const clase = cn(
-    "block min-w-0 rounded-xl px-3.5 pt-2.5 pb-2.5 text-left text-primary [container:tarjeta/inline-size] tv:px-5 tv:py-4",
-    SUPERFICIE,
-    // El borde es gris claro, punteado si el equipo no transmite; el de la elegida
-    // es más grueso y del color de su estado, como la pastilla.
-    sinDatos && "border-dashed border-[#b3c1cc]",
+    "flex min-w-0 flex-col justify-between rounded-xl border border-primary bg-gradient-to-br from-primary to-[#25485c] px-3.5 pt-2.5 pb-2.5 text-left shadow-tarjeta [container:tarjeta/inline-size] tv:px-5 tv:py-4",
+    // Punteado si el equipo no transmite. La elegida lleva un anillo del color de
+    // su estado, el mismo de su curva, separado de la tarjeta.
+    sinDatos && "border-dashed border-[#8fa5b1]",
     onElegir
-      ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
       : "w-full mediana:w-[calc((100%-24px)/3)]",
-    elegida && ["border-solid ring-1", TONO[t.estado].elegida],
+    elegida && [
+      "ring-[3px] ring-offset-2 ring-offset-white focus-visible:outline-offset-[6px]",
+      TONO[t.estado].elegida,
+    ],
   );
   const contenido = (
     <>
       <span className="flex items-baseline justify-between gap-1.5">
-        <b className={cn("font-bold text-tenue", TEXTO.codigo)}>
+        <b className={cn("font-bold text-white", TEXTO.codigo)}>
           <span className="sr-only">{NOMBRE_LECTURA[l.codigo]} </span>
           <ConSubindices texto={l.parametro} />
         </b>
-        <span className={cn("font-medium text-tenue", TEXTO.unidad)}>
+        <span className={cn("font-medium text-[#d3e2ec]", TEXTO.unidad)}>
           ({l.unidad})
         </span>
       </span>
       <span
         className={cn(
-          "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums tv:my-2",
+          "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums",
           TEXTO.valor,
-          sinDatos && TONO.sindatos.pastilla,
+          TONO[t.estado].noche,
         )}
       >
         {l.valor == null ? "—" : formatoValor(l.valor, l.decimales)}
@@ -100,15 +101,15 @@ function Tarjeta({
         className={cn(
           "block font-medium leading-snug",
           TEXTO.estado,
-          sinDatos && TONO.sindatos.pastilla,
+          sinDatos && TONO.sindatos.noche,
         )}
       >
         {sinDatos ? (
           sinLectura(t.ultima, ahora)
         ) : (
           <>
-            <span className="text-tenue">Estado: </span>
-            <b className={cn("font-bold", TONO[t.estado].pastilla)}>
+            <span className="text-[#d3e2ec]">Estado: </span>
+            <b className={cn("font-bold", TONO[t.estado].noche)}>
               <span className={TARJETA_ANGOSTA.estadoEntero}>
                 {textoEstado(t.status)}
               </span>
@@ -153,6 +154,9 @@ export function Lecturas({
   const elegida =
     lecturas.find((x) => x.l.codigo === codigo) ?? lecturas[0] ?? null;
 
+  const columnas = columnasLecturas(lecturas.length);
+  const filas = Math.ceil(lecturas.length / columnas);
+
   return (
     <section
       aria-labelledby="contaminantes"
@@ -168,10 +172,13 @@ export function Lecturas({
       ) : (
         <>
           <div
-            className="flex flex-wrap gap-3 [--col:2] mediana:[--col:var(--columnas)]"
+            // En la franja grande la altura se reparte: 20 % por fila de tarjetas
+            // y el resto para el gráfico; con dos filas, 40/60.
+            className="flex flex-wrap gap-3 [--col:2] mediana:[--col:var(--columnas)] tv:ancha:flex-[var(--parte)_0_0%] tv:ancha:min-h-min"
             style={
               {
-                "--columnas": columnasLecturas(lecturas.length),
+                "--columnas": columnas,
+                "--parte": Math.min(filas * 20, 50),
               } as CSSProperties
             }
           >
@@ -187,7 +194,11 @@ export function Lecturas({
               />
             ))}
           </div>
-          <Grafico {...elegida} historia={historia} />
+          <Grafico
+            {...elegida}
+            historia={historia}
+            parte={100 - Math.min(filas * 20, 50)}
+          />
         </>
       )}
     </section>

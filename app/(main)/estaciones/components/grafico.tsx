@@ -1,6 +1,6 @@
 "use client";
 
-import { type PointerEvent, useState } from "react";
+import { type CSSProperties, type PointerEvent, useState } from "react";
 import { ConSubindices, partesFormula } from "@/components/con-subindices";
 import useTamano from "@/hooks/useTamano";
 import type { Historia } from "@/lib/location/historia";
@@ -90,8 +90,11 @@ export function Grafico({
   t,
   l,
   historia,
+  parte,
 }: LecturaDeEquipo & {
   historia: Historia | null;
+  /** Qué parte del alto ocupa en la franja grande, en %. */
+  parte: number;
 }) {
   const [pedido, setPedido] = useState<Periodo>("h1");
   const [foco, setFoco] = useState<number | null>(null);
@@ -152,8 +155,9 @@ export function Grafico({
 
   return (
     <div
+      style={{ "--parte": parte } as CSSProperties}
       className={cn(
-        "flex h-[320px] flex-col gap-1.5 rounded-xl px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:px-4 tv:pt-4",
+        "flex h-[320px] flex-col gap-1.5 rounded-xl px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:ancha:flex-[var(--parte)_0_0%] tv:px-4 tv:pt-4",
         SUPERFICIE,
       )}
     >
