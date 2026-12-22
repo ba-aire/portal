@@ -68,7 +68,7 @@ export function Segmentos<V extends string>({
             "h-7 rounded-md px-3 font-medium text-[#3f5866] outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 tv:h-8",
             TEXTO.rotulo,
             o.valor === valor &&
-              "bg-white text-primary shadow-[0_1px_2px_rgb(20_49_67/0.18)]",
+              "bg-white text-primary shadow-[0_1px_2px_rgb(20_49_67/0.18)] ring-1 ring-primary",
             o.falta && "cursor-not-allowed opacity-50",
           )}
         >

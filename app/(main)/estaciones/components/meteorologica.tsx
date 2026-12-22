@@ -40,7 +40,7 @@ function Brujula({ grados }: { grados: number | null }) {
     <svg
       viewBox="0 0 76 76"
       aria-hidden="true"
-      className="-ml-0.5 row-span-2 size-[76px] fill-tenue text-[11px] font-semibold tv:size-28"
+      className="-ml-0.5 row-span-2 size-[76px] fill-tenue text-[12px] font-semibold tv:size-28"
     >
       <circle cx="38" cy="38" r="25" fill="#fff" stroke="#b9ddd6" />
       {(
@@ -68,7 +68,8 @@ function Brujula({ grados }: { grados: number | null }) {
   );
 }
 
-function Dato({
+/** Un dato medido: el rótulo arriba, el valor y su unidad. También en Cabina. */
+export function Dato({
   rotulo,
   valor,
   unidad,
@@ -200,7 +201,7 @@ export function Meteorologica({
   // El celeste original, más claro: es translúcido y lo aclara el blanco de la
   // página.
   return (
-    <Caja className="border-primary/10 bg-gradient-to-br from-secondary/8 to-secondary/25 shadow-tarjeta">
+    <Caja className="border-[#d3dce6] bg-gradient-to-br from-secondary/8 to-secondary/25 shadow-tarjeta">
       <TituloSeccion id="meteorologica" barra="bg-[#3fb8a8]">
         Meteorológica
       </TituloSeccion>

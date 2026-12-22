@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 import { TONO, textoCorto } from "./estado";
 import { nombreEquipo, urlFicha } from "./frentes/ficha";
-import { oRaya, tieneMeteo } from "./meteorologica";
+import { Dato, oRaya, tieneMeteo } from "./meteorologica";
 import { TituloSeccion } from "./seccion";
 
 /** La temperatura de cabina que se busca, y los extremos de la barra. */
@@ -25,30 +25,29 @@ const ESCALA = { min: 15, max: 35 };
 const enBarra = (t: number) =>
   `${Math.min(100, Math.max(0, ((t - ESCALA.min) / (ESCALA.max - ESCALA.min)) * 100))}%`;
 
+/** La temperatura en su barra, con la banda que se busca en verde. */
 function Temperatura({ t }: { t: number | null }) {
+  const banda = `Se busca de ${REFERENCIA.min} a ${REFERENCIA.max} °C`;
   return (
-    <div className="grid grid-cols-2 items-center gap-4">
-      <div
-        aria-hidden="true"
-        className="relative h-[5px] rounded-full bg-primary/12"
-      >
+    <div
+      role="img"
+      aria-label={banda}
+      title={banda}
+      className="relative mt-2 mb-1 h-[5px] w-[calc((100%-16px)/2)] rounded-full bg-primary/12"
+    >
+      <span
+        className="absolute inset-y-0 rounded-full bg-[#3f8c72]"
+        style={{
+          left: enBarra(REFERENCIA.min),
+          right: `calc(100% - ${enBarra(REFERENCIA.max)})`,
+        }}
+      />
+      {t != null && (
         <span
-          className="absolute inset-y-0 rounded-full bg-[#9cc9b8]"
-          style={{
-            left: enBarra(REFERENCIA.min),
-            right: `calc(100% - ${enBarra(REFERENCIA.max)})`,
-          }}
+          className="absolute -top-[3px] -ml-[1.5px] h-[11px] w-[3px] rounded-full bg-primary ring-1 ring-white"
+          style={{ left: enBarra(t) }}
         />
-        {t != null && (
-          <span
-            className="absolute -top-[3px] -ml-[1.5px] h-[11px] w-[3px] rounded-full bg-primary"
-            style={{ left: enBarra(t) }}
-          />
-        )}
-      </div>
-      <p className={cn("text-tenue", TEXTO.eje)}>
-        Temp. de {REFERENCIA.min} a {REFERENCIA.max} °C
-      </p>
+      )}
     </div>
   );
 }
@@ -102,7 +101,7 @@ function Renglon({
           TEXTO.lista,
         )}
       >
-        <b className="group-hover:underline">
+        <b className="group-hover:underline [&_sub]:text-[85%]">
           <ConSubindices texto={codigo} />
         </b>
         <span className="truncate text-tenue">{detalle}</span>
@@ -120,7 +119,7 @@ const GAS: Record<string, string> = { no: "NO", co: "CO", so2: "SO₂" };
  */
 function EquiposMidiendo({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
   return (
-    <Lista titulo="Equipos midiendo" aclaracion="estado">
+    <Lista titulo="Equipos midiendo" aclaracion="Estado">
       {tarjetas.map((t) => (
         <Renglon
           key={t.measurement}
@@ -181,27 +180,23 @@ export function Cabina({
       {conAmbiente && (
         <div>
           <dl className="grid grid-cols-2 gap-4 tabular-nums">
-            <div>
-              <dt className={cn("text-tenue", TEXTO.rotulo)}>Temp. cabina</dt>
-              <dd className={cn("font-bold leading-tight", TEXTO.destacado)}>
-                {oRaya(data.temp_in_mean, 1)}
-                {data.temp_in_mean != null && " °C"}
-              </dd>
-            </div>
-            <div>
-              <dt className={cn("text-tenue", TEXTO.rotulo)}>Hum. cabina</dt>
-              <dd className={cn("font-bold leading-tight", TEXTO.destacado)}>
-                {oRaya(data.hr_in_mean, 0)}
-                {data.hr_in_mean != null && " %"}
-              </dd>
-            </div>
+            <Dato
+              rotulo="Temp. cabina"
+              valor={oRaya(data.temp_in_mean, 1)}
+              unidad={data.temp_in_mean != null ? "°C" : undefined}
+            />
+            <Dato
+              rotulo="Hum. cabina"
+              valor={oRaya(data.hr_in_mean, 0)}
+              unidad={data.hr_in_mean != null ? "%" : undefined}
+            />
           </dl>
           <Temperatura t={data.temp_in_mean ?? null} />
         </div>
       )}
       {conEquipos && <EquiposMidiendo tarjetas={tarjetas} />}
       {cilindros.length > 0 && (
-        <Lista titulo="Cilindros conectados" aclaracion="vence en">
+        <Lista titulo="Cilindros conectados" aclaracion="Vence en">
           {cilindros.map((c) => {
             const v = vigencia(c);
             return (
@@ -252,7 +247,7 @@ export function Cabina({
   return (
     <section
       aria-labelledby="cabina"
-      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-primary/10 bg-gradient-to-br from-accent/4 to-accent/12 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-4 tv:px-[18px] tv:py-4"
+      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-[#d3dce6] bg-gradient-to-br from-accent/4 to-accent/12 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-4 tv:px-[18px] tv:py-4"
     >
       {titulo}
       {contenido}

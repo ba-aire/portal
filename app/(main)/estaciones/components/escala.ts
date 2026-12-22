@@ -40,12 +40,11 @@ export const FRANJAS = {
     unidad: [14, 14, 17],
     valor: [34, 34, 46],
     estado: [13, 13, 15],
-    /** Los números y las horas de los ejes. */
-    eje: [11, 11, 13],
-    /** Los paneles: rótulo, dato, dato principal y sus aclaraciones. */
+    /** Los números y las horas de los ejes, y la fecha. */
+    eje: [12, 12, 13],
+    /** Los paneles: rótulo, dato, valor medido y sus aclaraciones. */
     rotulo: [13, 13, 15],
     dato: [14, 14, 17],
-    destacado: [20, 20, 26],
     meteo: [18, 18, 23],
     chico: [12, 12, 14],
     /** Las listas de la cabina y los datos de un equipo. */
@@ -71,10 +70,9 @@ export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
   unidad: "text-[14px] tv:text-[17px]",
   valor: "text-[34px] tv:text-[46px]",
   estado: "text-[13px] tv:text-[15px]",
-  eje: "text-[11px] tv:text-[13px]",
+  eje: "text-[12px] tv:text-[13px]",
   rotulo: "text-[13px] tv:text-[15px]",
   dato: "text-[14px] tv:text-[17px]",
-  destacado: "text-[20px] tv:text-[26px]",
   meteo: "text-[18px] tv:text-[23px]",
   chico: "text-[12px] tv:text-[14px]",
   lista: "text-[13px] tv:text-[16px]",

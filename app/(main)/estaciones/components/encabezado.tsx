@@ -58,7 +58,7 @@ function FechaHora() {
   }, []);
   return (
     <div className="whitespace-nowrap leading-tight tabular-nums mediana:text-right">
-      <div className="text-[11px] uppercase tracking-wide text-tenue tv:text-[13px]">
+      <div className={cn("uppercase tracking-wide text-tenue", TEXTO.eje)}>
         {ahora ? fechaLarga(ahora) : " "}
       </div>
       {/* Sin aria-live: anunciar cada segundo sería ruido. */}

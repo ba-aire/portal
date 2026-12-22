@@ -18,7 +18,7 @@ export const TONO: Record<
   },
   calibracion: {
     texto: "#8a5a00",
-    linea: "#c98500",
+    linea: "#a86c00",
     fondo: "#fff1cc",
     pastilla: "rounded-[5px] bg-[#ffe6ad] px-1.5 py-0.5 text-[#734a00]",
   },

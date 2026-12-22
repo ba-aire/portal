@@ -68,7 +68,8 @@ function Tarjeta({
   const clase = cn(
     "block min-w-0 rounded-xl px-3.5 pt-2.5 pb-2.5 text-left text-primary [container:tarjeta/inline-size] tv:px-5 tv:py-4",
     SUPERFICIE,
-    // El borde no dice el estado (lo dicen el valor y su texto): dice cuál está
+    // El borde no dice el estado (lo dicen el valor y su texto, con fondo de
+    // color en alarma o calibración: el verde y el rojo solos no alcanzan): dice cuál está
     // elegida, en navy. Punteado, si el equipo no transmite.
     t.estado === "sindatos" && "border-dashed border-[#b3c1cc]",
     onElegir
@@ -105,7 +106,7 @@ function Tarjeta({
         ) : (
           <>
             <span className="text-tenue">Estado: </span>
-            <b style={tono}>
+            <b className={cn("font-bold", TONO[t.estado].pastilla)}>
               <span className={TARJETA_ANGOSTA.estadoEntero}>
                 {textoEstado(t.status)}
               </span>

@@ -54,7 +54,7 @@ function FormulaSvg({ texto }: { texto: string }) {
     <tspan
       key={p.texto}
       dy={p.sub ? 3 : 0}
-      fontSize={p.sub ? "75%" : undefined}
+      fontSize={p.sub ? "85%" : undefined}
     >
       {p.texto}
     </tspan>
@@ -320,7 +320,7 @@ export function Grafico({
                       y={rotulos[k] + 4}
                       fill={color}
                       fontWeight={elegida ? 800 : 600}
-                      className={TEXTO.chico}
+                      className={TEXTO.rotulo}
                     >
                       <FormulaSvg texto={li.parametro} />
                     </text>
@@ -353,7 +353,7 @@ export function Grafico({
         {dibuja && f != null && (
           <div
             className={cn(
-              "pointer-events-none absolute z-10 min-w-32 rounded-md bg-primary px-2.5 py-1.5 tabular-nums leading-snug text-white",
+              "pointer-events-none absolute z-10 min-w-32 rounded-md bg-primary px-2.5 py-1.5 tabular-nums leading-snug text-white [&_sub]:text-[85%]",
               TEXTO.chico,
             )}
             // Del lado donde hay lugar, a 14 px de la línea.
