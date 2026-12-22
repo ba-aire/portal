@@ -71,8 +71,8 @@
   --breakpoint-tv: 120rem;
 
   /* La página de una estación (BAIRE-164): el texto secundario y las líneas de
-     sus tarjetas, del mismo azul que `primary` (contraste 6,3:1
-     en lo más oscuro del fondo de la página). */
+     sus tarjetas, del mismo azul que `primary` (contraste 7,1:1
+     sobre el blanco de la página). */
   --color-tenue: #435b69;
   --color-linea: #dce5ea;
   /* El relieve de sus tarjetas: dos sombras cortas, oscuras y poco difusas. */
