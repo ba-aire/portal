@@ -84,11 +84,12 @@ describe("Lecturas", () => {
     [2, 3],
     [3, 3],
     [4, 4],
-    [5, 4],
+    [5, 3],
+    [6, 4],
     [7, 4],
     [8, 4],
     [9, 4],
-  ])("%i tarjetas: %i columnas", (n, columnas) => {
+  ])("%i tarjetas: %i por fila", (n, columnas) => {
     expect(columnasLecturas(n)).toBe(columnas);
   });
 

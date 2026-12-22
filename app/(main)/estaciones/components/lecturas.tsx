@@ -36,11 +36,13 @@ export const lecturasDe = (tarjetas: TarjetaAnalizador[]): LecturaDeEquipo[] =>
   tarjetas.flatMap((t) => t.lecturas.map((l) => ({ t, l })));
 
 /**
- * Cuántas columnas tiene la grilla: tres si alcanzan para una sola fila, o cuatro.
+ * Cuántas tarjetas van por fila: tres si alcanzan para una sola fila, o cuatro.
  * Las tarjetas no se estiran para llenar la fila: todas miden lo mismo y, con la
  * relación de aspecto fija, una fila toma cerca del 25 % del alto y dos, del 40 %.
+ * Con cinco van tres arriba y dos centradas abajo, y las dos filas toman la mitad.
  */
-export const columnasLecturas = (n: number): number => (n <= 3 ? 3 : 4);
+export const columnasLecturas = (n: number): number =>
+  n <= 3 || n === 5 ? 3 : 4;
 
 export const esAnormal = (e: EstadoFrente) =>
   e === "alarma" || e === "calibracion";
@@ -69,7 +71,7 @@ function Tarjeta({
     sinDatos && "border-dashed border-[#8fa5b1]",
     onElegir
       ? "outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
-      : "col-span-2 mediana:col-span-1",
+      : "col-span-2",
     elegida && [
       "ring-[3px] ring-offset-2 ring-offset-white focus-visible:outline-offset-[6px]",
       TONO[t.estado].elegida,
@@ -167,7 +169,12 @@ export function Lecturas({
       ) : (
         <>
           <div
-            className="grid shrink-0 grid-cols-2 gap-3 mediana:grid-cols-[repeat(var(--columnas),minmax(0,1fr))]"
+            // Cada tarjeta ocupa dos pistas: así la segunda fila de cinco puede
+            // empezar media tarjeta más adentro y quedar centrada.
+            className={cn(
+              "grid shrink-0 grid-cols-2 gap-3 mediana:grid-cols-[repeat(calc(var(--columnas)*2),minmax(0,1fr))] mediana:*:col-span-2",
+              lecturas.length === 5 && "mediana:[&>:nth-child(4)]:col-start-2",
+            )}
             style={
               {
                 "--columnas": columnasLecturas(lecturas.length),
