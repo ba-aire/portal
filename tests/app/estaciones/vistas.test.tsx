@@ -264,18 +264,3 @@ describe("Los colores de una tarjeta de Lecturas", () => {
     },
   );
 });
-
-describe("La sombra de una tarjeta de Lecturas", () => {
-  it.each([
-    ["k", "[--sombra:8_118_90]"],
-    ["z", "[--sombra:201_133_0]"],
-    ["a", "[--sombra:194_33_74]"],
-  ])(
-    "con status %s es del color del estado, elegida o no",
-    (status, sombra) => {
-      const html = lecturas([nox], conNox(status));
-      expect(html.split(sombra)).toHaveLength(4);
-      expect(html.match(/ shadow-estado /g)).toHaveLength(3);
-    },
-  );
-});

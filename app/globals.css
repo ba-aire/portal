@@ -80,14 +80,6 @@
     0 1px 2px rgb(20 49 67 / 0.14), 0 4px 12px -2px rgb(20 49 67 / 0.24);
   --shadow-tarjeta-alta:
     0 2px 3px rgb(20 49 67 / 0.16), 0 8px 18px -3px rgb(20 49 67 / 0.34);
-  /* Las mismas, del color del estado (`--sombra`, en TONO de estado.ts). Más
-     opacas: a igual opacidad, un color se nota menos que el navy. */
-  --shadow-estado:
-    0 1px 2px rgb(var(--sombra) / 0.24),
-    0 4px 12px -2px rgb(var(--sombra) / 0.4);
-  --shadow-estado-alta:
-    0 2px 3px rgb(var(--sombra) / 0.28),
-    0 8px 18px -3px rgb(var(--sombra) / 0.52);
 
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));

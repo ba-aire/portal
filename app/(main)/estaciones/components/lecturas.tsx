@@ -68,13 +68,11 @@ function Tarjeta({
   const clase = cn(
     "block min-w-0 rounded-xl px-3.5 pt-2.5 pb-2.5 text-left text-primary [container:tarjeta/inline-size] tv:px-5 tv:py-4",
     SUPERFICIE,
-    "shadow-estado",
-    TONO[t.estado].sombra,
-    // La sombra es del color del estado. El borde es gris claro, punteado si el
-    // equipo no transmite; el de la elegida, más grueso y del color de su estado.
+    // El borde es gris claro, punteado si el equipo no transmite; el de la elegida
+    // es más grueso y del color de su estado, como la pastilla.
     sinDatos && "border-dashed border-[#b3c1cc]",
     onElegir
-      ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-estado-alta focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      ? "flex-[1_1_calc((100%_-_(var(--col)_-_1)_*_12px)_/_var(--col)_-_1px)] outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       : "w-full mediana:w-[calc((100%-24px)/3)]",
     elegida && ["border-solid ring-1", TONO[t.estado].elegida],
   );
