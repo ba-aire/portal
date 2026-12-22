@@ -20,6 +20,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
+import { type AvisosEstacion, textoAvisos } from "@/lib/location/avisos";
+
 interface Item {
   title: string;
   url: string;
@@ -28,14 +30,56 @@ interface ModuleMenuProps {
   title: string;
   icon: LucideIcon;
   items: Array<Item>;
+  /** url de un subítem → sus equipos en alarma o sin lectura (Estaciones). */
+  avisos?: Record<string, AvisosEstacion | undefined>;
+}
+
+const NUMERO =
+  "grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold leading-none tabular-nums";
+
+/** Cuántos equipos piden atención, al final del renglón; con texto, no solo
+ * color: el número en alarma va lleno y el de sin lectura, con borde. */
+function Avisos({ a }: { a: AvisosEstacion | undefined }) {
+  const texto = textoAvisos(a);
+  if (!a || !texto) return null;
+  return (
+    <span className="ml-auto flex gap-1" title={texto}>
+      <span className="sr-only">: {texto}</span>
+      {a.alarma > 0 && (
+        <span aria-hidden className={`${NUMERO} bg-[#ffd3dd] text-[#8f1233]`}>
+          {a.alarma}
+        </span>
+      )}
+      {a.sinLectura > 0 && (
+        <span
+          aria-hidden
+          className={`${NUMERO} border border-dashed border-sidebar-foreground/65 text-sidebar-foreground`}
+        >
+          {a.sinLectura}
+        </span>
+      )}
+    </span>
+  );
 }
 
 // El título abre y cierra el grupo; cada subítem es un link de verdad (se llega
 // con Tab y se abre en otra pestaña).
-export function MenuSub({ title, items, icon: Icon }: ModuleMenuProps) {
+export function MenuSub({
+  title,
+  items,
+  icon: Icon,
+  avisos = {},
+}: ModuleMenuProps) {
   const [isOpen, setIsOpen] = useState(true);
   const pathName = usePathname();
   const { setOpenMobile } = useSidebar();
+  // Con el menú contraído no se ven los subítems: el ícono lleva un punto y su
+  // tooltip dice qué estación y qué le pasa.
+  const conAviso = items.filter((i) => textoAvisos(avisos[i.url]));
+  const enAlarma = items.some((i) => avisos[i.url]?.alarma);
+  const tooltip = conAviso.length
+    ? `${title} · ${conAviso.map((i) => `${i.title}: ${textoAvisos(avisos[i.url])}`).join(" · ")}`
+    : title;
 
   return (
     <SidebarMenu>
@@ -46,8 +90,16 @@ export function MenuSub({ title, items, icon: Icon }: ModuleMenuProps) {
           className="group/collapsible"
         >
           <CollapsibleTrigger asChild>
-            <SidebarMenuButton tooltip={title}>
+            <SidebarMenuButton tooltip={tooltip} className="relative">
               <Icon />
+              {conAviso.length > 0 && (
+                <span
+                  aria-hidden
+                  className={`absolute top-1 right-1 hidden size-2 rounded-full ring-2 ring-sidebar group-data-[collapsible=icon]:block ${
+                    enAlarma ? "bg-[#ff9db3]" : "bg-sidebar-foreground/70"
+                  }`}
+                />
+              )}
               <span>{title}</span>
               <ChevronRight
                 className={`ml-auto transition-transform ${
@@ -74,7 +126,8 @@ export function MenuSub({ title, items, icon: Icon }: ModuleMenuProps) {
                       aria-current={pathName === item.url ? "page" : undefined}
                       onClick={() => setOpenMobile(false)}
                     >
-                      {item.title}
+                      <span>{item.title}</span>
+                      <Avisos a={avisos[item.url]} />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

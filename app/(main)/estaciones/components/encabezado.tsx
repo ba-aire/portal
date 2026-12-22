@@ -1,76 +1,52 @@
 "use client";
 
-import { Droplets, Thermometer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ESCALA_TITULO } from "@/components/page-header";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { claseFondoEstacion, nombreEstacion } from "@/lib/estaciones";
-import type { FullLocationData } from "@/lib/location/models";
+import { nombreEstacion } from "@/lib/estaciones";
 import { cn } from "@/lib/utils";
-import { formatoValor } from "./graficos";
+import { TEXTO } from "./escala";
+import { fechaLarga, horaMinuto, horaSegundos } from "./formato";
+import { Segmentos } from "./seccion";
 import { VISTAS, type Vista } from "./vista";
 
-const ROTULO =
-  "text-[11px] font-medium uppercase tracking-wide text-muted-foreground";
-const VALOR =
-  "flex items-center gap-1.5 text-base font-semibold text-primary tabular-nums";
-
 /**
- * Un dato de la cabina, en su tarjeta amarilla de siempre (fondo, borde,
- * sombra y texto de las tarjetas de antes de BAIRE-93: son la identidad de la
- * página): rótulo chico en mayúsculas arriba, valor debajo.
+ * Si lo que se ve es de ahora: «En vivo» mientras llegan lecturas (cada 5 s) o,
+ * si se cortó la conexión, de qué hora son las que quedaron en pantalla.
  */
-function DatoCabina({
-  rotulo,
-  icono: Icono,
-  valor,
-  unidad,
-}: {
-  rotulo: string;
-  icono: typeof Thermometer;
-  valor: string;
-  unidad: string;
-}) {
+function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
   return (
-    <div className="whitespace-nowrap rounded-xl border border-primary/30 bg-white bg-gradient-to-br from-accent/10 to-accent/20 px-3 py-1 leading-tight text-primary/80 shadow-sm shadow-black/20 transition-all hover:shadow-md">
-      <div className="text-[11px] font-medium uppercase tracking-wide">
-        {rotulo}
-      </div>
-      <div className="flex items-center gap-1.5 text-base font-semibold tabular-nums">
-        <Icono className="size-4" aria-hidden />
-        {/* Sin dato, sin unidad: «s/d» y no «s/d °C». */}
-        {valor === "s/d" ? valor : `${valor} ${unidad}`}
-      </div>
-    </div>
+    <span
+      role="status"
+      title={
+        cortado
+          ? "La página vuelve a conectarse sola"
+          : "Las lecturas se actualizan solas cada 5 segundos"
+      }
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-semibold leading-tight",
+        TEXTO.chico,
+        cortado ? "bg-[#fff1cc] text-[#7a4f00]" : "bg-[#e0f3ec] text-[#08664d]",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "size-2 rounded-full",
+          cortado
+            ? "bg-[#c98500]"
+            : "animate-pulse bg-[#0a9b74] motion-reduce:animate-none",
+        )}
+      />
+      {cortado
+        ? `Sin conexión · datos de las ${horaMinuto(recibido)}`
+        : "En vivo"}
+    </span>
   );
 }
 
-const ZONA = "America/Argentina/Buenos_Aires";
-const fecha = new Intl.DateTimeFormat("es-AR", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: ZONA,
-});
-const hora = new Intl.DateTimeFormat("es-AR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: false,
-  timeZone: ZONA,
-});
-
 /**
- * La fecha de hoy como rótulo y la hora con segundos como valor, igual que los
- * datos de la cabina, en hora argentina. Arranca vacía y se llena en el
- * navegador: con la hora en el render del servidor, la hidratación no
+ * La fecha y la hora, con segundos, en hora argentina. Arranca vacía y se llena
+ * en el navegador: con la hora en el render del servidor, la hidratación no
  * coincidiría.
  */
 function FechaHora() {
@@ -81,116 +57,64 @@ function FechaHora() {
     return () => clearInterval(id);
   }, []);
   return (
-    <div className="whitespace-nowrap leading-tight">
-      <div className={ROTULO}>{ahora ? fecha.format(ahora) : " "}</div>
-      <div className={VALOR}>
-        {/* El punto que late dice que la página está en vivo (antes, una
-            pastilla «En vivo» al lado del título). */}
-        <span className="relative flex size-2" aria-hidden>
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
-          <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
-        </span>
-        {/* Sin aria-live: anunciar cada segundo sería ruido. */}
-        <time>{ahora ? hora.format(ahora) : "--:--:--"}</time>
+    <div className="whitespace-nowrap leading-tight tabular-nums mediana:text-right">
+      <div className="text-[11px] uppercase tracking-wide text-tenue tv:text-[13px]">
+        {ahora ? fechaLarga(ahora) : " "}
       </div>
-    </div>
-  );
-}
-
-/** Separador vertical entre los grupos; en el teléfono, donde se apilan, no va. */
-function Separador() {
-  return <div className="hidden h-9 w-px bg-primary/15 sm:block" aria-hidden />;
-}
-
-/**
- * El selector de la vista, con su rótulo arriba como los datos de la franja. El
- * rótulo arranca donde arranca el texto del campo (el mismo padding).
- */
-function SelectorVista({
-  vista,
-  onVista,
-}: {
-  vista: Vista;
-  onVista: (v: Vista) => void;
-}) {
-  return (
-    <div className="whitespace-nowrap leading-tight">
-      <label htmlFor="vista-estacion" className={cn(ROTULO, "block pl-2.5")}>
-        Vista
-      </label>
-      <Select value={vista} onValueChange={(v) => onVista(v as Vista)}>
-        <SelectTrigger
-          id="vista-estacion"
-          className="mt-0.5 h-7 w-auto gap-2 bg-white px-2.5 text-[13px]"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {VISTAS.map((v) => (
-            <SelectItem key={v.valor} value={v.valor}>
-              {v.nombre}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {/* Sin aria-live: anunciar cada segundo sería ruido. */}
+      <time className="text-base font-bold text-primary tv:text-xl">
+        {ahora ? horaSegundos(ahora) : "--:--:--"}
+      </time>
     </div>
   );
 }
 
 /**
- * El encabezado de la página en vivo, en una franja (BAIRE-164): la estación a
- * la izquierda, con el título de antes (negrita, mayúsculas); a la derecha la
- * cabina, en el amarillo de sus tarjetas de antes, la fecha con el reloj y su
- * punto que late, y, al final, el selector de la
- * vista, que cambia la página entera. Sin datos todavía (conectando, error)
- * queda solo el título.
+ * El encabezado de la página: la estación, si está en vivo y de qué zona es; a
+ * la derecha, el reloj y la vista. Antes de la primera lectura no hay nada que
+ * mostrar: queda el título.
  */
 export function EncabezadoEstacion({
   location,
-  data,
+  zona,
+  recibido,
+  cortado,
   vista,
   onVista,
 }: {
   location: string;
-  data: FullLocationData | null;
+  zona: string;
+  /** Cuándo llegó la última lectura (ms); null antes de la primera. */
+  recibido: number | null;
+  cortado: boolean;
   vista: Vista;
   onVista: (v: Vista) => void;
 }) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-border pb-3">
-      <div className="flex items-center gap-3">
-        <div
-          className={cn("h-6 w-1 rounded-full", claseFondoEstacion(location))}
-        />
-        <h1
-          className={cn(
-            "whitespace-nowrap font-bold uppercase tracking-wider text-primary",
-            ESCALA_TITULO,
-          )}
-        >
-          Estación {nombreEstacion(location)}
-        </h1>
+    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1
+            className={cn(
+              "font-bold uppercase tracking-wider text-primary",
+              ESCALA_TITULO,
+            )}
+          >
+            Estación {nombreEstacion(location)}
+          </h1>
+          {recibido != null && <EnVivo cortado={cortado} recibido={recibido} />}
+        </div>
+        {zona && <p className={cn("text-tenue", TEXTO.rotulo)}>{zona}</p>}
       </div>
-      {data && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:ml-auto">
-          <div className="flex items-center gap-2">
-            <DatoCabina
-              rotulo="Temp. cabina"
-              icono={Thermometer}
-              valor={formatoValor(data.temp_in_mean ?? null, 1)}
-              unidad="°C"
-            />
-            <DatoCabina
-              rotulo="Hum. cabina"
-              icono={Droplets}
-              valor={formatoValor(data.hr_in_mean ?? null, 0)}
-              unidad="%"
-            />
-          </div>
-          <Separador />
+      {recibido != null && (
+        <div className="flex w-full items-center justify-between gap-5 mediana:ml-auto mediana:w-auto">
           <FechaHora />
-          <Separador />
-          <SelectorVista vista={vista} onVista={onVista} />
+          <Segmentos
+            rotulo="Vista"
+            opciones={VISTAS}
+            valor={vista}
+            onValor={onVista}
+          />
         </div>
       )}
     </header>

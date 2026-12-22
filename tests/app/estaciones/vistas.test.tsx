@@ -1,0 +1,179 @@
+// Lo que dicen las dos vistas de /estaciones según los equipos de la estación y
+// su estado (BAIRE-164).
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { FrenteDavis } from "@/app/(main)/estaciones/components/frentes/davis";
+import {
+  datosDeFicha,
+  nombreEquipo,
+  urlFicha,
+} from "@/app/(main)/estaciones/components/frentes/ficha";
+import {
+  abreHaciaArriba,
+  enDosColumnas,
+  GrillaFrentes,
+} from "@/app/(main)/estaciones/components/grilla-frentes";
+import {
+  columnasLecturas,
+  Lecturas,
+} from "@/app/(main)/estaciones/components/lecturas";
+import { tarjetasDeEstacion } from "@/lib/location/frentes";
+import type { InstrumentoVigente } from "@/lib/location/instrumentos";
+import type { FullLocationData } from "@/lib/location/models";
+
+vi.mock("next/font/google", () => {
+  const fuente = () => ({ variable: "", className: "" });
+  return { Share_Tech_Mono: fuente, VT323: fuente, Archivo_Black: fuente };
+});
+
+const AHORA = new Date("2026-12-22T14:20:05.000Z");
+
+function datos(parcial: Record<string, unknown> = {}): FullLocationData {
+  return {
+    location: "centenario",
+    timestamps: {},
+    freshness: {},
+    latest_time: AHORA,
+    ...parcial,
+  } as unknown as FullLocationData;
+}
+
+const nox: InstrumentoVigente = {
+  measurement: "nox",
+  marca: "THERMO",
+  modelo: "42i",
+  serie: "CM1",
+  ficha: {
+    instrument_id: 7,
+    desde: "2026-10-01T15:00:00.000Z",
+    rango_operativo: 1000,
+    rango_unidad: "ppb",
+    limite_deteccion: 0.4,
+    limite_deteccion_unidad: "ppb",
+    mantenimiento: {
+      tipo: "Preventivo",
+      inicio: "2026-12-04T15:00:00.000Z",
+      abierto: false,
+    },
+  },
+};
+const conNox = (status: string) =>
+  datos({
+    timestamps: { nox: AHORA },
+    no_mean: 8.4,
+    no2_mean: 17.9,
+    nox_mean: 26.3,
+    nox_mean_status: status,
+  });
+const lecturas = (i: InstrumentoVigente[], d: FullLocationData) =>
+  renderToStaticMarkup(
+    <Lecturas
+      tarjetas={tarjetasDeEstacion(i, d)}
+      historia={null}
+      ahora={AHORA.getTime()}
+    />,
+  );
+
+describe("Lecturas", () => {
+  it.each([
+    [1, 1],
+    [3, 3],
+    [4, 4],
+    [5, 3],
+    [6, 3],
+    [7, 4],
+    [8, 4],
+    [9, 3],
+  ])("%i tarjetas: %i columnas", (n, columnas) => {
+    expect(columnasLecturas(n)).toBe(columnas);
+  });
+
+  it("el de NOₓ da tres tarjetas y arranca con NO₂ elegida", () => {
+    const html = lecturas([nox], conNox("k"));
+    expect(html.match(/aria-pressed/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain("Monóxido de nitrógeno");
+    expect(html).toContain("17,9");
+    expect(html).toMatch(/aria-pressed="true" title="Ver NO₂/);
+    expect(html).not.toContain("Alarma");
+  });
+
+  it("en alarma lo dice, no solo con el color", () => {
+    expect(lecturas([nox], conNox("a"))).toContain("Alarma equipo");
+  });
+
+  it("un equipo que no transmite queda a la vista", () => {
+    const html = lecturas([nox], datos());
+    expect(html).toContain("Sin lectura en los últimos 15 min");
+    expect(html).toContain("—");
+  });
+});
+
+describe("ficha del equipo", () => {
+  it("el nombre, con los modelos sin frente propio y sin registrar", () => {
+    expect(nombreEquipo(nox)).toBe("Thermo 42i");
+    expect(nombreEquipo({ ...nox, marca: "HORIBA", modelo: "APNA-370" })).toBe(
+      "Horiba APNA-370",
+    );
+    expect(nombreEquipo(null)).toBe("Sin registrar");
+  });
+
+  it("los datos del inventario", () => {
+    expect(datosDeFicha(nox, { conLimite: true })).toEqual([
+      ["N.º de serie", "CM1"],
+      ["En la estación desde", "01/10/2026"],
+      ["Último mantenimiento", "Preventivo · 04/12/2026"],
+      ["Rango", "0 a 1.000 ppb"],
+      ["Límite de detección", "0,4 ppb"],
+    ]);
+    expect(urlFicha(nox)).toBe("/inventario/equipos/7");
+    expect(urlFicha(null)).toBe("/inventario/equipos");
+  });
+
+  it("si no se pudo leer la ficha, queda el número de serie", () => {
+    expect(datosDeFicha({ ...nox, ficha: undefined })).toEqual([
+      ["N.º de serie", "CM1"],
+    ]);
+  });
+});
+
+describe("Frentes", () => {
+  it("dos columnas desde cuatro equipos; la última fila abre hacia arriba", () => {
+    expect([1, 3, 4, 6].map(enDosColumnas)).toEqual([false, false, true, true]);
+    expect([0, 1, 2, 3, 4].map((i) => abreHaciaArriba(i, 5))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("el link dice el equipo, sus valores y su estado, y va a la ficha", () => {
+    const html = renderToStaticMarkup(
+      <GrillaFrentes
+        tarjetas={tarjetasDeEstacion([nox], conNox("a"))}
+        historia={null}
+      />,
+    );
+    expect(html).toContain(
+      'aria-label="Thermo 42i: NO 8,4 ppb, NO₂ 17,9 ppb, NOₓ 26,3 ppb. Estado: Alarma equipo. Ver la ficha"',
+    );
+    expect(html).toContain('href="/inventario/equipos/7"');
+    expect(html).toContain("fr--alarma");
+  });
+
+  it("la consola Davis: sus datos, o guiones y desde cuándo no transmite", () => {
+    const davis = (viva: boolean, d: FullLocationData) =>
+      renderToStaticMarkup(
+        <FrenteDavis data={d} instrumento={null} viva={viva} ultima={AHORA} />,
+      );
+    const viva = davis(true, datos({ temp_mean: 16.6, dv_mean: 80 }));
+    expect(viva).toContain("16,6");
+    expect(viva).toContain("80° E");
+    expect(viva).toContain("11:20:05");
+    const muda = davis(false, datos());
+    expect(muda).toContain("SIN DATOS");
+    expect(muda).toContain("desde 11:20");
+    expect(muda).toContain("--");
+  });
+});

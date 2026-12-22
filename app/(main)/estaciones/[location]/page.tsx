@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { esEstacion, nombreEstacion } from "@/lib/estaciones";
 import {
+  fetchCilindrosConectados,
   fetchInstrumentosVigentes,
-  type InstrumentoVigente,
+  fetchZona,
 } from "@/lib/location/instrumentos";
 import Station from "../components/station";
 
@@ -21,16 +23,15 @@ export async function generateMetadata({
   };
 }
 
-// Las estadías se leen una vez por carga de página: cambian cuando se muda un
-// equipo, no cada 5 s como los valores (que llegan por SSE). Si la consulta
-// falla, la página sigue: cada lectura sale con el frente genérico.
-async function instrumentosDe(location: string): Promise<InstrumentoVigente[]> {
-  if (!esEstacion(location)) return [];
+// El inventario y la zona se leen una vez por carga de página: cambian cuando se
+// muda un equipo, no cada 5 s como los valores (que llegan por SSE). Si una
+// consulta falla, la página sigue sin ese dato.
+async function oNada<T>(que: string, lectura: Promise<T>): Promise<T | null> {
   try {
-    return await fetchInstrumentosVigentes(location);
+    return await lectura;
   } catch (e) {
-    console.error("No se pudieron leer los instrumentos de", location, e);
-    return [];
+    console.error("No se pudo leer", que, e);
+    return null;
   }
 }
 
@@ -40,6 +41,21 @@ export default async function StationDynamicPage({
   params: Promise<{ location: string }>;
 }) {
   const { location } = await params;
-  const instrumentos = await instrumentosDe(location);
-  return <Station location={location} instrumentos={instrumentos} />;
+  if (!esEstacion(location)) notFound();
+  const [instrumentos, cilindros, zona] = await Promise.all([
+    oNada("los instrumentos", fetchInstrumentosVigentes(location)),
+    oNada("los cilindros", fetchCilindrosConectados(location)),
+    oNada("la zona", fetchZona(location)),
+  ]);
+  return (
+    // `key`: al pasar de una estación a otra la página se monta de nuevo, y no
+    // se ven por un instante los valores de la anterior.
+    <Station
+      key={location}
+      location={location}
+      instrumentos={instrumentos}
+      cilindros={cilindros ?? []}
+      zona={zona}
+    />
+  );
 }

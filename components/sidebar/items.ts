@@ -1,9 +1,9 @@
 import {
   Database,
   FileChartLine,
+  HouseWifi,
   MapPinned,
   Warehouse,
-  Wind,
   Wrench,
 } from "lucide-react";
 import { CODIGOS_ESTACION, ESTACIONES, urlEstacion } from "@/lib/estaciones";
@@ -14,7 +14,8 @@ import { CODIGOS_ESTACION, ESTACIONES, urlEstacion } from "@/lib/estaciones";
 // de su página.
 
 // ICA = índice de calidad del aire. Es un mapa: lleva el ícono del mapa, y
-// Estaciones el del viento.
+// Estaciones el de una cabina que transmite (el viento, que tenía, se lee como
+// meteorología).
 export const ica = [
   {
     title: "ICA",
@@ -25,7 +26,7 @@ export const ica = [
 
 export const estaciones = {
   title: "Estaciones",
-  icon: Wind,
+  icon: HouseWifi,
   url: "/estaciones",
   // Una por estación, en el orden de lib/estaciones.ts.
   items: CODIGOS_ESTACION.map((codigo) => ({

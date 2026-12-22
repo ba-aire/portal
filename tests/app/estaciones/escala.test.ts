@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   FRANJAS,
-  RELLENO,
   TEXTO,
   VARIABLES,
 } from "@/app/(main)/estaciones/components/escala";
@@ -37,24 +36,6 @@ describe("escala.ts", () => {
       );
     },
   );
-
-  it.each(Object.entries(FRANJAS.relleno))(
-    "el relleno %s dice lo que la tabla",
-    (nombre, valores) => {
-      expect(RELLENO[nombre as keyof typeof RELLENO]).toBe(
-        escalones((px) => `${nombre}-[${px}px]`, valores),
-      );
-    },
-  );
-
-  it("en cada franja, cada mínimo es menor que su máximo", () => {
-    const v = FRANJAS.variables;
-    for (let f = 0; f < 3; f++) {
-      expect(v["tarjeta-min"][f]).toBeLessThan(v["tarjeta-max"][f]);
-      expect(v["meteo-min"][f]).toBeLessThan(v["meteo-max"][f]);
-      expect(v["det-izquierda-min"][f]).toBeLessThan(v["det-izquierda-max"][f]);
-    }
-  });
 
   it("la franja grande no achica nada de la de notebook", () => {
     for (const grupo of Object.values(FRANJAS)) {

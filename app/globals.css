@@ -4,12 +4,18 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* `apaisado:` vale cuando el marco de una estación (/estaciones, el contenedor
-   `estacion` de station.tsx, solo desde lg) es ancho y bajo: ancho / alto ≥ 1,7.
-   Frentes pone ahí la meteorológica al costado y los racks ganan el alto de la
-   tira (BAIRE-164). Mide el marco, no la ventana: cuenta si el menú está abierto. */
-@custom-variant apaisado {
-  @container estacion (min-aspect-ratio: 17 / 10) {
+/* La página de una estación (/estaciones, el contenedor `estacion` de
+   station.tsx) se acomoda por el ancho de su marco, no por el de la ventana: así
+   cuenta si el menú está abierto (BAIRE-164). `ancha:`, dos columnas que llenan
+   la pantalla sin scroll; `mediana:`, los frentes de a dos. Por debajo, una sola
+   columna. */
+@custom-variant mediana {
+  @container estacion (min-width: 640px) {
+    @slot;
+  }
+}
+@custom-variant ancha {
+  @container estacion (min-width: 900px) {
     @slot;
   }
 }
@@ -63,6 +69,11 @@
   /* Pantallas grandes (monitores de 1920 px y teles): la franja «grande»
      de la escala de /estaciones (app/(main)/estaciones/components/escala.ts). */
   --breakpoint-tv: 120rem;
+
+  /* La página de una estación (BAIRE-164): el texto secundario y las líneas de
+     sus tarjetas, del mismo azul que `primary` (contraste 5,6:1 en blanco). */
+  --color-tenue: #546a78;
+  --color-linea: #dce5ea;
 
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));

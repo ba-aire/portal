@@ -1,19 +1,21 @@
 /**
- * @file El pasado reciente de una estación, para las curvas y la barra de
- * estados de /estaciones (BAIRE-93). Funciones puras y tipos: la consulta está
- * en historia-repository.ts.
+ * @file El pasado reciente de una estación, para las curvas de /estaciones
+ * (BAIRE-93, BAIRE-164). Funciones puras y tipos: la consulta está en
+ * historia-repository.ts.
  *
  * Dos escalas:
  *  - minutos: los últimos 60, desde bronze (el mismo crudo que el valor en
  *    vivo, sin esperar a que corra silver). Un punto por minuto con el promedio
  *    de sus lecturas y el PEOR status del minuto, como el agregador del colector.
- *  - horas: las últimas 24 completas, desde silver.hourly_reading (`value_raw`),
- *    solo para el BAM 1020, que da un valor por hora (silver ya le corrige el
- *    desfase de una hora, V13 en data).
+ *  - horas: las últimas 168 completas (7 días), desde silver.hourly_reading.
+ *    Es `value_con_alarma`: entran los minutos medidos, también los de alarma,
+ *    y no los de calibración, que miden el gas de un cilindro y no el aire (un
+ *    span de 400 ppb aplastaba la semana). Una hora sin ningún minuto OK
+ *    (`value` null) se marca en alarma. Silver ya le corrige al BAM 1020 su
+ *    desfase de una hora (V13 en data).
  */
 
-/** Estado de una marca de la barra: ok y alarma se distinguen por color, la
- * calibración va rayada y "nada" es un minuto sin lecturas. */
+/** Estado de un punto de la curva; "nada" es un minuto sin lecturas. */
 export type EstadoMinuto = "ok" | "alarma" | "calibracion" | "nada";
 
 export interface PuntoMinuto {
@@ -24,21 +26,27 @@ export interface PuntoMinuto {
   estado: EstadoMinuto;
 }
 
-export interface PuntoHora {
-  /** Inicio de la hora, ISO. */
-  t: string;
-  valor: number | null;
+/**
+ * Las horas viajan en columnas, sin un objeto por punto: son ocho parámetros
+ * por 168 horas, y la página las pide una vez por minuto.
+ */
+export interface HistoriaHoras {
+  /** Inicio de la primera hora, ISO; el resto va de a una hora. */
+  desde: string;
+  /** parameter_code → las 168 horas, de la más vieja a la última completa. */
+  valores: Record<string, Array<number | null>>;
+  /** parameter_code → los índices de las horas que solo tienen minutos en alarma. */
+  enAlarma: Record<string, number[]>;
 }
 
 export interface Historia {
   /** Measurement de bronze → los 60 minutos, del más viejo al actual. */
   minutos: Record<string, PuntoMinuto[]>;
-  /** parameter_code → las 24 horas, de la más vieja a la última completa. */
-  horas: Record<string, PuntoHora[]>;
+  horas: HistoriaHoras;
 }
 
 export const MINUTOS = 60;
-export const HORAS = 24;
+export const HORAS = 168;
 
 /**
  * Prioridad de los status de bronze: la misma tabla que `STATUS_PRIORITY` del
@@ -64,8 +72,8 @@ export function estadoDePrioridad(prioridad: number | null): EstadoMinuto {
   return "ok";
 }
 
-const MINUTO_MS = 60_000;
-const HORA_MS = 3_600_000;
+export const MINUTO_MS = 60_000;
+export const HORA_MS = 3_600_000;
 
 /** Inicio del minuto (o de la hora) que contiene `d`. */
 export const inicioDeMinuto = (d: Date) =>
@@ -82,36 +90,57 @@ export function rangoMinutos(ahora: Date): { desde: Date; hasta: Date } {
   };
 }
 
-/** Las 24 horas completas anteriores a la actual. */
+/** Las 168 horas completas (7 días) anteriores a la actual. */
 export function rangoHoras(ahora: Date): { desde: Date; hasta: Date } {
   const hasta = inicioDeHora(ahora);
   return { desde: new Date(hasta.getTime() - HORAS * HORA_MS), hasta };
 }
 
 /**
- * Completa la serie: un lugar por minuto (o por hora) desde `desde`, aunque no
- * haya filas. Un minuto sin filas es un hueco en la curva y una marca "nada".
+ * Completa los minutos: un lugar por minuto desde `desde`, aunque no haya
+ * filas. Un minuto sin filas es un hueco en la curva, en estado "nada".
  */
-export function completar<T extends { t: string }>(
-  filas: T[],
+export function completarMinutos(
+  filas: PuntoMinuto[],
   desde: Date,
-  n: number,
-  pasoMs: number,
-  vacio: (t: string) => T,
-): T[] {
+): PuntoMinuto[] {
   const por = new Map(filas.map((f) => [new Date(f.t).getTime(), f]));
-  return Array.from({ length: n }, (_, i) => {
-    const t = desde.getTime() + i * pasoMs;
-    return por.get(t) ?? vacio(new Date(t).toISOString());
+  return Array.from({ length: MINUTOS }, (_, i) => {
+    const t = desde.getTime() + i * MINUTO_MS;
+    return (
+      por.get(t) ?? {
+        t: new Date(t).toISOString(),
+        valores: {},
+        estado: "nada",
+      }
+    );
   });
 }
 
-export const completarMinutos = (filas: PuntoMinuto[], desde: Date) =>
-  completar(filas, desde, MINUTOS, MINUTO_MS, (t) => ({
-    t,
-    valores: {},
-    estado: "nada" as const,
-  }));
+export interface FilaHora {
+  t: Date;
+  parametro: string;
+  valor: number | null;
+  /** La hora no tiene ningún minuto OK: su valor sale solo de alarmas. */
+  enAlarma: boolean;
+}
 
-export const completarHoras = (filas: PuntoHora[], desde: Date) =>
-  completar(filas, desde, HORAS, HORA_MS, (t) => ({ t, valor: null }));
+/** Las horas en columnas, un lugar por hora desde `desde`; null si no hay fila. */
+export function enColumnas(filas: FilaHora[], desde: Date): HistoriaHoras {
+  const r: HistoriaHoras = {
+    desde: desde.toISOString(),
+    valores: {},
+    enAlarma: {},
+  };
+  for (const f of filas) {
+    const i = Math.round((f.t.getTime() - desde.getTime()) / HORA_MS);
+    if (i < 0 || i >= HORAS) continue;
+    r.valores[f.parametro] ??= new Array(HORAS).fill(null);
+    r.valores[f.parametro][i] = f.valor;
+    if (f.enAlarma && f.valor != null) {
+      r.enAlarma[f.parametro] ??= [];
+      r.enAlarma[f.parametro].push(i);
+    }
+  }
+  return r;
+}
