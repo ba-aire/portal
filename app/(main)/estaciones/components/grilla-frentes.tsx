@@ -85,6 +85,7 @@ function Equipo({
           <span
             className={cn(
               "shrink-0 font-semibold leading-tight",
+              `fr-estado--${t.estado}`,
               TEXTO.chico,
               TONO[t.estado].pastilla,
             )}
@@ -99,7 +100,10 @@ function Equipo({
           />
         ) : (
           <p
-            className={cn("whitespace-normal pb-1.5 text-tenue", TEXTO.rotulo)}
+            className={cn(
+              "fr-aviso whitespace-normal pb-1.5 text-tenue",
+              TEXTO.rotulo,
+            )}
           >
             Llegan sus lecturas, pero no está registrado en esta estación: hay
             que darlo de alta en el inventario.

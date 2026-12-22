@@ -213,6 +213,7 @@ export function FrenteDavis({
           <span
             className={cn(
               "font-semibold",
+              viva ? "fr-estado--ok" : "fr-estado--sindatos",
               TEXTO.chico,
               TONO[viva ? "ok" : "sindatos"].pastilla,
             )}
