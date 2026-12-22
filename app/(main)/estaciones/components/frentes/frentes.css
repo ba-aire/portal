@@ -509,9 +509,6 @@
   :is(.fr--dos, .davis) .fr-estado--sindatos {
     color: #b9c4ca;
   }
-  :is(.fr--dos, .davis) .fr-estado--ok {
-    color: #5fdcb4;
-  }
   .fr--arriba .fr-ficha {
     top: auto;
     bottom: calc(100% + 6px);

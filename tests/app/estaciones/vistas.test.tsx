@@ -252,3 +252,15 @@ describe("El borde de una tarjeta de Lecturas", () => {
     },
   );
 });
+
+describe("Los colores de una tarjeta de Lecturas", () => {
+  it.each(["k", "z", "a"])(
+    "con status %s, el color va en la pastilla y no en el valor",
+    (status) => {
+      const html = lecturas([nox], conNox(status));
+      expect(html).toMatch(/<b class="[^"]*text-tenue[^"]*">/);
+      expect(html).toMatch(/<b class="[^"]*rounded-\[5px\] bg-/);
+      expect(html).not.toMatch(/style="color:/);
+    },
+  );
+});
