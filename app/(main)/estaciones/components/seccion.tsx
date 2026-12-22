@@ -2,8 +2,12 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 
-/** Las tarjetas y el gráfico: blancos, con un borde gris navy muy claro y sombra. */
-export const SUPERFICIE = "border border-[#d3dce6] bg-white shadow-tarjeta";
+/**
+ * Las tarjetas y el gráfico: de blanco a un gris que apenas se nota, en el mismo
+ * ángulo que Meteorológica y Cabina, con un borde gris navy muy claro y sombra.
+ */
+export const SUPERFICIE =
+  "border border-[#d3dce6] bg-gradient-to-br from-white to-[#f5f7f9] shadow-tarjeta";
 
 /** El título de una sección: barra de color y mayúsculas. */
 export function TituloSeccion({

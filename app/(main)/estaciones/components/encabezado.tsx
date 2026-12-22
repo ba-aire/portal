@@ -25,7 +25,7 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-semibold leading-tight",
         TEXTO.chico,
-        cortado ? "bg-[#fff1cc] text-[#7a4f00]" : "bg-[#cdebdf] text-[#075a44]",
+        cortado ? "bg-[#fff1cc] text-[#7a4f00]" : "bg-[#e6f6ef] text-[#075a44]",
       )}
     >
       <span
