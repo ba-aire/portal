@@ -335,8 +335,9 @@
   min-height: 0;
   padding: 10px 12px;
   background: #fff;
-  border: 1px solid var(--color-linea);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: var(--shadow-tarjeta);
   outline: none;
   transition: border-color var(--fr-t, 0.12s);
 }
@@ -417,6 +418,7 @@
     padding: 0;
     background: none;
     border: 0;
+    box-shadow: none;
     border-radius: 0;
   }
   .fr--dos:is(:hover, :focus-visible) {

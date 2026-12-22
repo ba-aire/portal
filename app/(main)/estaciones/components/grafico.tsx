@@ -153,7 +153,7 @@ export function Grafico({
   return (
     <div
       className={cn(
-        "flex h-[320px] flex-col gap-1.5 rounded-xl border border-[#cbd7de] shadow-sm shadow-primary/15 px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:px-4 tv:pt-4",
+        "flex h-[320px] flex-col gap-1.5 rounded-xl px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1 tv:px-4 tv:pt-4",
         SUPERFICIE,
       )}
     >
@@ -234,7 +234,7 @@ export function Grafico({
                   x2={ancho - derecha}
                   y1={y(v)}
                   y2={y(v)}
-                  stroke={i === 0 ? "#9fb2bd" : "#d5dfe5"}
+                  stroke={i === 0 ? "#9fb2bd" : "#e3eaee"}
                 />
                 <text x={IZQUIERDA - 8} y={y(v) + 4} textAnchor="end">
                   {textoMarca(v)}

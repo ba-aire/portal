@@ -201,7 +201,7 @@ export function Cabina({
         className="flex min-h-0 min-w-0 flex-col gap-3 text-primary tv:gap-4"
       >
         {titulo}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[10px] border border-linea bg-white px-3.5 py-3 tv:px-[18px] tv:py-4">
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-xl bg-white px-3.5 py-3 shadow-tarjeta tv:px-[18px] tv:py-4">
           {contenido}
         </div>
       </section>
@@ -210,7 +210,7 @@ export function Cabina({
   return (
     <section
       aria-labelledby="cabina"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-xl border border-primary/25 [background-color:var(--color-gray-50)] bg-gradient-to-br from-accent/10 to-accent/20 shadow-sm shadow-primary/15 px-3.5 py-2.5 text-primary tv:gap-4 tv:px-[18px] tv:py-4"
+      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto rounded-xl border border-primary/10 [background-color:var(--color-gray-50)] bg-gradient-to-br from-accent/10 to-accent/20 shadow-tarjeta px-3.5 py-2.5 text-primary tv:gap-4 tv:px-[18px] tv:py-4"
     >
       {titulo}
       {contenido}

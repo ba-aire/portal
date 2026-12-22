@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 
-/** El fondo de las tarjetas y del gráfico: gris claro que termina en blanco. */
-export const SUPERFICIE = "bg-gradient-to-br from-[#e4e9ed] to-white";
+/** Las tarjetas y el gráfico: blancos, sin borde, separados por su sombra. */
+export const SUPERFICIE = "bg-white shadow-tarjeta";
 
 /** El título de una sección: barra de color y mayúsculas. */
 export function TituloSeccion({
@@ -49,7 +49,7 @@ export function Segmentos<V extends string>({
     <div
       role="group"
       aria-label={rotulo}
-      className="inline-flex shrink-0 rounded-lg bg-[#dde5ea] p-0.5"
+      className="inline-flex shrink-0 rounded-lg bg-[#dbe2e9] p-0.5"
     >
       {opciones.map((o) => (
         <button

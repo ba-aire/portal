@@ -187,7 +187,7 @@ export function Meteorologica({
   // El celeste original. Es translúcido: la base casi blanca, la que tenía la
   // página, evita que se mezcle con el fondo.
   return (
-    <Caja className="border-primary/25 [background-color:var(--color-gray-50)] bg-gradient-to-br from-secondary/20 to-secondary/50 shadow-sm shadow-primary/15">
+    <Caja className="border-primary/10 [background-color:var(--color-gray-50)] bg-gradient-to-br from-secondary/20 to-secondary/50 shadow-tarjeta">
       <TituloSeccion id="meteorologica" barra="bg-[#3fb8a8]">
         Meteorológica
       </TituloSeccion>
