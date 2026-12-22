@@ -6,14 +6,15 @@ import useTamano from "@/hooks/useTamano";
 import type { Historia } from "@/lib/location/historia";
 import { cn } from "@/lib/utils";
 import {
+  area,
   camino,
   esHoraria,
   marcasDeTiempo,
   marcasDeValor,
   PERIODOS,
   type Periodo,
-  rachas,
   serieDe,
+  type Tramo,
   textoMarca,
   topeRedondo,
   tramos,
@@ -122,6 +123,10 @@ export function Grafico({
   const medio = n > 1 ? (x(1) - x(0)) / 2 : 0;
   const acotar = (px: number) =>
     Math.min(ancho - derecha, Math.max(IZQUIERDA, px));
+  const puntosDe = (v: Array<number | null>, q: Tramo) =>
+    v
+      .slice(q.desde, q.hasta + 1)
+      .map((w, k): [number, number] => [x(q.desde + k), y(w ?? 0)]);
 
   // La elegida al final, para que quede encima.
   const lineas = [...t.lecturas].sort(
@@ -216,17 +221,24 @@ export function Grafico({
               TEXTO.eje,
             )}
           >
-            {/* Lo que no fue aire medido, sombreado. */}
-            {rachas(serie.estados).map((q) => (
-              <rect
-                key={q.desde}
-                x={acotar(x(q.desde) - medio)}
-                y={ARRIBA}
-                width={acotar(x(q.hasta) + medio) - acotar(x(q.desde) - medio)}
-                height={base - ARRIBA}
-                fill={TONO[q.estado].fondo}
-              />
-            ))}
+            {/* Bajo la curva elegida, el color del estado de cada tramo; antes de
+                la grilla, para no taparla. */}
+            {tramos(propios, serie.estados).map((q) => {
+              const puntos = puntosDe(propios, q);
+              const suelto = puntos.length === 1;
+              if (suelto && q.estado === "ok") return null;
+              const margen = suelto || q.estado === "calibracion" ? medio : 0;
+              return (
+                <path
+                  key={`${q.desde}-${q.estado}`}
+                  d={area(puntos, base, [
+                    acotar(x(q.desde) - margen),
+                    acotar(x(q.hasta) + margen),
+                  ])}
+                  fill={TONO[q.estado].fondo}
+                />
+              );
+            })}
             {marcasDeValor(max, base - ARRIBA).map((v, i) => (
               <g key={v}>
                 <line
@@ -269,32 +281,17 @@ export function Grafico({
               const v = serie.valores[li.codigo] ?? [];
               const elegida = li.codigo === l.codigo;
               return tramos(v, serie.estados).map((q) => {
-                const puntos = Array.from(
-                  { length: q.hasta - q.desde + 1 },
-                  (_, k): [number, number] => [
-                    x(q.desde + k),
-                    y(v[q.desde + k] ?? 0),
-                  ],
-                );
-                const d = camino(puntos);
                 return (
-                  <g key={`${li.codigo}-${q.desde}-${q.estado}`} fill="none">
-                    {elegida && q.estado === "ok" && puntos.length > 1 && (
-                      <path
-                        d={`${d}L${puntos[puntos.length - 1][0]} ${base}L${puntos[0][0]} ${base}Z`}
-                        fill={TONO.ok.linea}
-                        fillOpacity={0.08}
-                      />
-                    )}
-                    <path
-                      d={d}
-                      stroke={TONO[q.estado].linea}
-                      strokeWidth={varias && elegida ? 3 : 2}
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                      strokeDasharray={varias ? TRAZO[li.codigo] : undefined}
-                    />
-                  </g>
+                  <path
+                    key={`${li.codigo}-${q.desde}-${q.estado}`}
+                    d={camino(puntosDe(v, q))}
+                    fill="none"
+                    stroke={TONO[q.estado].linea}
+                    strokeWidth={varias && elegida ? 3 : 2}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeDasharray={varias ? TRAZO[li.codigo] : undefined}
+                  />
                 );
               });
             })}

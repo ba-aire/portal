@@ -6,7 +6,7 @@ import type { EstadoFrente } from "@/lib/location/frentes";
 import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
- * Texto en el gráfico, línea de la curva, fondo del tramo, pastilla del estado,
+ * Texto en el gráfico, línea de la curva, relleno bajo ella, pastilla del estado,
  * texto sobre el navy de una tarjeta y anillo de la elegida, en ese estado.
  */
 export const TONO: Record<
@@ -23,7 +23,7 @@ export const TONO: Record<
   ok: {
     texto: "#08765a",
     linea: "#0a8f6c",
-    fondo: "transparent",
+    fondo: "#ebf6f3",
     pastilla: "rounded-[5px] bg-[#cdf2e0] px-1.5 py-0.5 text-[#075a44]",
     noche: "text-[#06d6a0]",
     elegida: "ring-[#0a8f6c]",

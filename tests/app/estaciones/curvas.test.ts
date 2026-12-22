@@ -2,11 +2,11 @@
 // qué tramos se corta y qué dicen los ejes.
 import { describe, expect, it } from "vitest";
 import {
+  area,
   camino,
   esHoraria,
   marcasDeTiempo,
   marcasDeValor,
-  rachas,
   serieDe,
   textoMarca,
   topeRedondo,
@@ -114,11 +114,18 @@ describe("tramos", () => {
     ]);
   });
 
-  it("rachas: los períodos que se sombrean", () => {
-    expect(rachas(["ok", "alarma", "alarma", "ok", "calibracion"])).toEqual([
-      { estado: "alarma", desde: 1, hasta: 2 },
-      { estado: "calibracion", desde: 4, hasta: 4 },
-    ]);
+  it("el relleno va de la curva al eje, y no hasta arriba", () => {
+    const puntos: Array<[number, number]> = [
+      [10, 40],
+      [20, 30],
+    ];
+    expect(area(puntos, 100, [10, 20])).toBe(
+      "M10.0 100.0L10.0 40.0L10.0 40.0L20.0 30.0L20.0 30.0L20.0 100.0Z",
+    );
+    // Un solo minuto en calibración: una columna de un minuto de ancho.
+    expect(area([[10, 40]], 100, [5, 15])).toBe(
+      "M5.0 100.0L5.0 40.0L10.0 40.0L15.0 40.0L15.0 100.0Z",
+    );
   });
 });
 

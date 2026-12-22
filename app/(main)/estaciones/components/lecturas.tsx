@@ -65,7 +65,7 @@ function Tarjeta({
 }) {
   const sinDatos = t.estado === "sindatos";
   const clase = cn(
-    "flex min-w-0 flex-col justify-between rounded-xl border border-primary bg-gradient-to-br from-primary to-[#25485c] px-3.5 pt-2.5 pb-2.5 text-left shadow-tarjeta [container:tarjeta/inline-size] mediana:aspect-[1.85] tv:px-5 tv:py-4",
+    "flex min-w-0 flex-col justify-between rounded-xl border border-primary bg-gradient-to-br from-primary to-[#25485c] px-3.5 pt-2.5 pb-2.5 text-left text-primary-foreground/80 shadow-tarjeta [container:tarjeta/inline-size] mediana:aspect-[1.85] tv:px-5 tv:py-4",
     // Punteado si el equipo no transmite. La elegida lleva un anillo del color de
     // su estado, el mismo de su curva, separado de la tarjeta.
     sinDatos && "border-dashed border-[#8fa5b1]",
@@ -80,13 +80,11 @@ function Tarjeta({
   const contenido = (
     <>
       <span className="flex items-baseline justify-between gap-1.5">
-        <b className={cn("font-bold text-white", TEXTO.codigo)}>
+        <b className={cn("font-bold", TEXTO.codigo)}>
           <span className="sr-only">{NOMBRE_LECTURA[l.codigo]} </span>
           <ConSubindices texto={l.parametro} />
         </b>
-        <span className={cn("font-medium text-[#d3e2ec]", TEXTO.unidad)}>
-          ({l.unidad})
-        </span>
+        <span className={cn("font-medium", TEXTO.unidad)}>({l.unidad})</span>
       </span>
       <span
         className={cn(
@@ -108,7 +106,7 @@ function Tarjeta({
           sinLectura(t.ultima, ahora)
         ) : (
           <>
-            <span className="text-[#d3e2ec]">Estado: </span>
+            Estado:{" "}
             <b className={cn("font-bold", TONO[t.estado].noche)}>
               <span className={TARJETA_ANGOSTA.estadoEntero}>
                 {textoEstado(t.status)}

@@ -260,12 +260,13 @@ describe("Los colores de una tarjeta de Lecturas", () => {
     ["z", "text-[#ffcc52]"],
     ["a", "text-[#ff8aa3]"],
   ])(
-    "con status %s, el valor y el estado llevan su color y el código va en blanco",
+    "con status %s, el valor y el estado llevan su color y el resto, el del original",
     (status, color) => {
       const html = lecturas([nox], conNox(status));
       // Tres lecturas, cada una con su valor y su estado.
       expect(html.split(color)).toHaveLength(7);
-      expect(html).toMatch(/<b class="[^"]*text-white[^"]*">/);
+      expect(html.split("text-primary-foreground/80")).toHaveLength(4);
+      expect(html).not.toContain("text-white");
     },
   );
 });

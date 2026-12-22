@@ -121,24 +121,30 @@ export function tramos(
   return r;
 }
 
-/** Los períodos en calibración o alarma, para sombrearlos. */
-export function rachas(estados: EstadoMinuto[]): Tramo[] {
-  const r: Tramo[] = [];
-  estados.forEach((e, i) => {
-    if (e !== "alarma" && e !== "calibracion") return;
-    const ultima = r[r.length - 1];
-    if (ultima?.estado === e && ultima.hasta === i - 1) ultima.hasta = i;
-    else r.push({ estado: e, desde: i, hasta: i });
-  });
-  return r;
-}
-
 /** Un path con los puntos de un tramo; uno solo es un segmento de largo cero,
  * que con las puntas redondas se ve como un punto. */
 export function camino(puntos: Array<[number, number]>): string {
   const f = (p: [number, number]) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
   if (puntos.length === 1) return `M${f(puntos[0])}L${f(puntos[0])}`;
   return puntos.map((p, i) => `${i ? "L" : "M"}${f(p)}`).join("");
+}
+
+/**
+ * El relleno de un tramo: de la curva al eje, entre dos x. Pueden caer afuera de
+ * los puntos: así una calibración o una alarma de un solo punto también se ve.
+ */
+export function area(
+  puntos: Array<[number, number]>,
+  base: number,
+  [desde, hasta]: [number, number],
+): string {
+  return `${camino([
+    [desde, base],
+    [desde, puntos[0][1]],
+    ...puntos,
+    [hasta, puntos[puntos.length - 1][1]],
+    [hasta, base],
+  ])}Z`;
 }
 
 /**
