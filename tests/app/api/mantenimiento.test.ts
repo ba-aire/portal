@@ -24,12 +24,15 @@ vi.mock("@/lib/revision/service", async (original) => ({
 
 import { POST as anular } from "@/app/api/mantenimiento/[id]/anular/route";
 import { POST as cerrar } from "@/app/api/mantenimiento/[id]/cerrar/route";
+import { POST as documentos } from "@/app/api/mantenimiento/[id]/documentos/route";
 import { POST as reabrir } from "@/app/api/mantenimiento/[id]/reabrir/route";
 import { POST as repuestos } from "@/app/api/mantenimiento/[id]/repuestos/route";
 import { GET as uno } from "@/app/api/mantenimiento/[id]/route";
 import { GET as lista, POST as registrar } from "@/app/api/mantenimiento/route";
 import { getSession } from "@/lib/auth-session";
+import type { MantenimientoConAsientos } from "@/lib/mantenimiento/models";
 import {
+  adjuntarDocumento,
   cerrarMantenimiento,
   conMotivo,
   leerMantenimiento,
@@ -73,6 +76,17 @@ const post = (ruta: string, cuerpo: unknown) =>
     method: "POST",
     body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo),
   });
+const PDF = "%PDF-1.4\n%fin\n";
+const conPdf = (ruta: string, contenido?: string) => {
+  const form = new FormData();
+  if (contenido !== undefined) {
+    form.set(
+      "pdf",
+      new File([contenido], "informe.pdf", { type: "application/pdf" }),
+    );
+  }
+  return new NextRequest(`${URL_BASE}${ruta}`, { method: "POST", body: form });
+};
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const pgError = (code: string, message: string) =>
   Object.assign(new Error(message), { code });
@@ -94,6 +108,16 @@ const ESCRITURAS = [
   ],
   ["reabrir", () => reabrir(post("/7/reabrir", MOTIVO), ctx("7"))],
   ["anular", () => anular(post("/7/anular", MOTIVO), ctx("7"))],
+  ["adjuntar un PDF", () => documentos(conPdf("/7/documentos", PDF), ctx("7"))],
+] as const;
+
+/** Las que reciben el id en la ruta, con un id que no es un número. */
+const CON_ID_INVALIDO = [
+  ["cerrar", () => cerrar(post("/x/cerrar", CIERRE), ctx("x"))],
+  ["cargar repuestos", () => repuestos(post("/x/repuestos", {}), ctx("x"))],
+  ["reabrir", () => reabrir(post("/x/reabrir", MOTIVO), ctx("x"))],
+  ["anular", () => anular(post("/x/anular", MOTIVO), ctx("x"))],
+  ["adjuntar un PDF", () => documentos(conPdf("/x/documentos", PDF), ctx("x"))],
 ] as const;
 
 beforeEach(() => {
@@ -124,8 +148,44 @@ describe("lectura", () => {
     vi.mocked(leerMantenimiento).mockResolvedValue(null);
     expect((await uno(get("/7"), ctx("7"))).status).toBe(404);
     expect((await uno(get("/x"), ctx("x"))).status).toBe(404);
+    expect(leerMantenimiento).toHaveBeenCalledTimes(1);
+  });
+
+  it("uno, con sus asientos", async () => {
+    vi.mocked(leerMantenimiento).mockResolvedValue({
+      mantenimiento_id: 7,
+      asientos: [],
+    } as unknown as MantenimientoConAsientos);
+    const res = await uno(get("/7"), ctx("7"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ mantenimiento_id: 7, asientos: [] });
+    expect(leerMantenimiento).toHaveBeenCalledWith(7);
+  });
+
+  it("400 si el equipo de la lista no es un número", async () => {
+    const res = await lista(get("?instrument_id=x"));
+    expect(res.status).toBe(400);
+    expect(listarMantenimientos).not.toHaveBeenCalled();
+  });
+
+  it("500 genérico si falla la base", async () => {
+    vi.mocked(leerMantenimiento).mockRejectedValue(new Error("se cayó"));
+    const res = await uno(get("/7"), ctx("7"));
+    expect(res.status).toBe(500);
+    expect((await cuerpo(res)).error).not.toContain("se cayó");
   });
 });
+
+it.each(CON_ID_INVALIDO)(
+  "404 al %s con un id que no es un número, sin tocar la base",
+  async (_nombre, llamar) => {
+    expect((await llamar()).status).toBe(404);
+    expect(cerrarMantenimiento).not.toHaveBeenCalled();
+    expect(registrarRepuestos).not.toHaveBeenCalled();
+    expect(conMotivo).not.toHaveBeenCalled();
+    expect(adjuntarDocumento).not.toHaveBeenCalled();
+  },
+);
 
 describe.each(ESCRITURAS)("permisos al %s", (_nombre, llamar) => {
   it("401 sin sesión", async () => {
@@ -252,5 +312,44 @@ describe("cerrar, reabrir y anular", () => {
     const res = await anular(post("/7/anular", { motivo: "" }), ctx("7"));
     expect(res.status).toBe(400);
     expect(conMotivo).not.toHaveBeenCalled();
+  });
+});
+
+describe("repuestos y documentos", () => {
+  it("cargar repuestos pasa el id de la ruta, el pedido y el usuario", async () => {
+    const pedido = { instante: INSTANTE, repuestos: PREVENTIVO.repuestos };
+    const res = await repuestos(post("/7/repuestos", pedido), ctx("7"));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(registrarRepuestos).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        repuestos: [expect.objectContaining({ repuesto_id: 2, cantidad: 1 })],
+      }),
+      "ana@example.com",
+    );
+  });
+
+  it("adjuntar un PDF guarda su nombre y su contenido", async () => {
+    vi.mocked(adjuntarDocumento).mockResolvedValue(40);
+    const res = await documentos(conPdf("/7/documentos", PDF), ctx("7"));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ documento_id: 40 });
+    const [id, pdf, usuario] = vi.mocked(adjuntarDocumento).mock.calls[0];
+    expect([id, pdf.nombre, usuario]).toEqual([
+      7,
+      "informe.pdf",
+      "ana@example.com",
+    ]);
+    expect(Buffer.from(pdf.contenido).toString()).toBe(PDF);
+  });
+
+  it.each([
+    ["sin archivo", undefined],
+    ["con un archivo que no es un PDF", "hola"],
+  ])("adjuntar %s es un 400", async (_caso, contenido) => {
+    const res = await documentos(conPdf("/7/documentos", contenido), ctx("7"));
+    expect(res.status).toBe(400);
+    expect(adjuntarDocumento).not.toHaveBeenCalled();
   });
 });
