@@ -307,11 +307,16 @@
   color: #111827;
 }
 
-/* El fondo de la página de una estación: gris navy muy claro con un granulado fino,
-   para que las tarjetas blancas se despeguen. */
-.fondo-granulado {
-  background:
-    #f8fafb
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .19 0 0 0 0 .26 0 0 0 .55 -.17'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url%28%23g%29' opacity='.4'/%3E%3C/svg%3E")
-    0 0 / 160px 160px;
+/* Una tarjeta de lectura OK en /estaciones: gris navy muy claro con un granulado
+   fino, para que no se pierda en la página blanca. La primera capa es la línea de
+   arriba, como en SUPERFICIE. Va fuera de las capas de Tailwind para ganarle. */
+.tarjeta-granulada {
+  background-color: #f8fafb;
+  background-image:
+    linear-gradient(var(--linea), var(--linea)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .19 0 0 0 0 .26 0 0 0 .55 -.17'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url%28%23g%29' opacity='.4'/%3E%3C/svg%3E");
+  background-size:
+    100% 3px,
+    160px 160px;
+  background-repeat: no-repeat, repeat;
 }
