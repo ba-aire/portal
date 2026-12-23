@@ -254,8 +254,7 @@ describe("Una tarjeta de Lecturas", () => {
     // Las tres lecturas y el gráfico.
     expect(html.split(linea)).toHaveLength(5);
     // El fondo de color, solo en lo que no está OK.
-    const [granuladas, tenidas] = status === "k" ? [3, 0] : [0, 3];
-    expect(html.split("tarjeta-granulada")).toHaveLength(granuladas + 1);
+    const tenidas = status === "k" ? 0 : 3;
     expect(html.split("var(--linea)_9%")).toHaveLength(tenidas + 1);
     // La elegida no se distingue a la vista: lo dice el gráfico.
     expect(html).not.toContain("after:bg-primary");
