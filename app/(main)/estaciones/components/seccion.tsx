@@ -9,7 +9,7 @@ import { TEXTO } from "./escala";
  * es un fondo que llega hasta el borde, y así sigue las esquinas redondeadas.
  */
 export const SUPERFICIE =
-  "rounded-[14px] border border-[#dbe4ea] border-t-transparent bg-white bg-[linear-gradient(var(--linea),var(--linea))] bg-[length:100%_3px] bg-origin-border bg-no-repeat shadow-superficie";
+  "rounded-[14px] border border-[#dbe4ea] border-t-transparent bg-white bg-[linear-gradient(var(--linea),var(--linea))] bg-[length:100%_3px] bg-origin-border bg-no-repeat shadow-tarjeta";
 
 export const LINEA_NEUTRA = "[--linea:var(--color-primary)]";
 
