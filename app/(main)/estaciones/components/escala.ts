@@ -11,10 +11,11 @@
  * (`tv` es un breakpoint de `@theme` en `app/globals.css`: 112.5rem; un monitor de 1920 da
  * menos de 1920 cuando la ventana no está maximizada.)
  *
- * Dentro de una franja la letra es FIJA: no crece con la tarjeta ni con la
- * ventana (una letra fluida, en `cqi` o con `vw`, dio valores enormes en una
- * notebook). La disposición, en cambio, sigue el ancho del marco: las variantes
- * `mediana:` y `ancha:` de `app/globals.css`.
+ * Dentro de una franja la letra es FIJA: no crece con la ventana (con `vw` dio
+ * valores enormes en una notebook). La excepción son las tarjetas de lectura
+ * (`LECTURA`, abajo): su letra es proporcional a la tarjeta, con piso y techo.
+ * La disposición sigue el ancho del marco: las variantes `mediana:` y `ancha:`
+ * de `app/globals.css`.
  *
  * `FRANJAS` es la tabla, en px, [móvil, notebook, grande]. Las clases de abajo
  * la repiten escritas enteras, porque Tailwind solo genera las clases que ve
@@ -36,11 +37,6 @@ export const FRANJAS = {
     /** Los títulos de sección, el del gráfico y el de cada equipo. */
     seccion: [15, 15, 18],
     equipo: [15, 15, 19],
-    /** Una lectura: código, unidad, valor y estado. */
-    codigo: [16, 16, 20],
-    unidad: [14, 14, 17],
-    valor: [34, 34, 54],
-    estado: [13, 13, 15],
     /** Los números y las horas de los ejes, y la fecha. */
     eje: [12, 12, 14],
     /** Los paneles: rótulo, dato, valor medido y sus aclaraciones. */
@@ -67,16 +63,37 @@ export const ESCALA_ESTACION = Object.values(VARIABLES).join(" ");
 export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
   seccion: "text-[15px] tv:text-[18px]",
   equipo: "text-[15px] tv:text-[19px]",
-  codigo: "text-[16px] tv:text-[20px]",
-  unidad: "text-[14px] tv:text-[17px]",
-  valor: "text-[34px] tv:text-[54px]",
-  estado: "text-[13px] tv:text-[15px]",
   eje: "text-[12px] tv:text-[14px]",
   rotulo: "text-[13px] tv:text-[15px]",
   dato: "text-[14px] tv:text-[17px]",
   meteo: "text-[18px] tv:text-[23px]",
   chico: "text-[12px] tv:text-[14px]",
   lista: "text-[13px] tv:text-[16px]",
+};
+
+/**
+ * La letra de una tarjeta de lectura, proporcional a la tarjeta (2026-12-23): en
+ * la misma pantalla las tarjetas de La Boca miden 188 px y la de Córdoba, 255, y
+ * con una letra igual el valor se comía la tarjeta chica. La relación es la de
+ * la de Córdoba (34 px en una de 255).
+ *
+ * `cqi` es el % del ancho de la tarjeta sin su padding (`container: tarjeta`), y
+ * `piso` y `techo`, los px entre los que se mueve. En un teléfono la tarjeta no
+ * tiene proporción fija y la letra es la de `movil`.
+ */
+export const LECTURA = {
+  codigo: { movil: 16, piso: 14, cqi: 7.1, techo: 20 },
+  unidad: { movil: 14, piso: 12, cqi: 6.2, techo: 17 },
+  valor: { movil: 34, piso: 24, cqi: 15.2, techo: 54 },
+  estado: { movil: 13, piso: 12, cqi: 5.8, techo: 15 },
+} as const;
+
+/** Las clases de `LECTURA`. */
+export const TEXTO_LECTURA: Record<keyof typeof LECTURA, string> = {
+  codigo: "text-[16px] mediana:text-[clamp(14px,7.1cqi,20px)]",
+  unidad: "text-[14px] mediana:text-[clamp(12px,6.2cqi,17px)]",
+  valor: "text-[34px] mediana:text-[clamp(24px,15.2cqi,54px)]",
+  estado: "text-[13px] mediana:text-[clamp(12px,5.8cqi,15px)]",
 };
 
 /**

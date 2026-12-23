@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   FRANJAS,
+  LECTURA,
   TEXTO,
+  TEXTO_LECTURA,
   VARIABLES,
 } from "@/app/(main)/estaciones/components/escala";
 
@@ -33,6 +35,15 @@ describe("escala.ts", () => {
     (nombre, valores) => {
       expect(TEXTO[nombre as keyof typeof TEXTO]).toBe(
         escalones((px) => `text-[${px}px]`, valores),
+      );
+    },
+  );
+
+  it.each(Object.entries(LECTURA))(
+    "la letra %s de una tarjeta dice lo que la tabla",
+    (nombre, { movil, piso, cqi, techo }) => {
+      expect(TEXTO_LECTURA[nombre as keyof typeof TEXTO_LECTURA]).toBe(
+        `text-[${movil}px] mediana:text-[clamp(${piso}px,${cqi}cqi,${techo}px)]`,
       );
     },
   );

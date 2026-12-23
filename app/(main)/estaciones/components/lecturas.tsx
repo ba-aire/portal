@@ -9,7 +9,7 @@ import type {
 } from "@/lib/location/frentes";
 import type { Historia } from "@/lib/location/historia";
 import { cn } from "@/lib/utils";
-import { TARJETA_ANGOSTA, TEXTO } from "./escala";
+import { TARJETA_ANGOSTA, TEXTO, TEXTO_LECTURA } from "./escala";
 import { sinLectura, TONO, textoCorto, textoEstado } from "./estado";
 import { formatoValor } from "./formato";
 import { Grafico } from "./grafico";
@@ -50,7 +50,7 @@ export const esAnormal = (e: EstadoFrente) =>
 /**
  * Una lectura: su código, la unidad, el valor de ahora y el estado del equipo.
  * Nada más (2026-12-22): la curva es la del gráfico de abajo, que la tarjeta
- * elige. La única de su estación no elige nada y no es un botón.
+ * elige. La letra es proporcional a la tarjeta (`LECTURA`). La única de su estación no elige nada y no es un botón.
  */
 function Tarjeta({
   t,
@@ -80,16 +80,18 @@ function Tarjeta({
   const contenido = (
     <>
       <span className="flex items-baseline justify-between gap-1.5">
-        <b className={cn("font-bold", TEXTO.codigo)}>
+        <b className={cn("font-bold", TEXTO_LECTURA.codigo)}>
           <span className="sr-only">{NOMBRE_LECTURA[l.codigo]} </span>
           <ConSubindices texto={l.parametro} />
         </b>
-        <span className={cn("font-medium", TEXTO.unidad)}>({l.unidad})</span>
+        <span className={cn("font-medium", TEXTO_LECTURA.unidad)}>
+          ({l.unidad})
+        </span>
       </span>
       <span
         className={cn(
           "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums",
-          TEXTO.valor,
+          TEXTO_LECTURA.valor,
           TONO[t.estado].noche,
         )}
       >
@@ -98,7 +100,7 @@ function Tarjeta({
       <span
         className={cn(
           "block font-medium leading-snug",
-          TEXTO.estado,
+          TEXTO_LECTURA.estado,
           sinDatos && TONO.sindatos.noche,
         )}
       >
