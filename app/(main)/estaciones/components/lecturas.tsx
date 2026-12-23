@@ -143,7 +143,6 @@ function Tarjeta({
     <button
       type="button"
       aria-pressed={elegida}
-      title={`Ver ${NOMBRE_LECTURA[l.codigo]} (${l.parametro}) en el gráfico`}
       onClick={onElegir}
       className={clase}
     >

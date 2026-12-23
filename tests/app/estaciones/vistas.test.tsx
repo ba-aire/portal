@@ -98,9 +98,12 @@ describe("Lecturas", () => {
     expect(html.match(/aria-pressed/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain("Monóxido de nitrógeno");
     expect(html).toContain("17,9");
-    expect(html).toMatch(
-      /aria-pressed="true" title="Ver Dióxido de nitrógeno \(NO₂\)/,
-    );
+    // La elegida se nombra entera para un lector de pantalla; sin tooltip.
+    const elegida = html.match(
+      /<button[^>]*aria-pressed="true"[^>]*>.*?<\/button>/,
+    )?.[0];
+    expect(elegida).toContain("Dióxido de nitrógeno");
+    expect(elegida).not.toContain("title=");
     expect(html).not.toContain("Alarma");
   });
 
@@ -115,7 +118,8 @@ describe("Lecturas", () => {
     );
     expect(html).toContain("21,7");
     expect(html).toContain("11:20:05");
-    expect(html).not.toContain("en el gráfico");
+    expect(html).toMatch(/<div class="[^"]*container:tarjeta/);
+    expect(html).not.toMatch(/<button[^>]*container:tarjeta/);
   });
 
   it("un equipo que no transmite queda a la vista", () => {
@@ -249,9 +253,8 @@ describe("Una tarjeta de Lecturas", () => {
     const html = lecturas([nox], conNox(status));
     // Las tres lecturas y el gráfico.
     expect(html.split(linea)).toHaveLength(5);
-    // Una sola elegida, a la vista y para un lector de pantalla.
+    // Una sola elegida a la vista.
     expect(html.split("border-b-primary/60")).toHaveLength(2);
-    expect(html.split('aria-pressed="true" title="Ver ')).toHaveLength(2);
   });
 
   it("la hora de la muestra, y el estado a la vista solo si no es OK", () => {
