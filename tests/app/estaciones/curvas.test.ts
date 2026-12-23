@@ -4,12 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   area,
   camino,
+  ejeDeValores,
   esHoraria,
   marcasDeTiempo,
-  marcasDeValor,
   serieDe,
   textoMarca,
-  topeRedondo,
   tramos,
 } from "@/app/(main)/estaciones/components/curvas";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
@@ -130,34 +129,49 @@ describe("tramos", () => {
 });
 
 describe("ejes", () => {
-  it.each([
-    [0, 1],
-    [0.42, 0.5],
-    [2.1, 2.5],
-    [26, 50],
-    [20, 20],
-    [101, 200],
-  ])("tope redondo de %s: %s", (max, tope) => {
-    expect(topeRedondo(max)).toBeCloseTo(tope);
+  const marcas = (valores: number[], decimales = 1, alto = 380) =>
+    ejeDeValores(valores, decimales, alto).marcas.map(textoMarca);
+
+  it("el eje se ajusta a los datos, con marcas redondas y sin ceros de más", () => {
+    expect(marcas([27, 27.6, 30.2])).toEqual(["27", "28", "29", "30", "31"]);
+    expect(marcas([8.4, 26.3])).toEqual(["5", "10", "15", "20", "25", "30"]);
+    expect(marcas([0.36, 0.44], 2)).toEqual([
+      "0,36",
+      "0,38",
+      "0,4",
+      "0,42",
+      "0,44",
+    ]);
   });
 
-  it("las marcas son redondas, con coma y sin ceros de más", () => {
-    expect(marcasDeValor(50, 200).map(textoMarca)).toEqual([
-      "0",
-      "10",
-      "20",
-      "30",
-      "40",
-      "50",
-    ]);
-    expect(marcasDeValor(2, 200).map(textoMarca)).toEqual([
-      "0",
-      "0,5",
-      "1",
-      "1,5",
-      "2",
-    ]);
-    expect(marcasDeValor(2.5, 80).map(textoMarca)).toEqual(["0", "2,5"]);
+  it("en un gráfico bajo lleva pocas marcas", () => {
+    expect(marcas([8.4, 26.3], 1, 100)).toEqual(["0", "10", "20", "30"]);
+  });
+
+  it("un valor quieto no llena el gráfico con su ruido", () => {
+    const { desde, hasta } = ejeDeValores([24, 24], 0, 380);
+    expect(hasta - desde).toBeGreaterThanOrEqual(5);
+    expect(marcas([0, 0])).toEqual(["0", "0,1", "0,2", "0,3", "0,4", "0,5"]);
+  });
+
+  it("un cero de calibración negativo entra en el eje", () => {
+    const { desde, hasta } = ejeDeValores([-0.3, 12], 1, 380);
+    expect(desde).toBeLessThanOrEqual(-0.3);
+    expect(hasta).toBeGreaterThanOrEqual(12);
+  });
+
+  it.each([
+    [[1003, 1004]],
+    [[0.001, 0.0013]],
+    [[-2, -1.5]],
+    [[99.9, 100.1]],
+    [[0, 480]],
+  ])("los datos %j quedan dentro del eje, con tres a ocho marcas", (v) => {
+    const e = ejeDeValores(v, 1, 380);
+    expect(e.desde).toBeLessThanOrEqual(Math.min(...v));
+    expect(e.hasta).toBeGreaterThanOrEqual(Math.max(...v));
+    expect(e.marcas.length).toBeGreaterThanOrEqual(3);
+    expect(e.marcas.length).toBeLessThanOrEqual(8);
   });
 
   it("las horas caen en punto de Argentina; los días, a medianoche", () => {

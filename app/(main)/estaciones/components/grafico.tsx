@@ -8,15 +8,14 @@ import { cn } from "@/lib/utils";
 import {
   area,
   camino,
+  ejeDeValores,
   esHoraria,
   marcasDeTiempo,
-  marcasDeValor,
   PERIODOS,
   type Periodo,
   serieDe,
   type Tramo,
   textoMarca,
-  topeRedondo,
   tramos,
 } from "./curvas";
 import { TEXTO } from "./escala";
@@ -115,11 +114,15 @@ export function Grafico({
 
   const derecha = varias ? 44 : 14;
   const base = alto - ABAJO;
-  const max = topeRedondo(Math.max(0, ...hay));
+  const eje = ejeDeValores(
+    hay.length ? hay : [0],
+    Math.max(...t.lecturas.map((li) => li.decimales)),
+    base - ARRIBA,
+  );
   const x = (i: number) =>
     IZQUIERDA + (i * (ancho - IZQUIERDA - derecha)) / Math.max(1, n - 1);
-  // Un cero de calibración puede dar -0,3: se dibuja sobre el eje, no debajo.
-  const y = (v: number) => base - (Math.max(0, v) / max) * (base - ARRIBA);
+  const y = (v: number) =>
+    base - ((v - eje.desde) / (eje.hasta - eje.desde)) * (base - ARRIBA);
   const medio = n > 1 ? (x(1) - x(0)) / 2 : 0;
   const acotar = (px: number) =>
     Math.min(ancho - derecha, Math.max(IZQUIERDA, px));
@@ -241,7 +244,7 @@ export function Grafico({
                 />
               );
             })}
-            {marcasDeValor(max, base - ARRIBA).map((v, i) => (
+            {eje.marcas.map((v, i) => (
               <g key={v}>
                 <line
                   x1={IZQUIERDA}

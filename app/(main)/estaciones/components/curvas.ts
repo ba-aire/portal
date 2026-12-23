@@ -147,26 +147,50 @@ export function area(
   ])}Z`;
 }
 
-/**
- * El tope del eje: el primer número «redondo» (1, 2, 2,5 o 5 por una potencia
- * de 10) que no queda debajo de `max`. Así las marcas dicen 0, 20 y 40, no 0,
- * 17,3 y 34,6.
- */
-export function topeRedondo(max: number): number {
-  if (!(max > 0)) return 1;
-  const base = 10 ** Math.floor(Math.log10(max));
-  for (const f of [1, 2, 2.5, 5, 10]) {
-    const tope = f * base;
-    if (tope >= max * (1 - 1e-9)) return tope;
-  }
-  return 10 * base;
+export interface Eje {
+  desde: number;
+  hasta: number;
+  /** De `desde` a `hasta`, todas redondas. */
+  marcas: number[];
 }
 
-/** Las marcas del eje de valores, de 0 al tope, todas redondas. */
-export function marcasDeValor(tope: number, alto: number): number[] {
-  const mantisa = Math.round((tope / 10 ** Math.floor(Math.log10(tope))) * 10);
-  const n = alto > 120 ? (mantisa === 20 ? 4 : 5) : mantisa === 25 ? 1 : 2;
-  return Array.from({ length: n + 1 }, (_, i) => (tope * i) / n);
+/**
+ * El eje de valores, ajustado a los datos: NO arranca en cero, así la curva usa el
+ * alto del gráfico y se ve cómo cambia (como en Grafana). Los extremos y las marcas
+ * son redondos (1, 2, 2,5 o 5 por una potencia de 10).
+ *
+ * El rango nunca es menor que el 10 % del valor ni que cinco unidades del último
+ * decimal: sin ese piso, el ruido de un valor quieto llenaría el gráfico.
+ */
+export function ejeDeValores(
+  valores: number[],
+  decimales: number,
+  alto: number,
+): Eje {
+  let min = Math.min(...valores);
+  let max = Math.max(...valores);
+  const piso = Math.max(
+    5 * 10 ** -decimales,
+    0.1 * Math.max(Math.abs(min), Math.abs(max)),
+  );
+  if (max - min < piso) {
+    const medio = (min + max) / 2;
+    // Centrado, pero sin bajar de cero si no hay valores negativos.
+    min = min >= 0 ? Math.max(0, medio - piso / 2) : medio - piso / 2;
+    max = min + piso;
+  }
+  const ideal = (max - min) / (alto > 120 ? 5 : 2);
+  const potencia = 10 ** Math.floor(Math.log10(ideal));
+  const paso =
+    ([1, 2, 2.5, 5].find((f) => f * potencia >= ideal * (1 - 1e-9)) ?? 10) *
+    potencia;
+  // En pasos enteros, para no arrastrar el error de los decimales.
+  const a = Math.floor(min / paso + 1e-9);
+  const b = Math.ceil(max / paso - 1e-9);
+  const marcas = Array.from({ length: b - a + 1 }, (_, i) =>
+    Number(((a + i) * paso).toPrecision(12)),
+  );
+  return { desde: marcas[0], hasta: marcas[marcas.length - 1], marcas };
 }
 
 /** «0», «0,5», «20», «2,5»: sin ceros de más. */

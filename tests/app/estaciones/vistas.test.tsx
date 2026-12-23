@@ -3,6 +3,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Cabina } from "@/app/(main)/estaciones/components/cabina";
+import { TONO } from "@/app/(main)/estaciones/components/estado";
 import { FrenteDavis } from "@/app/(main)/estaciones/components/frentes/davis";
 import {
   datosDeFicha,
@@ -76,6 +77,17 @@ const lecturas = (i: InstrumentoVigente[], d: FullLocationData) =>
   );
 
 describe("Lecturas", () => {
+  it.each([
+    ["k", "ok"],
+    ["z", "calibracion"],
+    ["a", "alarma"],
+  ] as const)("con status %s, el valor lleva el color de %s", (status, e) => {
+    const html = lecturas([nox], conNox(status));
+    expect(html).toMatch(
+      new RegExp(`style="color:${TONO[e].linea}"[^>]*>17,9<`),
+    );
+  });
+
   it("el de NOₓ da tres tarjetas y arranca con NO₂ elegida", () => {
     const html = lecturas([nox], conNox("k"));
     expect(html.match(/aria-pressed/g)?.length).toBeGreaterThanOrEqual(3);

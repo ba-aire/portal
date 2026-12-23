@@ -50,8 +50,8 @@ export const esAnormal = (e: EstadoFrente) =>
 
 /**
  * Una lectura: su código, la unidad, el valor y la hora de la muestra. El estado lo
- * dice el color de la línea de arriba y, si no es OK, también un texto (2026-12-23);
- * el OK queda para los lectores de pantalla. La curva es la del gráfico de abajo,
+ * dicen el color del valor y el de la línea de arriba, el mismo, y, si no es OK,
+ * también un texto (2026-12-23); el OK queda para los lectores de pantalla. La curva es la del gráfico de abajo,
  * que la tarjeta elige. Miden lo mismo en todas las estaciones y pantallas. La única
  * de su estación no elige nada y no es un botón.
  */
@@ -96,8 +96,8 @@ function Tarjeta({
         className={cn(
           "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums",
           TEXTO_LECTURA.valor,
-          sinDatos ? TONO.sindatos.letra : "text-primary",
         )}
+        style={{ color: TONO[t.estado].linea }}
       >
         {l.valor == null ? "—" : formatoValor(l.valor, l.decimales)}
       </span>
