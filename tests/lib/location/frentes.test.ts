@@ -49,6 +49,7 @@ describe("estadoDeStatus", () => {
     ["z", "calibracion", "ZERO"],
     ["s", "calibracion", "SPAN"],
     ["m", "calibracion", "MANT."],
+    ["w", "calibracion", "WARM-UP"],
     [null, "sindatos", "SIN DATOS"],
   ])("status %s → %s", (status, estado, modo) => {
     expect(estadoDeStatus(status)).toEqual({ estado, modo });

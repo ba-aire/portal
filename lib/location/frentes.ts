@@ -104,6 +104,8 @@ export function estadoDeStatus(status: string | null | undefined): {
       return { estado: "calibracion", modo: "SPAN" };
     case "m":
       return { estado: "calibracion", modo: "MANT." };
+    case "w":
+      return { estado: "calibracion", modo: "WARM-UP" };
     case null:
     case undefined:
       return { estado: "sindatos", modo: "SIN DATOS" };

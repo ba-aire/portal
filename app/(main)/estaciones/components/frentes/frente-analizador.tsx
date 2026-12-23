@@ -49,7 +49,7 @@ const NOMBRE_MEASUREMENT: Record<string, string> = {
 const ESTADO_TEXTO = {
   ok: "OK",
   alarma: "en alarma",
-  calibracion: "en calibración o mantenimiento",
+  calibracion: "en calibración, mantenimiento o calentamiento",
   sindatos: "sin datos",
 } as const;
 

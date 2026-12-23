@@ -127,6 +127,7 @@ export const STATUS: Array<{ value: string; label: string }> = [
   { value: "zero", label: "Cero" },
   { value: "span", label: "Span" },
   { value: "service", label: "Mantenimiento" },
+  { value: "warmup", label: "Calentamiento" },
   { value: "no_link", label: "Sin conexión" },
   { value: "unknown", label: "Desconocido" },
   { value: "invalidado", label: "Ya invalidado" },

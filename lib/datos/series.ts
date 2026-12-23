@@ -69,6 +69,7 @@ export const STATUS_MINUTO = [
   { value: "zero", label: "Calibración de cero" },
   { value: "span", label: "Calibración de span" },
   { value: "service", label: "Mantenimiento" },
+  { value: "warmup", label: "Calentamiento" },
   { value: "no_link", label: "Sin conexión" },
   { value: "unknown", label: "Desconocido" },
   // No vienen del equipo: una revision manual vigente lo cambio (/validacion).

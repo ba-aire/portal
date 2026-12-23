@@ -35,6 +35,8 @@ export function ContaminantesOriginales({ data }: { data: FullLocationData }) {
         return "text-status-v";
       case "m":
         return "text-status-m";
+      case "w":
+        return "text-status-m";
       case "z":
         return "text-status-m";
       case "s":
@@ -59,6 +61,8 @@ export function ContaminantesOriginales({ data }: { data: FullLocationData }) {
         return "Valor erróneo";
       case "m":
         return "Mantenimiento";
+      case "w":
+        return "Calentamiento";
       case "z":
         return "Zero cal";
       case "s":

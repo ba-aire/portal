@@ -24,7 +24,7 @@ const TEXTO_ESTADO: Record<Exclude<EstadoFrente, "calibracion">, string> = {
 const NOMBRE_MARCA = {
   ok: "ok",
   alarma: "alarma",
-  calibracion: "cero, span o mantenimiento",
+  calibracion: "cero, span, mantenimiento o calentamiento",
   nada: "sin lectura",
 } as const;
 
