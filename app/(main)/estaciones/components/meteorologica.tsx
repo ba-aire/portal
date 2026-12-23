@@ -40,7 +40,7 @@ function Brujula({ grados }: { grados: number | null }) {
     <svg
       viewBox="0 0 76 76"
       aria-hidden="true"
-      className="-ml-0.5 row-span-2 size-[76px] fill-tenue text-[12px] font-semibold"
+      className="row-span-2 size-[76px] fill-tenue text-[12px] font-semibold"
     >
       <circle cx="38" cy="38" r="25" fill="#fff" stroke="#619890" />
       {(
@@ -94,13 +94,15 @@ export function Dato({
 }
 
 /**
- * Una sola grilla de dos columnas: la brújula ocupa dos filas de la primera, y
- * el viento, a su derecha, queda en línea con los datos de abajo.
+ * Una sola grilla de dos columnas, centrada en la tarjeta: la brújula ocupa dos
+ * filas de la primera, y el viento, a su derecha, queda en línea con los datos de
+ * abajo. Las columnas son de ancho fijo para que no se corran al cambiar un valor.
+ * Las filas se separan con el alto que tenga la tarjeta.
  */
 function Panel({ data }: { data: FullLocationData }) {
   const dv = data.dv_mean ?? null;
   return (
-    <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-3 tabular-nums ancha:mt-1 ancha:gap-y-1.5">
+    <div className="mt-2 grid grid-cols-[80px_66px] items-center justify-evenly gap-y-3 tabular-nums ancha:grow ancha:content-between ancha:gap-y-1.5">
       <Brujula grados={dv} />
       <dl className="contents">
         <Dato
@@ -194,7 +196,14 @@ export function Meteorologica({
     );
 
   return (
-    <Caja className={SUPERFICIE}>
+    <Caja
+      className={cn(
+        SUPERFICIE,
+        // Con lugar crece hasta un tope: más separada se leería como datos sueltos.
+        "ancha:flex ancha:grow ancha:flex-col ancha:pb-3.5",
+        viva ? "ancha:max-h-[330px]" : "ancha:max-h-[352px]",
+      )}
+    >
       <TituloSeccion id="meteorologica">Meteorológica</TituloSeccion>
       {!viva && (
         <p className={cn("mt-1.5 font-bold text-tenue", TEXTO.rotulo)}>

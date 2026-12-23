@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
 import {
   plazoAlVencimiento,
@@ -52,27 +52,38 @@ function Temperatura({ t }: { t: number | null }) {
   );
 }
 
+/**
+ * Una lista de la cabina. Con dos columnas, el encabezado y los renglones se abren
+ * con el alto que sobre, de 24 a 34 px cada renglón, y ahí paran: lo que queda, abajo.
+ */
 function Lista({
   titulo,
   aclaracion,
+  renglones,
   children,
 }: {
   titulo: string;
   aclaracion?: string;
+  renglones: number;
   children: ReactNode;
 }) {
   return (
-    <div>
+    <div
+      className="ancha:flex ancha:max-h-[calc(40px+var(--renglones)*34px)] ancha:grow-(--renglones) ancha:flex-col"
+      style={{ "--renglones": renglones } as CSSProperties}
+    >
       <div
         className={cn(
-          "flex justify-between gap-3 pb-1 text-tenue ancha:pb-0",
+          "flex items-end justify-between gap-3 pb-1 text-tenue ancha:max-h-10 ancha:grow ancha:pb-0.5",
           TEXTO.rotulo,
         )}
       >
         <h3 className="font-bold text-primary">{titulo}</h3>
         {aclaracion && <span>{aclaracion}</span>}
       </div>
-      <ul>{children}</ul>
+      <ul className="ancha:flex ancha:grow-(--renglones) ancha:flex-col">
+        {children}
+      </ul>
     </div>
   );
 }
@@ -91,13 +102,13 @@ function Renglon({
   children: ReactNode;
 }) {
   return (
-    <li>
+    <li className="ancha:flex ancha:max-h-[34px] ancha:grow">
       <Link
         href={href}
         prefetch={false}
         title={titulo}
         className={cn(
-          "group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden ancha:min-h-6 ancha:py-0 focus-visible:ring-2 focus-visible:ring-primary",
+          "group grid w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden ancha:min-h-6 ancha:py-0 focus-visible:ring-2 focus-visible:ring-primary",
           TEXTO.lista,
         )}
       >
@@ -119,7 +130,11 @@ const GAS: Record<string, string> = { no: "NO", co: "CO", so2: "SO₂" };
  */
 function EquiposMidiendo({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
   return (
-    <Lista titulo="Equipos midiendo" aclaracion="Estado">
+    <Lista
+      titulo="Equipos midiendo"
+      aclaracion="Estado"
+      renglones={tarjetas.length}
+    >
       {tarjetas.map((t) => (
         <Renglon
           key={t.measurement}
@@ -178,7 +193,7 @@ export function Cabina({
   const contenido = (
     <>
       {conAmbiente && (
-        <div>
+        <div className="ancha:flex ancha:max-h-[78px] ancha:grow ancha:flex-col ancha:justify-center">
           <dl className="grid grid-cols-2 gap-4 tabular-nums">
             <Dato
               rotulo="Temp. cabina"
@@ -196,7 +211,11 @@ export function Cabina({
       )}
       {conEquipos && <EquiposMidiendo tarjetas={tarjetas} />}
       {cilindros.length > 0 && (
-        <Lista titulo="Cilindros conectados" aclaracion="Vence en">
+        <Lista
+          titulo="Cilindros conectados"
+          aclaracion="Vence en"
+          renglones={cilindros.length}
+        >
           {cilindros.map((c) => {
             const v = vigencia(c);
             return (
@@ -243,7 +262,8 @@ export function Cabina({
         </div>
       </section>
     );
-  // Con dos columnas llega hasta abajo, a la par del gráfico; el contenido queda arriba.
+  // Con dos columnas llega hasta abajo, a la par del gráfico; el contenido se abre
+  // hasta un tope y queda arriba.
   return (
     <section
       aria-labelledby="cabina"
