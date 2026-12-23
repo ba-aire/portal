@@ -7,7 +7,8 @@ import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
  * Texto en el gráfico, línea de la curva, relleno bajo ella, pastilla del estado,
- * texto sobre el navy de una tarjeta y anillo de la elegida, en ese estado.
+ * su texto en una tarjeta de lectura, y el color del borde de arriba y de la
+ * sombra de la elegida (`--linea`, `SUPERFICIE`), en ese estado.
  */
 export const TONO: Record<
   EstadoFrente,
@@ -16,8 +17,8 @@ export const TONO: Record<
     linea: string;
     fondo: string;
     pastilla: string;
-    noche: string;
-    elegida: string;
+    letra: string;
+    borde: string;
   }
 > = {
   ok: {
@@ -25,32 +26,32 @@ export const TONO: Record<
     linea: "#0a8f6c",
     fondo: "#ebf6f3",
     pastilla: "rounded-[5px] bg-[#cdf2e0] px-1.5 py-0.5 text-[#075a44]",
-    noche: "text-[#06d6a0]",
-    elegida: "ring-[#0a8f6c]",
+    letra: "text-[#075a44]",
+    borde: "[--linea:#0a8f6c]",
   },
   calibracion: {
     texto: "#8a5a00",
     linea: "#a86c00",
     fondo: "#fdf1d0",
     pastilla: "rounded-[5px] bg-[#fbe8bb] px-1.5 py-0.5 text-[#734a00]",
-    noche: "text-[#ffcc52]",
-    elegida: "ring-[#a86c00]",
+    letra: "text-[#734a00]",
+    borde: "[--linea:#e6a000]",
   },
   alarma: {
     texto: "#c2214a",
     linea: "#c2214a",
     fondo: "#fedee4",
     pastilla: "rounded-[5px] bg-[#fec2cb] px-1.5 py-0.5 text-[#96103a]",
-    noche: "text-[#ff8aa3]",
-    elegida: "ring-[#c2214a]",
+    letra: "text-[#a3143a]",
+    borde: "[--linea:#c2214a]",
   },
   sindatos: {
     texto: "#546a78",
     linea: "#546a78",
     fondo: "transparent",
     pastilla: "text-[#546a78]",
-    noche: "text-[#c3d3dd]",
-    elegida: "ring-[#546a78]",
+    letra: "text-[#546a78]",
+    borde: "[--linea:#8fa5b1]",
   },
 };
 

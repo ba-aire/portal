@@ -98,7 +98,7 @@ export const TEXTO_LECTURA: Record<keyof typeof LECTURA, string> = {
 
 /**
  * En una tarjeta de lectura angosta (se mide la tarjeta, `@container/tarjeta`, no
- * la ventana) el estado va abreviado: «Estado: Error de conexión» no entra.
+ * la ventana) el estado va abreviado: «Error de conexión» no entra al lado de la hora.
  */
 export const TARJETA_ANGOSTA = {
   estadoEntero: "@max-[190px]/tarjeta:sr-only",

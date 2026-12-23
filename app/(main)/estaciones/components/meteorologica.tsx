@@ -6,7 +6,7 @@ import { TEXTO } from "./escala";
 import { sinLectura } from "./estado";
 import { cardinal, formatoValor } from "./formato";
 import { FrenteDavis } from "./frentes/davis";
-import { TituloSeccion } from "./seccion";
+import { LINEA_NEUTRA, SUPERFICIE, TituloSeccion } from "./seccion";
 
 /** Los datos de la estación meteorológica: rótulo, campo, unidad, decimales. */
 const DATOS = [
@@ -136,7 +136,7 @@ function Caja({
     <section
       aria-labelledby="meteorologica"
       className={cn(
-        "shrink-0 rounded-xl border px-3.5 py-2.5 text-primary tv:px-[18px] tv:py-4",
+        "shrink-0 px-3.5 py-2.5 text-primary tv:px-[18px] tv:py-4",
         className,
       )}
     >
@@ -146,7 +146,7 @@ function Caja({
 }
 
 /**
- * La estación meteorológica: en Lecturas, un panel turquesa; en Frentes, la
+ * La estación meteorológica: en Lecturas, un panel; en Frentes, la
  * consola del equipo. Si la cabina no tiene una, se dice, en vez de mostrar un
  * recuadro vacío que parecería una falla.
  */
@@ -163,12 +163,8 @@ export function Meteorologica({
 }) {
   if (!tieneMeteo(data, instrumentos))
     return (
-      <Caja className="border-dashed border-[#b5c4cc]">
-        <TituloSeccion
-          id="meteorologica"
-          barra="bg-[#b5c4cc]"
-          className="text-tenue"
-        >
+      <Caja className="rounded-[14px] border border-dashed border-[#b5c4cc]">
+        <TituloSeccion id="meteorologica" barra={false} className="text-tenue">
           Meteorológica
         </TituloSeccion>
         <p className={cn("mt-2 leading-snug text-tenue", TEXTO.rotulo)}>
@@ -198,11 +194,9 @@ export function Meteorologica({
       </section>
     );
 
-  // El celeste original, más claro: es translúcido y lo aclara el blanco de la
-  // página.
   return (
-    <Caja className="border-[#d3dce6] bg-gradient-to-br from-secondary/8 to-secondary/25 shadow-tarjeta">
-      <TituloSeccion id="meteorologica" barra="bg-[#3fb8a8]">
+    <Caja className={cn(SUPERFICIE, LINEA_NEUTRA)}>
+      <TituloSeccion id="meteorologica" barra={false}>
         Meteorológica
       </TituloSeccion>
       {!viva && (

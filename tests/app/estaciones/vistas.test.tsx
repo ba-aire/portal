@@ -114,7 +114,7 @@ describe("Lecturas", () => {
       datos({ timestamps: { o3: AHORA }, o3_mean: 21.7, o3_mean_status: "k" }),
     );
     expect(html).toContain("21,7");
-    expect(html).toContain("Estado: ");
+    expect(html).toContain("11:20:05");
     expect(html).not.toContain("en el gráfico");
   });
 
@@ -240,33 +240,38 @@ describe("Cabina", () => {
   });
 });
 
-describe("El anillo de una tarjeta de Lecturas", () => {
+describe("Una tarjeta de Lecturas", () => {
   it.each([
-    ["k", "ring-[#0a8f6c]"],
-    ["z", "ring-[#a86c00]"],
-    ["a", "ring-[#c2214a]"],
-  ])(
-    "con status %s, solo la elegida lleva el color de su estado",
-    (status, borde) => {
-      const html = lecturas([nox], conNox(status));
-      expect(html.split(borde)).toHaveLength(2);
-    },
-  );
-});
+    ["k", "[--linea:#0a8f6c]"],
+    ["z", "[--linea:#e6a000]"],
+    ["a", "[--linea:#c2214a]"],
+  ])("con status %s, su borde de arriba y el del gráfico", (status, linea) => {
+    const html = lecturas([nox], conNox(status));
+    // Las tres lecturas y el gráfico.
+    expect(html.split(linea)).toHaveLength(5);
+    expect(html.split("shadow-elegida")).toHaveLength(2);
+  });
 
-describe("Los colores de una tarjeta de Lecturas", () => {
-  it.each([
-    ["k", "text-[#06d6a0]"],
-    ["z", "text-[#ffcc52]"],
-    ["a", "text-[#ff8aa3]"],
-  ])(
-    "con status %s, el valor y el estado llevan su color y el resto, el del original",
-    (status, color) => {
-      const html = lecturas([nox], conNox(status));
-      // Tres lecturas, cada una con su valor y su estado.
-      expect(html.split(color)).toHaveLength(7);
-      expect(html.split("text-primary-foreground/80")).toHaveLength(4);
-      expect(html).not.toContain("text-white");
-    },
-  );
+  it("la hora de la muestra, y el estado a la vista solo si no es OK", () => {
+    const ok = lecturas([nox], conNox("k"));
+    expect(ok.split("11:20:05")).toHaveLength(4);
+    expect(ok.split('<span class="sr-only">Estado: OK</span>')).toHaveLength(4);
+    const zero = lecturas([nox], conNox("z"));
+    expect(zero.split("11:20:05")).toHaveLength(4);
+    expect(zero).toContain("Zero cal");
+    expect(zero).not.toContain("Estado: ");
+  });
+
+  it("el BAM dice la hora que promedió, no la de la lectura", () => {
+    const html = lecturas(
+      [{ ...nox, measurement: "pm10", marca: "ECOTECH", modelo: "BAM1020" }],
+      datos({
+        timestamps: { pm10: AHORA },
+        pm10_mean: 24,
+        pm10_mean_status: "k",
+      }),
+    );
+    expect(html).toContain("10:00 · 1 h");
+    expect(html).not.toContain("11:20:05");
+  });
 });

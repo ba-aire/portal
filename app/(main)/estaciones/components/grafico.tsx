@@ -158,8 +158,10 @@ export function Grafico({
   return (
     <div
       className={cn(
-        "flex h-[320px] flex-col gap-1.5 rounded-xl px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-[240px] ancha:flex-1 tv:px-4 tv:pt-4",
+        "flex h-[320px] flex-col gap-1.5 px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-[240px] ancha:flex-1 tv:px-4 tv:pt-4",
         SUPERFICIE,
+        // El estado de ahora del equipo que se está mostrando.
+        TONO[t.estado].borde,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">

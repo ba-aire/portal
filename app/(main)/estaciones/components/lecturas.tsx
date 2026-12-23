@@ -9,10 +9,12 @@ import type {
 } from "@/lib/location/frentes";
 import type { Historia } from "@/lib/location/historia";
 import { cn } from "@/lib/utils";
+import { esHoraria } from "./curvas";
 import { TARJETA_ANGOSTA, TEXTO, TEXTO_LECTURA } from "./escala";
 import { sinLectura, TONO, textoCorto, textoEstado } from "./estado";
-import { formatoValor } from "./formato";
+import { formatoValor, horaDelBam, horaSegundos } from "./formato";
 import { Grafico } from "./grafico";
+import { SUPERFICIE } from "./seccion";
 
 /** El nombre de cada lectura, por su parameter_code. */
 export const NOMBRE_LECTURA: Record<string, string> = {
@@ -48,9 +50,11 @@ export const esAnormal = (e: EstadoFrente) =>
   e === "alarma" || e === "calibracion";
 
 /**
- * Una lectura: su código, la unidad, el valor de ahora y el estado del equipo.
- * Nada más (2026-12-22): la curva es la del gráfico de abajo, que la tarjeta
- * elige. La letra es proporcional a la tarjeta (`LECTURA`). La única de su estación no elige nada y no es un botón.
+ * Una lectura: su código, la unidad, el valor y la hora de la muestra. El estado lo
+ * dice el color de la línea de arriba y, si no es OK, también un texto (2026-12-23);
+ * el OK queda para los lectores de pantalla. La curva es la del gráfico de abajo,
+ * que la tarjeta elige. La letra es proporcional a la tarjeta (`LECTURA`). La única
+ * de su estación no elige nada y no es un botón.
  */
 function Tarjeta({
   t,
@@ -65,17 +69,16 @@ function Tarjeta({
 }) {
   const sinDatos = t.estado === "sindatos";
   const clase = cn(
-    "flex min-w-0 flex-col justify-between rounded-xl border border-primary bg-gradient-to-br from-primary to-[#25485c] px-3.5 pt-2.5 pb-2.5 text-left text-primary-foreground/80 shadow-tarjeta [container:tarjeta/inline-size] mediana:aspect-[1.85] tv:px-5 tv:py-4",
-    // Punteado si el equipo no transmite. La elegida lleva un anillo del color de
-    // su estado, el mismo de su curva, separado de la tarjeta.
-    sinDatos && "border-dashed border-[#8fa5b1]",
+    "flex min-w-0 flex-col justify-between px-3.5 pt-2.5 pb-2.5 text-left text-[#4a626f] [container:tarjeta/inline-size] mediana:aspect-[1.85] tv:px-5 tv:py-4",
+    SUPERFICIE,
+    TONO[t.estado].borde,
+    // Todo punteado, sin la línea de arriba, si el equipo no transmite.
+    sinDatos && "border-dashed border-[#8fa5b1] bg-none",
     onElegir
-      ? "outline-hidden transition-shadow hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
+      ? "outline-hidden transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
       : "col-span-2 mediana:col-span-1",
-    elegida && [
-      "ring-[3px] ring-offset-2 ring-offset-white focus-visible:outline-offset-[6px]",
-      TONO[t.estado].elegida,
-    ],
+    // La elegida se levanta con una sombra del color de su estado.
+    elegida ? "shadow-elegida" : onElegir && "hover:shadow-tarjeta",
   );
   const contenido = (
     <>
@@ -92,31 +95,41 @@ function Tarjeta({
         className={cn(
           "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums",
           TEXTO_LECTURA.valor,
-          TONO[t.estado].noche,
+          sinDatos ? TONO.sindatos.letra : "text-primary",
         )}
       >
         {l.valor == null ? "—" : formatoValor(l.valor, l.decimales)}
       </span>
       <span
         className={cn(
-          "block font-medium leading-snug",
+          "flex items-baseline justify-between gap-1.5 whitespace-nowrap font-medium leading-snug tabular-nums",
           TEXTO_LECTURA.estado,
-          sinDatos && TONO.sindatos.noche,
+          sinDatos && [TONO.sindatos.letra, "whitespace-normal"],
         )}
       >
-        {sinDatos ? (
+        {sinDatos || !t.ultima ? (
           sinLectura(t.ultima, ahora)
         ) : (
           <>
-            Estado:{" "}
-            <b className={cn("font-bold", TONO[t.estado].noche)}>
-              <span className={TARJETA_ANGOSTA.estadoEntero}>
-                {textoEstado(t.status)}
-              </span>
-              <span className={TARJETA_ANGOSTA.estadoCorto} aria-hidden>
-                {textoCorto(t.status)}
-              </span>
-            </b>
+            {/* La hora de la muestra, no la de la página. El BAM da el promedio de
+                una hora: se nombra esa hora. */}
+            <span>
+              {esHoraria(t)
+                ? `${horaDelBam(t.ultima)} · 1 h`
+                : horaSegundos(t.ultima)}
+            </span>
+            {t.estado === "ok" ? (
+              <span className="sr-only">Estado: {textoEstado(t.status)}</span>
+            ) : (
+              <b className={cn("font-bold", TONO[t.estado].letra)}>
+                <span className={TARJETA_ANGOSTA.estadoEntero}>
+                  {textoEstado(t.status)}
+                </span>
+                <span className={TARJETA_ANGOSTA.estadoCorto} aria-hidden>
+                  {textoCorto(t.status)}
+                </span>
+              </b>
+            )}
           </>
         )}
       </span>

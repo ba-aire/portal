@@ -3,22 +3,29 @@ import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 
 /**
- * Las tarjetas y el gráfico: de blanco a un gris que apenas se nota, en el mismo
- * ángulo que Meteorológica y Cabina, con un borde gris navy muy claro y sombra.
+ * Las tarjetas, el gráfico, Meteorológica y Cabina: blancas, con un borde gris muy
+ * claro y una línea de 3 px arriba, del color de `--linea`: el del estado del
+ * equipo (`TONO[…].borde`) o, donde no hay estado, navy (`LINEA_NEUTRA`). La línea
+ * es un fondo que llega hasta el borde, y así sigue las esquinas redondeadas.
  */
 export const SUPERFICIE =
-  "border border-[#d3dce6] bg-gradient-to-br from-white to-[#f5f7f9] shadow-tarjeta";
+  "rounded-[14px] border border-[#dbe4ea] border-t-transparent bg-white bg-[linear-gradient(var(--linea),var(--linea))] bg-[length:100%_3px] bg-origin-border bg-no-repeat shadow-superficie";
 
-/** El título de una sección: barra de color y mayúsculas. */
+export const LINEA_NEUTRA = "[--linea:var(--color-primary)]";
+
+/**
+ * El título de una sección, en mayúsculas. Con una barra adelante si va suelto; sin
+ * ella dentro de una tarjeta, que ya tiene su línea arriba.
+ */
 export function TituloSeccion({
   id,
   children,
-  barra = "bg-primary",
+  barra = true,
   className,
 }: {
   id: string;
   children: ReactNode;
-  barra?: string;
+  barra?: boolean;
   className?: string;
 }) {
   return (
@@ -30,7 +37,9 @@ export function TituloSeccion({
         className,
       )}
     >
-      <span aria-hidden className={cn("h-[17px] w-1 rounded-full", barra)} />
+      {barra && (
+        <span aria-hidden className="h-[17px] w-1 rounded-full bg-primary" />
+      )}
       {children}
     </h2>
   );

@@ -17,7 +17,7 @@ import { TEXTO } from "./escala";
 import { TONO, textoCorto } from "./estado";
 import { nombreEquipo, urlFicha } from "./frentes/ficha";
 import { Dato, oRaya, tieneMeteo } from "./meteorologica";
-import { TituloSeccion } from "./seccion";
+import { LINEA_NEUTRA, SUPERFICIE, TituloSeccion } from "./seccion";
 
 /** La temperatura de cabina que se busca, y los extremos de la barra. */
 const REFERENCIA = { min: 20, max: 30 };
@@ -171,7 +171,7 @@ export function Cabina({
   const conEquipos = !frentes && instrumentos != null && tarjetas.length > 0;
   if (!conAmbiente && !conEquipos && !cilindros.length) return null;
   const titulo = (
-    <TituloSeccion id="cabina" barra={frentes ? "bg-primary" : "bg-accent"}>
+    <TituloSeccion id="cabina" barra={frentes}>
       Cabina
     </TituloSeccion>
   );
@@ -243,12 +243,15 @@ export function Cabina({
         </div>
       </section>
     );
-  // El amarillo de siempre de la temperatura y la humedad de cabina, más claro. Con
-  // dos columnas llega hasta abajo, a la par del gráfico; el contenido queda arriba.
+  // Con dos columnas llega hasta abajo, a la par del gráfico; el contenido queda arriba.
   return (
     <section
       aria-labelledby="cabina"
-      className="flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-[#d3dce6] ancha:grow bg-gradient-to-br from-accent/4 to-accent/12 shadow-tarjeta px-3.5 py-2.5 text-primary ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-3 tv:px-[18px] tv:py-4"
+      className={cn(
+        "flex min-w-0 shrink-0 flex-col gap-2 px-3.5 py-2.5 text-primary ancha:grow ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-3 tv:px-[18px] tv:py-4",
+        SUPERFICIE,
+        LINEA_NEUTRA,
+      )}
     >
       {titulo}
       {contenido}
