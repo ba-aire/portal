@@ -249,7 +249,8 @@ describe("Una tarjeta de Lecturas", () => {
     const html = lecturas([nox], conNox(status));
     // Las tres lecturas y el gráfico.
     expect(html.split(linea)).toHaveLength(5);
-    expect(html.split("shadow-elegida")).toHaveLength(2);
+    // La elegida no se distingue a la vista, pero sí para un lector de pantalla.
+    expect(html.split('aria-pressed="true" title="Ver ')).toHaveLength(2);
   });
 
   it("la hora de la muestra, y el estado a la vista solo si no es OK", () => {

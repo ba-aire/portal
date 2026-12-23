@@ -74,12 +74,11 @@ function Tarjeta({
     TONO[t.estado].borde,
     // Todo punteado, sin la línea de arriba, si el equipo no transmite.
     sinDatos && "border-dashed border-[#8fa5b1] bg-none",
+    // Con el mouse encima toma un tinte del color de su estado. La elegida se ve igual
+    // que las demás: cuál es lo dice el gráfico.
     onElegir
-      ? "outline-hidden transition-[background-color,box-shadow] hover:bg-[color-mix(in_srgb,var(--linea)_9%,white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
+      ? "outline-hidden transition-[background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--linea)_9%,white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
       : "col-span-2 mediana:col-span-1",
-    // Con el mouse encima toma un tinte del color de su estado (arriba). La elegida se
-    // levanta con una sombra de ese color.
-    elegida && "shadow-elegida",
   );
   const contenido = (
     <>
