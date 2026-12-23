@@ -2,9 +2,12 @@
 
 import { AlertCircle, Loader2 } from "lucide-react";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
+import { usePublicarAvisos } from "@/hooks/useAvisos";
 import useHistoria from "@/hooks/useHistoria";
 import useSSE from "@/hooks/useSSE";
 import { withBasePath } from "@/lib/base-path";
+import type { Estacion } from "@/lib/estaciones";
+import { avisosDe } from "@/lib/location/avisos";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type {
   CilindroConectado,
@@ -29,7 +32,7 @@ export default function Station({
   cilindros,
   zona,
 }: {
-  location: string;
+  location: Estacion;
   /** Los instalados hoy; null si no se pudieron leer. */
   instrumentos: InstrumentoVigente[] | null;
   cilindros: CilindroConectado[];
@@ -42,6 +45,10 @@ export default function Station({
   const [vista, setVista] = useVista();
   const frentes = vista === "frentes";
   const tarjetas = data ? tarjetasDeEstacion(instrumentos ?? [], data) : [];
+  usePublicarAvisos(
+    location,
+    data && instrumentos && !cortado ? avisosDe(instrumentos, data) : null,
+  );
 
   return (
     // El contenedor `estacion` de las variantes `mediana:` y `ancha:`
