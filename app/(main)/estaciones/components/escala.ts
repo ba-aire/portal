@@ -34,8 +34,9 @@ export const FRANJAS = {
   },
   /** Tamaños de letra. */
   texto: {
-    /** Los títulos de sección, el del gráfico y el de cada equipo. */
-    seccion: [15, 15, 18],
+    /** Los títulos: sueltos (Frentes), los de las tarjetas y el de cada equipo. */
+    suelto: [16, 16, 20],
+    seccion: [14, 14, 17],
     equipo: [15, 15, 19],
     /** Los números y las horas de los ejes, y la fecha. */
     eje: [12, 12, 14],
@@ -61,7 +62,8 @@ export const ESCALA_ESTACION = Object.values(VARIABLES).join(" ");
 
 /** Los tamaños de letra de `FRANJAS.texto`. */
 export const TEXTO: Record<keyof typeof FRANJAS.texto, string> = {
-  seccion: "text-[15px] tv:text-[18px]",
+  suelto: "text-[16px] tv:text-[20px]",
+  seccion: "text-[14px] tv:text-[17px]",
   equipo: "text-[15px] tv:text-[19px]",
   eje: "text-[12px] tv:text-[14px]",
   rotulo: "text-[13px] tv:text-[15px]",

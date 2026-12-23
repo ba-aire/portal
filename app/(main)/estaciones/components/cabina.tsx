@@ -171,7 +171,7 @@ export function Cabina({
   const conEquipos = !frentes && instrumentos != null && tarjetas.length > 0;
   if (!conAmbiente && !conEquipos && !cilindros.length) return null;
   const titulo = (
-    <TituloSeccion id="cabina" barra={frentes}>
+    <TituloSeccion id="cabina" suelto={frentes}>
       Cabina
     </TituloSeccion>
   );
@@ -238,7 +238,7 @@ export function Cabina({
         className="flex min-h-0 min-w-0 flex-col gap-3 text-primary tv:gap-4"
       >
         {titulo}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-xl bg-white px-3.5 py-3 shadow-tarjeta tv:px-[18px] tv:py-4">
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-white px-3.5 py-3 shadow-tarjeta tv:px-[18px] tv:py-4">
           {contenido}
         </div>
       </section>

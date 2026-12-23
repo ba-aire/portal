@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ESCALA_TITULO } from "@/components/page-header";
+import { ESCALA_BAJADA, ESCALA_TITULO } from "@/components/page-header";
 import { nombreEstacion } from "@/lib/estaciones";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
@@ -23,9 +23,11 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
           : "Las lecturas se actualizan solas cada 5 segundos"
       }
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-semibold leading-tight",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-0.5 font-semibold leading-tight",
         TEXTO.chico,
-        cortado ? "bg-[#fff1cc] text-[#7a4f00]" : "bg-[#e6f6ef] text-[#075a44]",
+        cortado
+          ? "border-amber-700/30 bg-amber-50 text-amber-900"
+          : "border-emerald-700/30 bg-emerald-50 text-emerald-800",
       )}
     >
       <span
@@ -92,7 +94,7 @@ export function EncabezadoEstacion({
 }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-primary/30 pb-3">
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1
             className={cn(
@@ -104,7 +106,11 @@ export function EncabezadoEstacion({
           </h1>
           {recibido != null && <EnVivo cortado={cortado} recibido={recibido} />}
         </div>
-        {zona && <p className={cn("text-tenue", TEXTO.rotulo)}>{zona}</p>}
+        {zona && (
+          <p className={cn("font-semibold text-primary/70", ESCALA_BAJADA)}>
+            {zona}
+          </p>
+        )}
       </div>
       {recibido != null && (
         <div className="flex w-full items-center justify-between gap-5 mediana:ml-auto mediana:w-auto">

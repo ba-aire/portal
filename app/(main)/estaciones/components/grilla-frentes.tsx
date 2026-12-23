@@ -133,7 +133,9 @@ export function GrillaFrentes({
       aria-labelledby="analizadores"
       className="flex min-h-0 min-w-0 flex-col gap-3 text-primary tv:gap-4"
     >
-      <TituloSeccion id="analizadores">Analizadores</TituloSeccion>
+      <TituloSeccion id="analizadores" suelto>
+        Analizadores
+      </TituloSeccion>
       {n === 0 ? (
         <p className={cn("text-tenue", TEXTO.dato)}>
           Esta estación no tiene analizadores instalados.

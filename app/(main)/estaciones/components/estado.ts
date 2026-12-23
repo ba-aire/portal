@@ -25,7 +25,8 @@ export const TONO: Record<
     texto: "#08765a",
     linea: "#0a8f6c",
     fondo: "#ebf6f3",
-    pastilla: "rounded-[5px] bg-[#cdf2e0] px-1.5 py-0.5 text-[#075a44]",
+    pastilla:
+      "rounded-md border border-[#075a44]/30 bg-[#cdf2e0] px-1.5 py-px text-[#075a44]",
     letra: "text-[#075a44]",
     borde: "[--linea:#0a8f6c]",
   },
@@ -33,7 +34,8 @@ export const TONO: Record<
     texto: "#8a5a00",
     linea: "#a86c00",
     fondo: "#fdf1d0",
-    pastilla: "rounded-[5px] bg-[#fbe8bb] px-1.5 py-0.5 text-[#734a00]",
+    pastilla:
+      "rounded-md border border-[#734a00]/30 bg-[#fbe8bb] px-1.5 py-px text-[#734a00]",
     letra: "text-[#734a00]",
     borde: "[--linea:#e6a000]",
   },
@@ -41,7 +43,8 @@ export const TONO: Record<
     texto: "#c2214a",
     linea: "#c2214a",
     fondo: "#fedee4",
-    pastilla: "rounded-[5px] bg-[#fec2cb] px-1.5 py-0.5 text-[#96103a]",
+    pastilla:
+      "rounded-md border border-[#96103a]/30 bg-[#fec2cb] px-1.5 py-px text-[#96103a]",
     letra: "text-[#a3143a]",
     borde: "[--linea:#c2214a]",
   },

@@ -166,7 +166,7 @@ export function Grafico({
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
         <div className="min-w-0">
-          <h3 className={cn("font-bold text-primary", TEXTO.seccion)}>
+          <h3 className={cn("font-semibold text-primary", TEXTO.seccion)}>
             {varias ? (
               <>
                 Óxidos de nitrógeno (<ConSubindices texto="NO, NO₂ y NOₓ" />)

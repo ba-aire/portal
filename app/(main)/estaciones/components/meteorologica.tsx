@@ -163,8 +163,8 @@ export function Meteorologica({
 }) {
   if (!tieneMeteo(data, instrumentos))
     return (
-      <Caja className="rounded-[14px] border border-dashed border-[#b5c4cc]">
-        <TituloSeccion id="meteorologica" barra={false} className="text-tenue">
+      <Caja className="rounded-lg border border-dashed border-primary/25">
+        <TituloSeccion id="meteorologica" className="text-tenue">
           Meteorológica
         </TituloSeccion>
         <p className={cn("mt-2 leading-snug text-tenue", TEXTO.rotulo)}>
@@ -182,7 +182,9 @@ export function Meteorologica({
         aria-labelledby="meteorologica"
         className="flex min-w-0 shrink-0 flex-col gap-3 text-primary tv:gap-4"
       >
-        <TituloSeccion id="meteorologica">Meteorológica</TituloSeccion>
+        <TituloSeccion id="meteorologica" suelto>
+          Meteorológica
+        </TituloSeccion>
         <FrenteDavis
           data={data}
           instrumento={
@@ -196,9 +198,7 @@ export function Meteorologica({
 
   return (
     <Caja className={cn(SUPERFICIE, LINEA_NEUTRA)}>
-      <TituloSeccion id="meteorologica" barra={false}>
-        Meteorológica
-      </TituloSeccion>
+      <TituloSeccion id="meteorologica">Meteorológica</TituloSeccion>
       {!viva && (
         <p className={cn("mt-1.5 font-bold text-tenue", TEXTO.rotulo)}>
           {sinLectura(ultima ? new Date(ultima) : null, ahora)}

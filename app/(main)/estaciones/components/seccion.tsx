@@ -9,43 +9,44 @@ import { TEXTO } from "./escala";
  * es un fondo que llega hasta el borde, y así sigue las esquinas redondeadas.
  */
 export const SUPERFICIE =
-  "rounded-[14px] border border-[#dbe4ea] border-t-transparent bg-white bg-[linear-gradient(var(--linea),var(--linea))] bg-[length:100%_3px] bg-origin-border bg-no-repeat shadow-tarjeta";
+  "rounded-lg border border-border border-t-transparent bg-white bg-[linear-gradient(var(--linea),var(--linea))] bg-[length:100%_3px] bg-origin-border bg-no-repeat shadow-tarjeta";
 
 export const LINEA_NEUTRA = "[--linea:var(--color-primary)]";
 
 /**
- * El título de una sección, en mayúsculas. Con una barra adelante si va suelto; sin
- * ella dentro de una tarjeta, que ya tiene su línea arriba.
+ * El título de una sección, como en el resto del portal: en minúsculas y seminegrita,
+ * 16 px si va suelto (Frentes) y 14 px dentro de una tarjeta, como los de las fichas
+ * del inventario.
  */
 export function TituloSeccion({
   id,
   children,
-  barra = true,
+  suelto = false,
   className,
 }: {
   id: string;
   children: ReactNode;
-  barra?: boolean;
+  suelto?: boolean;
   className?: string;
 }) {
   return (
     <h2
       id={id}
       className={cn(
-        "flex shrink-0 items-center gap-2 font-bold uppercase leading-tight tracking-[0.07em] text-primary",
-        TEXTO.seccion,
+        "shrink-0 font-semibold leading-tight text-primary",
+        suelto ? TEXTO.suelto : TEXTO.seccion,
         className,
       )}
     >
-      {barra && (
-        <span aria-hidden className="h-[17px] w-1 rounded-full bg-primary" />
-      )}
       {children}
     </h2>
   );
 }
 
-/** Dos o tres botones de los que uno está elegido: la vista, el período. */
+/**
+ * Dos o tres botones de los que uno está elegido: la vista, el período. Como el
+ * selector de índice del ICA (el elegido, navy), en los 32 px de los demás controles.
+ */
 export function Segmentos<V extends string>({
   rotulo,
   opciones,
@@ -62,7 +63,7 @@ export function Segmentos<V extends string>({
     <div
       role="group"
       aria-label={rotulo}
-      className="inline-flex shrink-0 rounded-lg bg-[#dbe2e9] p-0.5"
+      className="inline-flex h-8 shrink-0 items-stretch gap-0.5 rounded-lg border border-primary/30 bg-white p-0.5 shadow-sm tv:h-9"
     >
       {opciones.map((o) => (
         <button
@@ -74,10 +75,11 @@ export function Segmentos<V extends string>({
           title={o.falta}
           onClick={() => !o.falta && onValor(o.valor)}
           className={cn(
-            "h-7 rounded-md px-3 font-medium text-[#3f5866] outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 tv:h-8",
+            "rounded-md px-3 font-medium text-primary outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
             TEXTO.rotulo,
-            o.valor === valor &&
-              "bg-white text-primary shadow-[0_1px_2px_rgb(20_49_67/0.18)] ring-1 ring-primary",
+            o.valor === valor
+              ? "bg-primary text-primary-foreground"
+              : !o.falta && "hover:bg-primary/10",
             o.falta && "cursor-not-allowed opacity-50",
           )}
         >

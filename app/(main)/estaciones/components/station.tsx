@@ -66,7 +66,7 @@ export default function Station({
           estiraba el contenedor en vez de ajustarse a él. */}
       <div
         className={cn(
-          "flex flex-1 flex-col gap-3 px-4 py-3 md:px-5",
+          "flex flex-1 flex-col gap-3 p-4 md:p-6",
           data &&
             (frentes
               ? "ancha:h-[calc(100dvh-1.5rem)] ancha:min-h-[640px] ancha:flex-none"
