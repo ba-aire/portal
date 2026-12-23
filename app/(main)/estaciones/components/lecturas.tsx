@@ -74,10 +74,13 @@ function Tarjeta({
     TONO[t.estado].borde,
     // Todo punteado, sin la línea de arriba, si el equipo no transmite.
     sinDatos && "border-dashed border-[#8fa5b1] bg-none",
-    // Con el mouse encima toma un tinte del color de su estado. La elegida se ve igual
-    // que las demás: cuál es lo dice el gráfico.
+    // La elegida, con un borde navy fino: no es el color de ningún estado. Sin lectura
+    // va entero y más oscuro: las otras ya tienen un borde gris punteado.
+    elegida &&
+      (sinDatos ? "border-primary" : "border-x-primary/60 border-b-primary/60"),
+    // Con el mouse encima se levanta: la misma sombra, más alta.
     onElegir
-      ? "outline-hidden transition-[background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--linea)_9%,white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
+      ? "outline-hidden transition-shadow duration-150 ease-out hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
       : "col-span-2 mediana:col-span-1",
   );
   const contenido = (

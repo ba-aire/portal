@@ -7,8 +7,8 @@ import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
  * Texto en el gráfico, línea de la curva, relleno bajo ella, pastilla del estado,
- * su texto en una tarjeta de lectura, y el color de la línea de arriba y del fondo
- * con el mouse encima (`--linea`, `SUPERFICIE`), en ese estado.
+ * su texto en una tarjeta de lectura, y el color de la línea de arriba (`--linea`,
+ * `SUPERFICIE`), en ese estado.
  */
 export const TONO: Record<
   EstadoFrente,
