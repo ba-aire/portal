@@ -67,11 +67,9 @@ export default function Station({
       <div
         className={cn(
           "flex flex-1 flex-col gap-3 p-4 md:p-6",
+          // Si el contenido no entra, scrollea la página y no la Cabina.
           data &&
-            (frentes
-              ? "ancha:h-[calc(100dvh-1.5rem)] ancha:min-h-[640px] ancha:flex-none"
-              : // Si los paneles no entran, scrollea la página y no la Cabina.
-                "ancha:min-h-[max(640px,calc(100dvh-1.5rem))] ancha:flex-none"),
+            "ancha:min-h-[max(640px,calc(100dvh-1.5rem))] ancha:flex-none",
         )}
       >
         <EncabezadoEstacion
