@@ -35,11 +35,6 @@
     width: 320px;
   }
 }
-@media (min-width: 112.5rem) {
-  .davis .fr-ficha {
-    width: 390px;
-  }
-}
 
 .dv {
   padding: 3.6cqi 3.6cqi 3.2cqi;

@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, Loader2 } from "lucide-react";
+import type { CSSProperties } from "react";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { usePublicarAvisos } from "@/hooks/useAvisos";
 import useHistoria from "@/hooks/useHistoria";
@@ -22,7 +23,7 @@ import { ESCALA_ESTACION } from "./escala";
 import { textoZona } from "./formato";
 import { FUENTES_FRENTE } from "./frentes/fuentes";
 import { GrillaFrentes } from "./grilla-frentes";
-import { Lecturas } from "./lecturas";
+import { altoLecturas, Lecturas, lecturasDe } from "./lecturas";
 import { Meteorologica } from "./meteorologica";
 import { useVista } from "./vista";
 
@@ -114,7 +115,17 @@ export default function Station({
         )}
 
         {data && recibido != null && (
-          <div className="flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4">
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4",
+              !frentes && "ancha:max-h-(--alto-lecturas)",
+            )}
+            style={
+              {
+                "--alto-lecturas": `${altoLecturas(lecturasDe(tarjetas).length)}px`,
+              } as CSSProperties
+            }
+          >
             {frentes ? (
               <GrillaFrentes tarjetas={tarjetas} historia={historia} />
             ) : (

@@ -65,7 +65,7 @@ function Lista({
     <div>
       <div
         className={cn(
-          "flex justify-between gap-3 pb-1 text-tenue ancha:max-tv:pb-0",
+          "flex justify-between gap-3 pb-1 text-tenue ancha:pb-0",
           TEXTO.rotulo,
         )}
       >
@@ -97,7 +97,7 @@ function Renglon({
         prefetch={false}
         title={titulo}
         className={cn(
-          "group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden ancha:max-tv:min-h-6 ancha:max-tv:py-0 focus-visible:ring-2 focus-visible:ring-primary tv:grid-cols-[56px_minmax(0,1fr)_auto] tv:py-1",
+          "group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-1.5 whitespace-nowrap border-t border-primary/12 py-1 outline-hidden ancha:min-h-6 ancha:py-0 focus-visible:ring-2 focus-visible:ring-primary",
           TEXTO.lista,
         )}
       >
@@ -235,10 +235,10 @@ export function Cabina({
     return (
       <section
         aria-labelledby="cabina"
-        className="flex min-h-0 min-w-0 flex-col gap-3 text-primary tv:gap-4"
+        className="flex min-h-0 min-w-0 flex-col gap-3 text-primary"
       >
         {titulo}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-white px-3.5 py-3 shadow-tarjeta tv:px-[18px] tv:py-4">
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-white px-3.5 py-3 shadow-tarjeta">
           {contenido}
         </div>
       </section>
@@ -248,7 +248,7 @@ export function Cabina({
     <section
       aria-labelledby="cabina"
       className={cn(
-        "flex min-w-0 shrink-0 flex-col gap-2 px-3.5 py-2.5 text-primary ancha:grow ancha:max-tv:gap-1.5 ancha:max-tv:py-2 tv:gap-3 tv:px-[18px] tv:py-4",
+        "flex min-w-0 shrink-0 flex-col gap-2 px-3.5 py-2.5 text-primary ancha:grow ancha:gap-1.5 ancha:py-2",
         SUPERFICIE,
         LINEA_NEUTRA,
       )}

@@ -40,7 +40,7 @@ function Brujula({ grados }: { grados: number | null }) {
     <svg
       viewBox="0 0 76 76"
       aria-hidden="true"
-      className="-ml-0.5 row-span-2 size-[76px] fill-tenue text-[12px] font-semibold tv:size-28 tv:text-[10.2px]"
+      className="-ml-0.5 row-span-2 size-[76px] fill-tenue text-[12px] font-semibold"
     >
       <circle cx="38" cy="38" r="25" fill="#fff" stroke="#619890" />
       {(
@@ -81,7 +81,7 @@ export function Dato({
   return (
     <div className="whitespace-nowrap leading-tight">
       <dt className={cn("text-tenue", TEXTO.rotulo)}>{rotulo}</dt>
-      <dd className={cn("mt-0.5 font-bold ancha:max-tv:mt-0", TEXTO.meteo)}>
+      <dd className={cn("mt-0.5 font-bold ancha:mt-0", TEXTO.meteo)}>
         {valor}
         {unidad && (
           <span className={cn("ml-1 font-medium text-tenue", TEXTO.rotulo)}>
@@ -100,7 +100,7 @@ export function Dato({
 function Panel({ data }: { data: FullLocationData }) {
   const dv = data.dv_mean ?? null;
   return (
-    <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-3 tabular-nums ancha:max-tv:mt-1 ancha:max-tv:gap-y-1.5">
+    <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-3 tabular-nums ancha:mt-1 ancha:gap-y-1.5">
       <Brujula grados={dv} />
       <dl className="contents">
         <Dato
@@ -135,10 +135,7 @@ function Caja({
   return (
     <section
       aria-labelledby="meteorologica"
-      className={cn(
-        "shrink-0 px-3.5 py-2.5 text-primary tv:px-[18px] tv:py-4",
-        className,
-      )}
+      className={cn("shrink-0 px-3.5 py-2.5 text-primary", className)}
     >
       {children}
     </section>
@@ -180,7 +177,7 @@ export function Meteorologica({
     return (
       <section
         aria-labelledby="meteorologica"
-        className="flex min-w-0 shrink-0 flex-col gap-3 text-primary tv:gap-4"
+        className="flex min-w-0 shrink-0 flex-col gap-3 text-primary"
       >
         <TituloSeccion id="meteorologica" suelto>
           Meteorológica

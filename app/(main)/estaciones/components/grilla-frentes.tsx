@@ -131,7 +131,7 @@ export function GrillaFrentes({
   return (
     <section
       aria-labelledby="analizadores"
-      className="flex min-h-0 min-w-0 flex-col gap-3 text-primary tv:gap-4"
+      className="flex min-h-0 min-w-0 flex-col gap-3 text-primary"
     >
       <TituloSeccion id="analizadores" suelto>
         Analizadores

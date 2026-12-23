@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
 import type {
   EstadoFrente,
@@ -38,13 +38,12 @@ export const lecturasDe = (tarjetas: TarjetaAnalizador[]): LecturaDeEquipo[] =>
   tarjetas.flatMap((t) => t.lecturas.map((l) => ({ t, l })));
 
 /**
- * Cuántas tarjetas van por fila: tres si alcanzan para una sola fila, o cuatro.
- * Las tarjetas no se estiran para llenar la fila: todas miden lo mismo y, con la
- * relación de aspecto fija, una fila toma cerca del 25 % del alto y dos, del 40 %.
- * Con cinco van tres arriba y dos abajo, y las dos filas toman la mitad.
+ * El alto que ocupa la vista con dos columnas: las filas de tarjetas (de a cinco, de
+ * 104 px) y el gráfico, de 440 px como mucho. En un monitor grande queda lugar
+ * debajo en vez de un gráfico enorme. La columna de la derecha llega hasta ahí.
  */
-export const columnasLecturas = (n: number): number =>
-  n <= 3 || n === 5 ? 3 : 4;
+export const altoLecturas = (n: number): number =>
+  Math.max(1, Math.ceil(n / 5)) * (104 + 12) + 440;
 
 export const esAnormal = (e: EstadoFrente) =>
   e === "alarma" || e === "calibracion";
@@ -53,7 +52,7 @@ export const esAnormal = (e: EstadoFrente) =>
  * Una lectura: su código, la unidad, el valor y la hora de la muestra. El estado lo
  * dice el color de la línea de arriba y, si no es OK, también un texto (2026-12-23);
  * el OK queda para los lectores de pantalla. La curva es la del gráfico de abajo,
- * que la tarjeta elige. La letra es proporcional a la tarjeta (`LECTURA`). La única
+ * que la tarjeta elige. Miden lo mismo en todas las estaciones y pantallas. La única
  * de su estación no elige nada y no es un botón.
  */
 function Tarjeta({
@@ -69,7 +68,7 @@ function Tarjeta({
 }) {
   const sinDatos = t.estado === "sindatos";
   const clase = cn(
-    "flex min-w-0 flex-col justify-between px-3.5 pt-2.5 pb-2.5 text-left text-[#4a626f] [container:tarjeta/inline-size] mediana:aspect-[1.85] tv:px-5 tv:py-4",
+    "flex min-w-0 flex-col justify-between px-3.5 pt-2.5 pb-2.5 text-left text-[#4a626f] [container:tarjeta/inline-size] mediana:min-h-[104px]",
     SUPERFICIE,
     TONO[t.estado].borde,
     // Todo punteado, sin la línea de arriba, si el equipo no transmite.
@@ -171,7 +170,7 @@ export function Lecturas({
   return (
     <section
       aria-labelledby="contaminantes"
-      className="flex min-h-0 min-w-0 flex-col gap-3 tv:gap-4"
+      className="flex min-h-0 min-w-0 flex-col gap-3"
     >
       <h2 id="contaminantes" className="sr-only">
         Contaminantes
@@ -182,14 +181,7 @@ export function Lecturas({
         </p>
       ) : (
         <>
-          <div
-            className="grid shrink-0 grid-cols-2 gap-3 mediana:grid-cols-[repeat(var(--columnas),minmax(0,1fr))]"
-            style={
-              {
-                "--columnas": columnasLecturas(lecturas.length),
-              } as CSSProperties
-            }
-          >
+          <div className="grid shrink-0 grid-cols-2 gap-3 mediana:grid-cols-4 ancha:grid-cols-5">
             {lecturas.map((x) => (
               <Tarjeta
                 key={x.l.codigo}

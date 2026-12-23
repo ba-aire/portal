@@ -14,10 +14,7 @@ import {
   enDosColumnas,
   GrillaFrentes,
 } from "@/app/(main)/estaciones/components/grilla-frentes";
-import {
-  columnasLecturas,
-  Lecturas,
-} from "@/app/(main)/estaciones/components/lecturas";
+import { Lecturas } from "@/app/(main)/estaciones/components/lecturas";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type {
   CilindroConectado,
@@ -79,20 +76,6 @@ const lecturas = (i: InstrumentoVigente[], d: FullLocationData) =>
   );
 
 describe("Lecturas", () => {
-  it.each([
-    [1, 3],
-    [2, 3],
-    [3, 3],
-    [4, 4],
-    [5, 3],
-    [6, 4],
-    [7, 4],
-    [8, 4],
-    [9, 4],
-  ])("%i tarjetas: %i por fila", (n, columnas) => {
-    expect(columnasLecturas(n)).toBe(columnas);
-  });
-
   it("el de NOₓ da tres tarjetas y arranca con NO₂ elegida", () => {
     const html = lecturas([nox], conNox("k"));
     expect(html.match(/aria-pressed/g)?.length).toBeGreaterThanOrEqual(3);

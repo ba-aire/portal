@@ -66,11 +66,6 @@
 }
 
 @theme {
-  /* Pantallas grandes (monitores de 1920 px y teles; desde 1800, porque
-     el marco de la ventana y el zoom se comen parte): la franja «grande»
-     de la escala de /estaciones (app/(main)/estaciones/components/escala.ts). */
-  --breakpoint-tv: 112.5rem;
-
   /* La página de una estación (BAIRE-164): el texto secundario y las líneas de
      sus tarjetas, del mismo azul que `primary` (contraste 6,8:1
      sobre el gris de la página, 7,1:1 sobre una tarjeta). */

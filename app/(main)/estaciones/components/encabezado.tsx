@@ -64,7 +64,7 @@ function FechaHora() {
         {ahora ? fechaLarga(ahora) : " "}
       </div>
       {/* Sin aria-live: anunciar cada segundo sería ruido. */}
-      <time className="text-base font-bold text-primary tv:text-xl">
+      <time className="text-base font-bold text-primary">
         {ahora ? horaSegundos(ahora) : "--:--:--"}
       </time>
     </div>

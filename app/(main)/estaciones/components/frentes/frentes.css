@@ -435,8 +435,11 @@
   .frentes {
     flex: 1;
   }
+  /* Un frente mide 468×195 como mucho, el tamaño de una notebook: en un monitor
+     grande queda lugar en vez de equipos enormes. */
   .frentes--filas {
-    grid-auto-rows: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 222px);
+    max-width: 950px;
   }
   .frentes--uno {
     grid-auto-rows: auto;
@@ -470,7 +473,8 @@
       (100cqh - (var(--filas) - 1) * var(--frentes-gap)) /
       var(--filas),
       (50cqw - var(--frentes-gap) / 2) /
-      2.4
+      2.4,
+      195px
     );
     width: calc(var(--alto) * 2.4);
     height: var(--alto);
@@ -528,16 +532,6 @@
   }
   .fr--dos .fr-datos > div {
     font-size: 12px;
-  }
-}
-@media (min-width: 112.5rem) {
-  .fr-datos > div,
-  .fr--unico .fr-datos > div {
-    padding: 10px 0;
-    font-size: 16px;
-  }
-  .fr--dos .fr-ficha {
-    width: 420px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

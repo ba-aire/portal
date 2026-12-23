@@ -1,59 +1,41 @@
 import { describe, expect, it } from "vitest";
 import {
-  FRANJAS,
-  LECTURA,
+  ESCALA_ESTACION,
   TEXTO,
   TEXTO_LECTURA,
-  VARIABLES,
 } from "@/app/(main)/estaciones/components/escala";
+import { altoLecturas } from "@/app/(main)/estaciones/components/lecturas";
 
-type Tres = readonly [number, number, number];
-
-/**
- * Las clases que dicen una fila de la tabla: la de móvil sin variante, y
- * `lg:` y `tv:` solo donde cambia respecto de la franja anterior.
- */
-function escalones(clase: (px: number) => string, [m, n, g]: Tres): string {
-  const partes = [clase(m)];
-  if (n !== m) partes.push(`lg:${clase(n)}`);
-  if (g !== n) partes.push(`tv:${clase(g)}`);
-  return partes.join(" ");
-}
+const px = (clases: string) =>
+  [...clases.matchAll(/text-\[(\d+)px\]/g)].map((m) => Number(m[1]));
 
 describe("escala.ts", () => {
-  it.each(Object.entries(FRANJAS.variables))(
-    "la variable --%s dice lo que la tabla",
-    (nombre, valores) => {
-      expect(VARIABLES[nombre as keyof typeof VARIABLES]).toBe(
-        escalones((px) => `[--${nombre}:${px}px]`, valores),
-      );
+  it.each(Object.entries({ ...TEXTO, ...TEXTO_LECTURA }))(
+    "la letra %s es fija y legible",
+    (_, clases) => {
+      // Ni con la pantalla (`lg:`, `2xl:`, `vw`) ni con la tarjeta (`cqi`).
+      for (const c of clases.split(" "))
+        expect(c).toMatch(/^(mediana:)?text-\[\d+px\]$/);
+      for (const n of px(clases)) expect(n).toBeGreaterThanOrEqual(12);
     },
   );
 
-  it.each(Object.entries(FRANJAS.texto))(
-    "la letra %s dice lo que la tabla",
-    (nombre, valores) => {
-      expect(TEXTO[nombre as keyof typeof TEXTO]).toBe(
-        escalones((px) => `text-[${px}px]`, valores),
-      );
-    },
-  );
+  it("un valor medido no pasa de 28 px fuera de un teléfono", () => {
+    expect(px(TEXTO_LECTURA.valor).at(-1)).toBeLessThanOrEqual(28);
+  });
 
-  it.each(Object.entries(LECTURA))(
-    "la letra %s de una tarjeta dice lo que la tabla",
-    (nombre, { movil, piso, cqi, techo }) => {
-      expect(TEXTO_LECTURA[nombre as keyof typeof TEXTO_LECTURA]).toBe(
-        `text-[${movil}px] mediana:text-[clamp(${piso}px,${cqi}cqi,${techo}px)]`,
-      );
-    },
-  );
+  it("las variables no dependen de la pantalla", () => {
+    for (const v of ESCALA_ESTACION.split(" "))
+      expect(v).toMatch(/^\[--[a-z-]+:\d+px\]$/);
+  });
 
-  it("la franja grande no achica nada de la de notebook", () => {
-    for (const grupo of Object.values(FRANJAS)) {
-      for (const [nombre, valores] of Object.entries(grupo)) {
-        const [, notebook, grande] = valores as Tres;
-        expect(grande, nombre).toBeGreaterThanOrEqual(notebook);
-      }
-    }
+  it.each([
+    [0, 556],
+    [1, 556],
+    [5, 556],
+    [7, 672],
+    [8, 672],
+  ])("con %i lecturas, la vista ocupa hasta %i px", (n, alto) => {
+    expect(altoLecturas(n)).toBe(alto);
   });
 });
