@@ -13,6 +13,7 @@ import {
   marcasDeTiempo,
   PERIODOS,
   type Periodo,
+  periodosDe,
   serieDe,
   type Tramo,
   textoMarca,
@@ -81,25 +82,50 @@ const IZQUIERDA = 44;
 const ARRIBA = 26;
 const ABAJO = 26;
 
+/** Desde qué alto entran dos gráficos: con menos, uno solo se lee mejor. */
+const ALTO_DE_DOS = 560;
+
 /**
- * El gráfico de la vista Lecturas: la lectura elegida, con su eje, en la última
+ * Los gráficos de la lectura elegida, hasta el pie de la página: en una pantalla
+ * alta, la última hora y debajo las últimas 24 (o los 7 días); si no, uno solo.
+ */
+export function Graficos(p: LecturaDeEquipo & { historia: Historia | null }) {
+  const [ref, { alto }] = useTamano<HTMLDivElement>();
+  return (
+    <div
+      ref={ref}
+      className="flex shrink-0 flex-col gap-3 ancha:min-h-[240px] ancha:flex-1 ancha:shrink"
+    >
+      {periodosDe(esHoraria(p.t), alto >= ALTO_DE_DOS).map((periodos) => (
+        <Grafico key={periodos.join()} {...p} periodos={periodos} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Un gráfico de la vista Lecturas: la lectura elegida, con su eje, en la última
  * hora, el último día o la última semana. El equipo de NOₓ muestra las tres
  * juntas, porque se miran juntas.
  */
-export function Grafico({
+function Grafico({
   t,
   l,
   historia,
+  periodos,
 }: LecturaDeEquipo & {
   historia: Historia | null;
+  /** Los que se pueden elegir; con uno solo, no hay selector. */
+  periodos: Periodo[];
 }) {
-  const [pedido, setPedido] = useState<Periodo>("h1");
+  const [pedido, setPedido] = useState<Periodo>(periodos[0]);
   const [foco, setFoco] = useState<number | null>(null);
   const [ref, { ancho, alto }] = useTamano<HTMLDivElement>();
 
   const horaria = esHoraria(t);
   const periodo = horaria && pedido === "h1" ? "h24" : pedido;
-  const largo = PERIODOS.find((p) => p.valor === periodo)?.largo;
+  const { largo, titulo } =
+    PERIODOS.find((p) => p.valor === periodo) ?? PERIODOS[0];
   const serie = serieDe(t, historia, periodo);
   const varias = t.lecturas.length > 1;
   const n = serie.tiempos.length;
@@ -161,10 +187,8 @@ export function Grafico({
   return (
     <div
       className={cn(
-        "flex h-[320px] flex-col gap-1.5 px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-[240px] ancha:flex-1",
+        "flex h-[320px] flex-col gap-1.5 px-3.5 pt-3 pb-2 ancha:h-auto ancha:min-h-0 ancha:flex-1",
         SUPERFICIE,
-        // El estado de ahora del equipo que se está mostrando.
-        TONO[t.estado].borde,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
@@ -183,18 +207,24 @@ export function Grafico({
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-          <Segmentos
-            rotulo="Período"
-            valor={periodo}
-            onValor={setPedido}
-            opciones={PERIODOS.map((p) => ({
-              ...p,
-              falta:
-                horaria && p.valor === "h1"
-                  ? "El BAM da un valor por hora"
-                  : undefined,
-            }))}
-          />
+          {periodos.length === 1 ? (
+            <span className={cn("text-tenue", TEXTO.rotulo)}>{titulo}</span>
+          ) : (
+            <Segmentos
+              rotulo="Período"
+              valor={periodo}
+              onValor={setPedido}
+              opciones={PERIODOS.filter((p) => periodos.includes(p.valor)).map(
+                (p) => ({
+                  ...p,
+                  falta:
+                    horaria && p.valor === "h1"
+                      ? "El BAM da un valor por hora"
+                      : undefined,
+                }),
+              )}
+            />
+          )}
         </div>
       </div>
 

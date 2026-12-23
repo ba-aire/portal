@@ -4,7 +4,6 @@ import {
   TEXTO,
   TEXTO_LECTURA,
 } from "@/app/(main)/estaciones/components/escala";
-import { altoLecturas } from "@/app/(main)/estaciones/components/lecturas";
 
 const px = (clases: string) =>
   [...clases.matchAll(/text-\[(\d+)px\]/g)].map((m) => Number(m[1]));
@@ -27,15 +26,5 @@ describe("escala.ts", () => {
   it("las variables no dependen de la pantalla", () => {
     for (const v of ESCALA_ESTACION.split(" "))
       expect(v).toMatch(/^\[--[a-z-]+:\d+px\]$/);
-  });
-
-  it.each([
-    [0, 556],
-    [1, 556],
-    [5, 556],
-    [7, 672],
-    [8, 672],
-  ])("con %i lecturas, la vista ocupa hasta %i px", (n, alto) => {
-    expect(altoLecturas(n)).toBe(alto);
   });
 });

@@ -6,7 +6,7 @@ import { TEXTO } from "./escala";
 import { sinLectura } from "./estado";
 import { cardinal, formatoValor } from "./formato";
 import { FrenteDavis } from "./frentes/davis";
-import { LINEA_NEUTRA, SUPERFICIE, TituloSeccion } from "./seccion";
+import { SUPERFICIE, TituloSeccion } from "./seccion";
 
 /** Los datos de la estación meteorológica: rótulo, campo, unidad, decimales. */
 const DATOS = [
@@ -194,7 +194,7 @@ export function Meteorologica({
     );
 
   return (
-    <Caja className={cn(SUPERFICIE, LINEA_NEUTRA)}>
+    <Caja className={SUPERFICIE}>
       <TituloSeccion id="meteorologica">Meteorológica</TituloSeccion>
       {!viva && (
         <p className={cn("mt-1.5 font-bold text-tenue", TEXTO.rotulo)}>

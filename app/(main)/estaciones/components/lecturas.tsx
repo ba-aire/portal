@@ -13,7 +13,7 @@ import { esHoraria } from "./curvas";
 import { TARJETA_ANGOSTA, TEXTO, TEXTO_LECTURA } from "./escala";
 import { sinLectura, TONO, textoCorto, textoEstado } from "./estado";
 import { formatoValor, horaDelBam, horaSegundos } from "./formato";
-import { Grafico } from "./grafico";
+import { Graficos } from "./grafico";
 import { SUPERFICIE } from "./seccion";
 
 /** El nombre de cada lectura, por su parameter_code. */
@@ -37,20 +37,12 @@ export interface LecturaDeEquipo {
 export const lecturasDe = (tarjetas: TarjetaAnalizador[]): LecturaDeEquipo[] =>
   tarjetas.flatMap((t) => t.lecturas.map((l) => ({ t, l })));
 
-/**
- * El alto que ocupa la vista con dos columnas: las filas de tarjetas (de a cinco, de
- * 104 px) y el gráfico, de 440 px como mucho. En un monitor grande queda lugar
- * debajo en vez de un gráfico enorme. La columna de la derecha llega hasta ahí.
- */
-export const altoLecturas = (n: number): number =>
-  Math.max(1, Math.ceil(n / 5)) * (104 + 12) + 440;
-
 export const esAnormal = (e: EstadoFrente) =>
   e === "alarma" || e === "calibracion";
 
 /**
  * Una lectura: su código, la unidad, el valor y la hora de la muestra. El estado lo
- * dicen el color del valor y el de la línea de arriba, el mismo, y, si no es OK,
+ * dicen el color del valor y, si no es OK,
  * también un texto (2026-12-23); el OK queda para los lectores de pantalla. La curva es la del gráfico de abajo,
  * que la tarjeta elige. Miden lo mismo en todas las estaciones y pantallas. La única
  * de su estación no elige nada y no es un botón.
@@ -70,12 +62,8 @@ function Tarjeta({
   const clase = cn(
     "flex min-w-0 flex-col justify-between px-3.5 pt-2.5 pb-2.5 text-left text-[#4a626f] [container:tarjeta/inline-size] mediana:min-h-[104px]",
     SUPERFICIE,
-    TONO[t.estado].borde,
-    // Todo punteado, sin la línea de arriba, si el equipo no transmite.
-    sinDatos && "border-dashed border-[#8fa5b1] bg-none",
-    // El color de fondo es solo para lo que no está OK: así salta a la vista. OK,
-    // blanca, como las demás tarjetas.
-    t.estado !== "ok" && "bg-[color-mix(in_srgb,var(--linea)_9%,white)]",
+    // Punteada si el equipo no transmite.
+    sinDatos && "border-dashed border-[#8fa5b1]",
     // Con el mouse encima se levanta: la misma sombra, más alta.
     onElegir
       ? "outline-hidden transition-shadow duration-150 ease-out hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
@@ -194,7 +182,7 @@ export function Lecturas({
               />
             ))}
           </div>
-          <Grafico {...elegida} historia={historia} />
+          <Graficos {...elegida} historia={historia} />
         </>
       )}
     </section>

@@ -6,9 +6,8 @@ import type { EstadoFrente } from "@/lib/location/frentes";
 import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
- * Texto en el gráfico, línea de la curva, relleno bajo ella, pastilla del estado,
- * su texto en una tarjeta de lectura, y el color de la línea de arriba (`--linea`,
- * `SUPERFICIE`), en ese estado.
+ * Texto en el gráfico, línea de la curva, relleno bajo ella, pastilla del estado
+ * y su texto en una tarjeta de lectura, en ese estado.
  */
 export const TONO: Record<
   EstadoFrente,
@@ -18,7 +17,6 @@ export const TONO: Record<
     fondo: string;
     pastilla: string;
     letra: string;
-    borde: string;
   }
 > = {
   ok: {
@@ -28,7 +26,6 @@ export const TONO: Record<
     pastilla:
       "rounded-md border border-[#075a44]/30 bg-[#cdf2e0] px-1.5 py-px text-[#075a44]",
     letra: "text-[#075a44]",
-    borde: "[--linea:#0a8f6c]",
   },
   calibracion: {
     texto: "#8a5a00",
@@ -37,7 +34,6 @@ export const TONO: Record<
     pastilla:
       "rounded-md border border-[#734a00]/30 bg-[#fbe8bb] px-1.5 py-px text-[#734a00]",
     letra: "text-[#734a00]",
-    borde: "[--linea:#e6a000]",
   },
   alarma: {
     texto: "#c2214a",
@@ -46,7 +42,6 @@ export const TONO: Record<
     pastilla:
       "rounded-md border border-[#96103a]/30 bg-[#fec2cb] px-1.5 py-px text-[#96103a]",
     letra: "text-[#a3143a]",
-    borde: "[--linea:#c2214a]",
   },
   sindatos: {
     texto: "#546a78",
@@ -54,7 +49,6 @@ export const TONO: Record<
     fondo: "transparent",
     pastilla: "text-[#546a78]",
     letra: "text-[#546a78]",
-    borde: "[--linea:#8fa5b1]",
   },
 };
 

@@ -7,6 +7,7 @@ import {
   ejeDeValores,
   esHoraria,
   marcasDeTiempo,
+  periodosDe,
   serieDe,
   textoMarca,
   tramos,
@@ -128,8 +129,20 @@ describe("tramos", () => {
   });
 });
 
+describe("periodosDe", () => {
+  it("con lugar para dos, lo de ahora arriba y de dónde viene debajo", () => {
+    expect(periodosDe(false, true)).toEqual([["h1"], ["h24", "d7"]]);
+    // El BAM da un valor por hora: no tiene última hora.
+    expect(periodosDe(true, true)).toEqual([["h24"], ["d7"]]);
+  });
+
+  it("sin lugar, uno solo con todos los períodos", () => {
+    expect(periodosDe(false, false)).toEqual([["h1", "h24", "d7"]]);
+  });
+});
+
 describe("ejes", () => {
-  const marcas = (valores: number[], decimales = 1, alto = 380) =>
+  const marcas = (valores: number[], decimales = 1, alto = 160) =>
     ejeDeValores(valores, decimales, alto).marcas.map(textoMarca);
 
   it("el eje se ajusta a los datos, con marcas redondas y sin ceros de más", () => {
@@ -142,6 +155,12 @@ describe("ejes", () => {
       "0,42",
       "0,44",
     ]);
+  });
+
+  it("en un gráfico más alto, el eje es más largo y lleva más marcas", () => {
+    const m = marcas([8.4, 26.3], 1, 500);
+    expect(m.slice(0, 2)).toEqual(["7,5", "10"]);
+    expect(m).toHaveLength(9);
   });
 
   it("en un gráfico bajo lleva pocas marcas", () => {
@@ -166,12 +185,12 @@ describe("ejes", () => {
     [[-2, -1.5]],
     [[99.9, 100.1]],
     [[0, 480]],
-  ])("los datos %j quedan dentro del eje, con tres a ocho marcas", (v) => {
+  ])("los datos %j quedan dentro del eje, con cinco a diez marcas", (v) => {
     const e = ejeDeValores(v, 1, 380);
     expect(e.desde).toBeLessThanOrEqual(Math.min(...v));
     expect(e.hasta).toBeGreaterThanOrEqual(Math.max(...v));
-    expect(e.marcas.length).toBeGreaterThanOrEqual(3);
-    expect(e.marcas.length).toBeLessThanOrEqual(8);
+    expect(e.marcas.length).toBeGreaterThanOrEqual(5);
+    expect(e.marcas.length).toBeLessThanOrEqual(10);
   });
 
   it("las horas caen en punto de Argentina; los días, a medianoche", () => {

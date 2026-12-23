@@ -4,14 +4,10 @@ import { TEXTO } from "./escala";
 
 /**
  * Las tarjetas, el gráfico, Meteorológica y Cabina: blancas, con un borde gris muy
- * claro y una línea de 3 px arriba, del color de `--linea`: el del estado del
- * equipo (`TONO[…].borde`) o, donde no hay estado, navy (`LINEA_NEUTRA`). La línea
- * es un fondo que llega hasta el borde, y así sigue las esquinas redondeadas.
+ * claro y una sombra, sin color. El estado lo dicen el valor y su texto.
  */
 export const SUPERFICIE =
-  "rounded-lg border border-border border-t-transparent bg-white bg-[linear-gradient(var(--linea),var(--linea))] bg-[length:100%_3px] bg-origin-border bg-no-repeat shadow-tarjeta";
-
-export const LINEA_NEUTRA = "[--linea:var(--color-primary)]";
+  "rounded-lg border border-border bg-white shadow-tarjeta";
 
 /**
  * El título de una sección, como en el resto del portal: en minúsculas y seminegrita,

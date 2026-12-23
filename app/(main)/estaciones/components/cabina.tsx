@@ -17,7 +17,7 @@ import { TEXTO } from "./escala";
 import { TONO, textoCorto } from "./estado";
 import { nombreEquipo, urlFicha } from "./frentes/ficha";
 import { Dato, oRaya, tieneMeteo } from "./meteorologica";
-import { LINEA_NEUTRA, SUPERFICIE, TituloSeccion } from "./seccion";
+import { SUPERFICIE, TituloSeccion } from "./seccion";
 
 /** La temperatura de cabina que se busca, y los extremos de la barra. */
 const REFERENCIA = { min: 20, max: 30 };
@@ -250,7 +250,6 @@ export function Cabina({
       className={cn(
         "flex min-w-0 shrink-0 flex-col gap-2 px-3.5 py-2.5 text-primary ancha:grow ancha:gap-1.5 ancha:py-2",
         SUPERFICIE,
-        LINEA_NEUTRA,
       )}
     >
       {titulo}

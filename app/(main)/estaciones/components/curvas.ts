@@ -11,9 +11,24 @@ import {
 import { MODELOS_FRENTE } from "./frentes/modelos";
 
 export const PERIODOS = [
-  { valor: "h1", nombre: "1 h", largo: "la última hora" },
-  { valor: "h24", nombre: "24 h", largo: "las últimas 24 horas" },
-  { valor: "d7", nombre: "7 días", largo: "los últimos 7 días" },
+  {
+    valor: "h1",
+    nombre: "1 h",
+    titulo: "Última hora",
+    largo: "la última hora",
+  },
+  {
+    valor: "h24",
+    nombre: "24 h",
+    titulo: "Últimas 24 horas",
+    largo: "las últimas 24 horas",
+  },
+  {
+    valor: "d7",
+    nombre: "7 días",
+    titulo: "Últimos 7 días",
+    largo: "los últimos 7 días",
+  },
 ] as const;
 export type Periodo = (typeof PERIODOS)[number]["valor"];
 
@@ -28,6 +43,17 @@ export interface Serie {
 /** El BAM da un valor por hora: no tiene curva de la última hora. */
 export const esHoraria = (t: TarjetaAnalizador) =>
   t.clave ? MODELOS_FRENTE[t.clave]?.familia === "bam" : false;
+
+/**
+ * Los períodos de cada gráfico. Con lugar para dos, uno arriba del otro: lo de
+ * ahora y, debajo, de dónde viene. Sin lugar, uno solo con todos.
+ */
+export const periodosDe = (horaria: boolean, dos: boolean): Periodo[][] =>
+  !dos
+    ? [["h1", "h24", "d7"]]
+    : horaria
+      ? [["h24"], ["d7"]]
+      : [["h1"], ["h24", "d7"]];
 
 /** La serie de un equipo en un período; vacía sin historia. */
 export function serieDe(
@@ -179,7 +205,10 @@ export function ejeDeValores(
     min = min >= 0 ? Math.max(0, medio - piso / 2) : medio - piso / 2;
     max = min + piso;
   }
-  const ideal = (max - min) / (alto > 120 ? 5 : 2);
+  // Una marca cada 32 px, más o menos, hasta ocho tramos: con pocas, los extremos
+  // redondos caen lejos de los datos y la curva pierde alto.
+  const tramos = Math.min(8, Math.max(2, Math.round(alto / 32)));
+  const ideal = (max - min) / tramos;
   const potencia = 10 ** Math.floor(Math.log10(ideal));
   const paso =
     ([1, 2, 2.5, 5].find((f) => f * potencia >= ideal * (1 - 1e-9)) ?? 10) *

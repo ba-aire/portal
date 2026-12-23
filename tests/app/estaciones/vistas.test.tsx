@@ -240,20 +240,16 @@ describe("Cabina", () => {
 });
 
 describe("Una tarjeta de Lecturas", () => {
-  it.each([
-    ["k", "[--linea:#0a8f6c]"],
-    ["z", "[--linea:#e6a000]"],
-    ["a", "[--linea:#c2214a]"],
-  ])("con status %s, su borde de arriba y el del gráfico", (status, linea) => {
-    const html = lecturas([nox], conNox(status));
-    // Las tres lecturas y el gráfico.
-    expect(html.split(linea)).toHaveLength(5);
-    // El fondo de color, solo en lo que no está OK.
-    const tenidas = status === "k" ? 0 : 3;
-    expect(html.split("var(--linea)_9%")).toHaveLength(tenidas + 1);
-    // La elegida no se distingue a la vista: lo dice el gráfico.
-    expect(html).not.toContain("after:bg-primary");
-  });
+  it.each(["k", "z", "a"] as const)(
+    "con status %s, blanca y con el borde de las demás: ni línea ni fondo",
+    (status) => {
+      const html = lecturas([nox], conNox(status));
+      expect(html).not.toContain("--linea");
+      expect(html).not.toContain("color-mix");
+      // Las tres lecturas y el gráfico.
+      expect(html.split("border-border bg-white")).toHaveLength(5);
+    },
+  );
 
   it("la hora de la muestra, y el estado a la vista solo si no es OK", () => {
     const ok = lecturas([nox], conNox("k"));
