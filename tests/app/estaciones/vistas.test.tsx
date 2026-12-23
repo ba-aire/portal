@@ -254,7 +254,7 @@ describe("Una tarjeta de Lecturas", () => {
     // Las tres lecturas y el gráfico.
     expect(html.split(linea)).toHaveLength(5);
     // Una sola elegida a la vista.
-    expect(html.split("border-b-primary/60")).toHaveLength(2);
+    expect(html.split(" shadow-elegida ")).toHaveLength(2);
   });
 
   it("la hora de la muestra, y el estado a la vista solo si no es OK", () => {
