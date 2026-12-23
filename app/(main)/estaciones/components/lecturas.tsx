@@ -74,11 +74,14 @@ function Tarjeta({
     TONO[t.estado].borde,
     // Todo punteado, sin la línea de arriba, si el equipo no transmite.
     sinDatos && "border-dashed border-[#8fa5b1] bg-none",
-    // El fondo, un tinte parejo del color de su estado.
-    "bg-[color-mix(in_srgb,var(--linea)_9%,white)]",
+    // El color de fondo es solo para lo que no está OK: así salta a la vista. OK, un
+    // gris muy claro con un granulado fino.
+    t.estado === "ok"
+      ? "tarjeta-granulada"
+      : "bg-[color-mix(in_srgb,var(--linea)_9%,white)]",
     // La elegida, con una marca navy en el borde de abajo, hacia el gráfico.
     elegida &&
-      "relative after:absolute after:bottom-0 after:left-1/2 after:h-1 after:w-11 after:-translate-x-1/2 after:rounded-t after:bg-primary",
+      "relative after:absolute after:bottom-0 after:left-1/2 after:h-1 after:w-1/3 after:-translate-x-1/2 after:rounded-t after:bg-primary",
     // Con el mouse encima se levanta: la misma sombra, más alta.
     onElegir
       ? "outline-hidden transition-shadow duration-150 ease-out hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"

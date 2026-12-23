@@ -253,6 +253,10 @@ describe("Una tarjeta de Lecturas", () => {
     const html = lecturas([nox], conNox(status));
     // Las tres lecturas y el gráfico.
     expect(html.split(linea)).toHaveLength(5);
+    // El fondo de color, solo en lo que no está OK.
+    const [granuladas, tenidas] = status === "k" ? [3, 0] : [0, 3];
+    expect(html.split("tarjeta-granulada")).toHaveLength(granuladas + 1);
+    expect(html.split("var(--linea)_9%")).toHaveLength(tenidas + 1);
     // Una sola elegida a la vista.
     expect(html.split("after:bg-primary")).toHaveLength(2);
   });
