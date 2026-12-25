@@ -66,6 +66,7 @@ export default function Station({
           con p-3), no un 100 %: con un porcentaje, un contenido más alto
           estiraba el contenedor en vez de ajustarse a él. */}
       <div
+        data-vista={vista}
         className={cn(
           "flex flex-1 flex-col gap-3 p-4 md:p-6",
           // Si el contenido no entra, scrollea la página y no la Cabina.

@@ -105,7 +105,9 @@ export function Graficos(
     <div
       ref={ref}
       className={cn(
-        "flex shrink-0 flex-col gap-3 ancha:min-h-[240px] ancha:flex-1 ancha:shrink",
+        // En una columna el alto es fijo, el de un gráfico: si fuera el del
+        // contenido, tres apilados se medirían altos y no volverían a ser uno.
+        "flex h-[320px] shrink-0 flex-col gap-3 ancha:h-auto ancha:min-h-[240px] ancha:flex-1 ancha:shrink",
         lugar === 3 &&
           "ancha:grid ancha:grid-cols-2 ancha:grid-rows-2 ancha:[&>*:first-child]:col-span-2",
       )}

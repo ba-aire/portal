@@ -8,15 +8,21 @@
    station.tsx) se acomoda por el ancho de su marco, no por el de la ventana: así
    cuenta si el menú está abierto (BAIRE-164). `ancha:`, dos columnas que llenan
    la pantalla sin scroll; `mediana:`, los frentes de a dos. Por debajo, una sola
-   columna. */
+   columna. Frentes (`data-vista`) pasa a dos columnas en 900 px; Lecturas recién en
+   1070, donde al lado de los paneles entran cuatro tarjetas de su ancho mínimo. */
 @custom-variant mediana {
   @container estacion (min-width: 640px) {
     @slot;
   }
 }
 @custom-variant ancha {
-  @container estacion (min-width: 900px) {
+  @container estacion (min-width: 1070px) {
     @slot;
+  }
+  @container estacion (min-width: 900px) {
+    &:where([data-vista="frentes"], [data-vista="frentes"] *) {
+      @slot;
+    }
   }
 }
 

@@ -40,7 +40,7 @@ export const TEXTO = {
 } as const;
 
 /**
- * La letra de una tarjeta de lectura. En un teléfono, donde van de a dos, es algo
+ * La letra de una tarjeta de lectura. En un teléfono, donde van de a una, es algo
  * más grande.
  */
 export const TEXTO_LECTURA = {
@@ -51,10 +51,18 @@ export const TEXTO_LECTURA = {
 } as const;
 
 /**
+ * Las columnas de las tarjetas de lectura: todas las que entran, hasta cinco, sin que
+ * ninguna baje de 174 px, lo que piden en un renglón la hora más larga («10:00 · 1 h»)
+ * y el estado abreviado más largo («Conexión»). En un teléfono entra una.
+ */
+export const COLUMNAS_LECTURA =
+  "grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] mediana:grid-cols-[repeat(auto-fill,minmax(max(174px,(100%-48px)/5),1fr))]";
+
+/**
  * En una tarjeta de lectura angosta (se mide la tarjeta, `@container/tarjeta`, no
  * la ventana) el estado va abreviado: «Error de conexión» no entra al lado de la hora.
  */
 export const TARJETA_ANGOSTA = {
-  estadoEntero: "@max-[190px]/tarjeta:sr-only",
-  estadoCorto: "hidden @max-[190px]/tarjeta:inline",
+  estadoEntero: "@max-[196px]/tarjeta:sr-only",
+  estadoCorto: "hidden @max-[196px]/tarjeta:inline",
 } as const;

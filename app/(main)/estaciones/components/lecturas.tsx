@@ -11,7 +11,12 @@ import type {
 import type { Historia } from "@/lib/location/historia";
 import { cn } from "@/lib/utils";
 import { esHoraria } from "./curvas";
-import { TARJETA_ANGOSTA, TEXTO, TEXTO_LECTURA } from "./escala";
+import {
+  COLUMNAS_LECTURA,
+  TARJETA_ANGOSTA,
+  TEXTO,
+  TEXTO_LECTURA,
+} from "./escala";
 import { sinLectura, TONO, textoCorto, textoEstado } from "./estado";
 import { formatoValor, horaDelBam, horaSegundos } from "./formato";
 import { Graficos } from "./grafico";
@@ -61,16 +66,15 @@ function Tarjeta({
 }) {
   const sinDatos = t.estado === "sindatos";
   const clase = cn(
-    "flex min-w-0 flex-col justify-between px-3.5 pt-2.5 pb-2.5 text-left text-[#39666b] [container:tarjeta/inline-size] mediana:min-h-[104px]",
+    "flex min-w-0 flex-col justify-between px-3 pt-2.5 pb-2.5 text-left text-[#39666b] [container:tarjeta/inline-size] mediana:min-h-[104px]",
     SUPERFICIE,
     // Punteada si el equipo no transmite.
     sinDatos && "border-dashed border-[#8fa5b1]",
     // La elegida, con el borde del color de su estado.
     elegida && TONO[t.estado].borde,
     // Con el mouse encima se levanta: la misma sombra, más alta.
-    onElegir
-      ? "outline-hidden transition-shadow duration-150 ease-out hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
-      : "col-span-2 mediana:col-span-1",
+    onElegir &&
+      "outline-hidden transition-shadow duration-150 ease-out hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid",
   );
   const contenido = (
     <>
@@ -94,8 +98,7 @@ function Tarjeta({
       </span>
       <span
         className={cn(
-          // Si la pastilla no entra al lado de la hora, va abajo.
-          "flex flex-wrap items-baseline justify-between gap-1.5 whitespace-nowrap font-medium leading-snug tabular-nums",
+          "flex items-baseline justify-between gap-1 whitespace-nowrap font-medium leading-snug tabular-nums",
           TEXTO_LECTURA.estado,
           sinDatos && [TONO.sindatos.pastilla, "whitespace-normal"],
         )}
@@ -117,7 +120,7 @@ function Tarjeta({
               // El margen negativo: la pastilla no agranda la tarjeta.
               <b
                 className={cn(
-                  "-my-0.5 inline-flex items-center gap-1.5 font-bold",
+                  "-my-0.5 inline-flex items-center gap-1 font-bold",
                   TONO[t.estado].pastilla,
                 )}
               >
@@ -190,7 +193,7 @@ export function Lecturas({
         </p>
       ) : (
         <>
-          <div className="grid shrink-0 grid-cols-2 gap-3 mediana:grid-cols-4 ancha:grid-cols-5">
+          <div className={cn("grid shrink-0 gap-3", COLUMNAS_LECTURA)}>
             {lecturas.map((x) => (
               <Tarjeta
                 key={x.l.codigo}
