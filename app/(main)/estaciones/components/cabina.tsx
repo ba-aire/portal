@@ -1,3 +1,4 @@
+import { Droplets, Thermometer } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
@@ -16,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 import { TONO, textoCorto } from "./estado";
 import { nombreEquipo, urlFicha } from "./frentes/ficha";
-import { Dato, oRaya, tieneMeteo } from "./meteorologica";
+import { RenglonDato, tieneMeteo } from "./meteorologica";
 import { SUPERFICIE, TituloSeccion } from "./seccion";
 
 /** La temperatura de cabina que se busca, y los extremos de la barra. */
@@ -25,15 +26,15 @@ const ESCALA = { min: 15, max: 35 };
 const enBarra = (t: number) =>
   `${Math.min(100, Math.max(0, ((t - ESCALA.min) / (ESCALA.max - ESCALA.min)) * 100))}%`;
 
-/** La temperatura en su barra, con la banda que se busca en verde. */
-function Temperatura({ t }: { t: number | null }) {
+/** Dónde cae la temperatura, con la banda que se busca en verde. */
+function BarraTemperatura({ t }: { t: number | null }) {
   const banda = `Se busca de ${REFERENCIA.min} a ${REFERENCIA.max} °C`;
   return (
     <div
       role="img"
       aria-label={banda}
       title={banda}
-      className="relative mt-2 mb-1 h-[5px] w-[calc((100%-16px)/2)] rounded-full bg-primary/12"
+      className="relative h-[5px] w-16 rounded-full bg-primary/12"
     >
       <span
         className="absolute inset-y-0 rounded-full bg-[#0a8f6c]"
@@ -125,14 +126,41 @@ function Renglon({
 const GAS: Record<string, string> = { no: "NO", co: "CO", so2: "SO₂" };
 
 /**
- * Los analizadores que miden en la cabina, con su estado de ahora. La estación
- * meteorológica tiene su propio panel, justo arriba.
+ * El estado de un equipo en su renglón. OK, lo de siempre, es un punto y el texto; la
+ * pastilla queda para lo que no está OK, y así se ve sin leer la lista.
+ */
+function Estado({ tarjeta }: { tarjeta: TarjetaAnalizador }) {
+  const ok = tarjeta.estado === "ok";
+  return (
+    <span
+      className={cn(
+        "font-semibold leading-tight",
+        TEXTO.chico,
+        ok
+          ? "flex items-center gap-1.5 text-[#08765a]"
+          : TONO[tarjeta.estado].pastilla,
+      )}
+    >
+      {ok && (
+        <span
+          aria-hidden="true"
+          className="size-[7px] rounded-full bg-[#0a8f6c]"
+        />
+      )}
+      {textoCorto(tarjeta.status)}
+    </span>
+  );
+}
+
+/**
+ * Los analizadores que miden en la cabina, con su estado de ahora y cuántos están OK.
+ * La estación meteorológica tiene su propio panel, justo arriba.
  */
 function EquiposMidiendo({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
   return (
     <Lista
       titulo="Equipos midiendo"
-      aclaracion="Estado"
+      aclaracion={`${tarjetas.filter((t) => t.estado === "ok").length} de ${tarjetas.length} OK`}
       renglones={tarjetas.length}
     >
       {tarjetas.map((t) => (
@@ -148,15 +176,7 @@ function EquiposMidiendo({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
           codigo={t.lecturas[t.lecturas.length - 1].parametro}
           detalle={nombreEquipo(t.instrumento)}
         >
-          <span
-            className={cn(
-              "font-semibold leading-tight",
-              TEXTO.chico,
-              TONO[t.estado].pastilla,
-            )}
-          >
-            {textoCorto(t.status)}
-          </span>
+          <Estado tarjeta={t} />
         </Renglon>
       ))}
     </Lista>
@@ -193,21 +213,24 @@ export function Cabina({
   const contenido = (
     <>
       {conAmbiente && (
-        <div className="ancha:flex ancha:max-h-[78px] ancha:grow ancha:flex-col ancha:justify-center">
-          <dl className="grid grid-cols-2 gap-4 tabular-nums">
-            <Dato
-              rotulo="Temp. cabina"
-              valor={oRaya(data.temp_in_mean, 1)}
-              unidad={data.temp_in_mean != null ? "°C" : undefined}
-            />
-            <Dato
-              rotulo="Hum. cabina"
-              valor={oRaya(data.hr_in_mean, 0)}
-              unidad={data.hr_in_mean != null ? "%" : undefined}
-            />
-          </dl>
-          <Temperatura t={data.temp_in_mean ?? null} />
-        </div>
+        <dl className="tabular-nums ancha:flex ancha:max-h-16 ancha:grow-2 ancha:flex-col">
+          <RenglonDato
+            icono={Thermometer}
+            rotulo="Temperatura"
+            valor={data.temp_in_mean}
+            decimales={1}
+            unidad="°C"
+          >
+            <BarraTemperatura t={data.temp_in_mean ?? null} />
+          </RenglonDato>
+          <RenglonDato
+            icono={Droplets}
+            rotulo="Humedad"
+            valor={data.hr_in_mean}
+            decimales={0}
+            unidad="%"
+          />
+        </dl>
       )}
       {conEquipos && <EquiposMidiendo tarjetas={tarjetas} />}
       {cilindros.length > 0 && (

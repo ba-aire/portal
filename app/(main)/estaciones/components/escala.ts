@@ -30,10 +30,9 @@ export const TEXTO = {
   equipo: "text-[15px]",
   /** Los números y las horas de los ejes, y la fecha. */
   eje: "text-[12px]",
-  /** Los paneles: rótulo, dato, valor medido y sus aclaraciones. */
+  /** Los paneles: rótulo, dato y sus aclaraciones. */
   rotulo: "text-[13px]",
   dato: "text-[14px]",
-  meteo: "text-[16px]",
   chico: "text-[12px]",
   /** Las listas de la cabina y los datos de un equipo. */
   lista: "text-[13px]",

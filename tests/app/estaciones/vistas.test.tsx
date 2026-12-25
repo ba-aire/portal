@@ -286,6 +286,26 @@ describe("Cabina", () => {
     expect(html).toContain('href="/inventario/cilindros/4"');
   });
 
+  it("cuenta los que están OK, y la pastilla es solo para el que no lo está", () => {
+    const ok = cabina([nox], conNox("k"));
+    expect(ok).toContain("1 de 1 OK");
+    expect(ok).not.toContain(TONO.ok.pastilla);
+    const zero = cabina([nox], conNox("z"));
+    expect(zero).toContain("0 de 1 OK");
+    expect(zero).toContain(TONO.calibracion.pastilla);
+  });
+
+  it("la temperatura, con su barra, y la humedad; sin dato, una raya", () => {
+    const html = cabina(
+      [],
+      datos({ temp_in_mean: 25.2, freshness: { meteo: "fresh" } }),
+    );
+    expect(html).toContain('aria-label="Se busca de 20 a 30 °C"');
+    const texto = html.replace(/<[^>]+>/g, "");
+    expect(texto).toContain("Temperatura25,2 °C");
+    expect(texto).toContain("Humedad—");
+  });
+
   it("en Frentes, o sin inventario, no va la lista de equipos", () => {
     for (const html of [
       cabina([nox], conNox("k"), true),

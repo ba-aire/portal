@@ -44,7 +44,7 @@ const DATOS: ReadonlyArray<
 ];
 
 /** «8,2», o una raya si no hay lectura. */
-export const oRaya = (v: number | null | undefined, d: number, raya = "—") =>
+const oRaya = (v: number | null | undefined, d: number, raya = "—") =>
   v == null ? raya : formatoValor(v, d);
 
 /**
@@ -115,26 +115,44 @@ function Brujula({ grados }: { grados: number | null }) {
   );
 }
 
-/** Un dato medido: el rótulo arriba, el valor y su unidad. Lo usa Cabina. */
-export function Dato({
+/**
+ * Un dato medido en un renglón: el ícono, el rótulo y, a la derecha, el valor con su
+ * unidad. También en Cabina, que le suma algo delante del valor (`children`).
+ */
+export function RenglonDato({
+  icono: Icono,
   rotulo,
   valor,
+  decimales,
   unidad,
+  children,
 }: {
+  icono: LucideIcon;
   rotulo: string;
-  valor: string;
-  unidad?: string;
+  valor: number | null | undefined;
+  decimales: number;
+  unidad: string;
+  children?: ReactNode;
 }) {
   return (
-    <div className="whitespace-nowrap leading-tight">
-      <dt className={cn("text-tenue", TEXTO.rotulo)}>{rotulo}</dt>
-      <dd className={cn("mt-0.5 font-bold ancha:mt-0", TEXTO.meteo)}>
-        {valor}
-        {unidad && (
-          <span className={cn("ml-1 font-medium text-tenue", TEXTO.rotulo)}>
-            {unidad}
-          </span>
-        )}
+    <div
+      className={cn(
+        "flex items-center gap-2 whitespace-nowrap border-t border-primary/12 py-1 text-tenue first:border-t-0 ancha:max-h-8 ancha:min-h-6 ancha:grow ancha:py-0",
+        TEXTO.lista,
+      )}
+    >
+      <dt className="flex grow items-center gap-2">
+        <Icono aria-hidden className="size-[15px] text-[#259da0]" />
+        {rotulo}
+      </dt>
+      <dd className="flex items-center gap-3">
+        {children}
+        <span>
+          <b className={cn("text-primary", TEXTO.dato)}>
+            {oRaya(valor, decimales)}
+          </b>
+          {valor != null && unidad && ` ${unidad}`}
+        </span>
       </dd>
     </div>
   );
@@ -180,25 +198,15 @@ function Panel({ data }: { data: FullLocationData }) {
           </dd>
         </div>
       </div>
-      {DATOS.map(([Icono, rotulo, campo, unidad, decimales]) => (
-        <div
+      {DATOS.map(([icono, rotulo, campo, unidad, decimales]) => (
+        <RenglonDato
           key={campo}
-          className={cn(
-            "flex items-center gap-2 whitespace-nowrap border-t border-primary/12 py-1 text-tenue ancha:max-h-8 ancha:min-h-6 ancha:grow ancha:py-0",
-            TEXTO.lista,
-          )}
-        >
-          <dt className="flex grow items-center gap-2">
-            <Icono aria-hidden className="size-[15px] text-[#259da0]" />
-            {rotulo}
-          </dt>
-          <dd>
-            <b className={cn("text-primary", TEXTO.dato)}>
-              {oRaya(data[campo], decimales)}
-            </b>
-            {data[campo] != null && unidad && ` ${unidad}`}
-          </dd>
-        </div>
+          icono={icono}
+          rotulo={rotulo}
+          valor={data[campo]}
+          decimales={decimales}
+          unidad={unidad}
+        />
       ))}
     </dl>
   );
