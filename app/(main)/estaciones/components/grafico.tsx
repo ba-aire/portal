@@ -334,7 +334,7 @@ function Curva({
                 x2={ancho - derecha}
                 y1={y(v)}
                 y2={y(v)}
-                stroke={i === 0 ? "#9fb2bd" : "#e3eaee"}
+                stroke={i === 0 ? "#7d929e" : "#e3eaee"}
               />
               <text x={IZQUIERDA - 8} y={y(v) + 4} textAnchor="end">
                 {textoMarca(v)}

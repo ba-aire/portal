@@ -77,7 +77,7 @@ function Brujula({ grados }: { grados: number | null }) {
         <path
           key={g}
           d={g % 30 === 0 ? "M44 4V10" : "M44 4V8"}
-          stroke={g % 30 === 0 ? "#8fa5b1" : "#c5d2d9"}
+          stroke={g % 30 === 0 ? "#6f8794" : "#8fa5b1"}
           strokeWidth="1.2"
           transform={`rotate(${g} 44 44)`}
         />

@@ -35,7 +35,7 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
         className={cn(
           "size-2 rounded-full",
           cortado
-            ? "bg-[#b68906]"
+            ? "bg-[#9c7400]"
             : "animate-pulse bg-[#0a8f6c] motion-reduce:animate-none",
         )}
       />

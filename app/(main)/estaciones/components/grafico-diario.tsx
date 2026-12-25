@@ -42,7 +42,7 @@ export function SelectLimite({
       <SelectTrigger
         aria-label="Límite"
         className={cn(
-          "h-8 w-auto max-w-full gap-1.5 border-primary/30 bg-white px-2.5 font-medium text-primary",
+          "h-8 w-auto max-w-full gap-1.5 border-primary/55 bg-white px-2.5 font-medium text-primary",
           TEXTO.rotulo,
         )}
       >
@@ -81,7 +81,8 @@ const LUGAR_DE_LA_FECHA = 40;
  * es su valor), con el límite elegido (BAIRE-164). El valor de cada día es el de la
  * ventana del límite: un límite de 1 h no se compara con un promedio diario.
  *
- * Las barras llevan el celeste de la marca tal cual. Un día por encima del límite va en navy pleno, y
+ * Las barras llevan el celeste de la marca tal cual, con un borde más oscuro: solo, tiene
+ * un contraste de 1,5 sobre blanco. Un día por encima del límite va en navy pleno, y
  * además lo dice el texto.
  */
 export function Diario({
@@ -189,7 +190,7 @@ export function Diario({
                     x2={ancho - DERECHA}
                     y1={y(v)}
                     y2={y(v)}
-                    stroke={i === 0 ? "#9fb2bd" : "#e3eaee"}
+                    stroke={i === 0 ? "#7d929e" : "#e3eaee"}
                   />
                   <text x={IZQUIERDA - 8} y={y(v) + 4} textAnchor="end">
                     {textoMarca(v)}
@@ -211,12 +212,13 @@ export function Diario({
                         y={y(v)}
                         height={Math.max(1, base - y(v))}
                         rx={Math.min(3, barra / 4)}
+                        strokeWidth={1.25}
                         className={
                           pasa
                             ? "fill-primary"
                             : i === f
-                              ? "fill-[#5cc4b7]"
-                              : "fill-secondary"
+                              ? "fill-[#5cc4b7] stroke-[#259da0]"
+                              : "fill-secondary stroke-[#259da0]"
                         }
                       />
                     )}

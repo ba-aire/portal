@@ -2,7 +2,7 @@
  * @file El estado de un equipo en /estaciones: sus colores y cómo se dice. El
  * color es siempre del estado, nunca del contaminante, y lo repite un texto. Lo
  * normal, OK, va en el celeste de la marca; solo resalta lo que no lo está. El
- * amarillo y el rojo son de su familia: la misma luminosidad (OKLCH, 0,60 a 0,66),
+ * amarillo y el rojo son de su familia: la misma luminosidad (OKLCH, 0,58 a 0,60),
  * un amarillo dorado y un rojo coral, el complementario del celeste.
  */
 import type { EstadoFrente } from "@/lib/location/frentes";
@@ -10,9 +10,10 @@ import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
  * El celeste de la marca (`--secondary`), oscurecido para que una línea fina se vea
- * sobre blanco: el original tiene un contraste de 1,5 y este de 3,3.
+ * sobre blanco: el original tiene un contraste de 1,5 y este de 4,1. Es uno solo para
+ * las curvas, los valores y el borde de la tarjeta elegida.
  */
-const CELESTE_LINEA = "#259da0";
+const CELESTE = "#1f8a8e";
 
 /**
  * Los íconos de Meteorológica y Cabina y la flecha del viento: el mismo tono, más
@@ -38,21 +39,21 @@ export const TONO: Record<
 > = {
   ok: {
     texto: "#143043",
-    linea: CELESTE_LINEA,
+    linea: CELESTE,
     fondo: "#e6f7f5",
-    valor: "#1f8a8e",
+    valor: CELESTE,
     pastilla:
       "rounded-md border border-[#075a44]/30 bg-[#cdf2e0] px-1.5 py-px text-[#075a44]",
-    borde: "border-[#259da0] ring-1 ring-[#259da0]",
+    borde: "border-[#1f8a8e] ring-1 ring-[#1f8a8e]",
   },
   calibracion: {
     texto: "#805c00",
-    linea: "#b68906",
+    linea: "#9c7400",
     fondo: "#fdf3d6",
-    valor: "#b68906",
+    valor: "#9c7400",
     pastilla:
       "rounded-md border border-[#6d4e02]/30 bg-[#fbeabc] px-1.5 py-px text-[#6d4e02]",
-    borde: "border-[#b68906] ring-1 ring-[#b68906]",
+    borde: "border-[#9c7400] ring-1 ring-[#9c7400]",
   },
   alarma: {
     texto: "#b83646",

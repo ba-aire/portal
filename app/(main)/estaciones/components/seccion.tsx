@@ -59,7 +59,7 @@ export function Segmentos<V extends string>({
     <div
       role="group"
       aria-label={rotulo}
-      className="inline-flex h-8 shrink-0 items-stretch gap-0.5 rounded-lg border border-primary/30 bg-white p-0.5 shadow-sm"
+      className="inline-flex h-8 shrink-0 items-stretch gap-0.5 rounded-lg border border-primary/55 bg-white p-0.5 shadow-sm"
     >
       {opciones.map((o) => (
         <button
