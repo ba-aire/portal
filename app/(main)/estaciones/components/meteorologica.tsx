@@ -1,22 +1,47 @@
+import {
+  CloudRain,
+  Droplets,
+  Gauge,
+  type LucideIcon,
+  Sun,
+  SunMedium,
+  Thermometer,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import { TEXTO } from "./escala";
+import { TEXTO, TEXTO_LECTURA } from "./escala";
 import { sinLectura } from "./estado";
-import { cardinal, formatoValor } from "./formato";
+import { cardinalEntero, formatoValor } from "./formato";
 import { FrenteDavis } from "./frentes/davis";
 import { SUPERFICIE, TituloSeccion } from "./seccion";
 
-/** Los datos de la estación meteorológica: rótulo, campo, unidad, decimales. */
-const DATOS = [
-  ["Temp.", "temp_mean", "°C", 1],
-  ["Humedad", "hr_mean", "%", 0],
-  ["Presión", "pa_mean", "hPa", 0],
-  ["Lluvia", "lluvia_mean", "mm", 1],
-  ["Rad. solar", "rs_mean", "W/m²", 0],
-  ["UV", "uv_mean", "", 0],
-] as const;
+/** Los demás datos de la estación meteorológica: ícono, rótulo, campo, unidad, decimales. */
+const DATOS: ReadonlyArray<
+  readonly [
+    LucideIcon,
+    string,
+    keyof Pick<
+      FullLocationData,
+      | "temp_mean"
+      | "hr_mean"
+      | "pa_mean"
+      | "lluvia_mean"
+      | "rs_mean"
+      | "uv_mean"
+    >,
+    string,
+    number,
+  ]
+> = [
+  [Thermometer, "Temperatura", "temp_mean", "°C", 1],
+  [Droplets, "Humedad", "hr_mean", "%", 0],
+  [Gauge, "Presión", "pa_mean", "hPa", 0],
+  [CloudRain, "Lluvia", "lluvia_mean", "mm", 1],
+  [Sun, "Rad. solar", "rs_mean", "W/m²", 0],
+  [SunMedium, "Índice UV", "uv_mean", "", 0],
+];
 
 /** «8,2», o una raya si no hay lectura. */
 export const oRaya = (v: number | null | undefined, d: number, raya = "—") =>
@@ -34,41 +59,63 @@ export const tieneMeteo = (
   instrumentos.some((i) => i.measurement === "meteo") ||
   data.freshness?.meteo === "fresh";
 
+/** Las marcas de la brújula cada 10°, más largas cada 30; donde va una letra, ninguna. */
+const MARCAS = Array.from({ length: 36 }, (_, i) => i * 10).filter(
+  (g) => g % 90 !== 0,
+);
+
 /** La brújula: la flecha apunta hacia dónde va el viento. */
 function Brujula({ grados }: { grados: number | null }) {
   return (
     <svg
-      viewBox="0 0 76 76"
+      viewBox="0 0 88 88"
       aria-hidden="true"
-      className="row-span-2 size-[76px] fill-tenue text-[12px] font-semibold"
+      className="size-[88px] shrink-0 fill-tenue text-[12px] font-semibold"
     >
-      <circle cx="38" cy="38" r="25" fill="#fff" stroke="#619890" />
+      <circle cx="44" cy="44" r="42.5" fill="#f0f8f6" stroke="#dce5ea" />
+      {MARCAS.map((g) => (
+        <path
+          key={g}
+          d={g % 30 === 0 ? "M44 4V10" : "M44 4V8"}
+          stroke={g % 30 === 0 ? "#8fa5b1" : "#c5d2d9"}
+          strokeWidth="1.2"
+          transform={`rotate(${g} 44 44)`}
+        />
+      ))}
       {(
         [
-          ["N", 38, 9],
-          ["E", 70, 42],
-          ["S", 38, 75],
-          ["O", 6, 42],
+          ["N", 44, 14],
+          ["E", 78, 48],
+          ["S", 44, 82],
+          ["O", 10, 48],
         ] as const
       ).map(([p, x, y]) => (
-        <text key={p} x={x} y={y} textAnchor="middle">
+        <text
+          key={p}
+          x={x}
+          y={y}
+          textAnchor="middle"
+          className={p === "N" ? "fill-primary font-bold" : undefined}
+        >
           {p}
         </text>
       ))}
       {grados != null && (
-        <g
-          transform={`rotate(${(grados + 180) % 360} 38 38)`}
-          className="fill-primary stroke-primary"
-        >
-          <path d="M38 20 L45 40 L38 36 L31 40Z" strokeWidth="0" />
-          <path d="M38 36V55" strokeWidth="2.5" strokeLinecap="round" />
+        <g transform={`rotate(${(grados + 180) % 360} 44 44)`} fill="#259da0">
+          <path d="M44 21 L52.5 46 L44 41 L35.5 46Z" />
+          <path
+            d="M44 41V64"
+            stroke="#259da0"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
         </g>
       )}
     </svg>
   );
 }
 
-/** Un dato medido: el rótulo arriba, el valor y su unidad. También en Cabina. */
+/** Un dato medido: el rótulo arriba, el valor y su unidad. Lo usa Cabina. */
 export function Dato({
   rotulo,
   valor,
@@ -94,36 +141,66 @@ export function Dato({
 }
 
 /**
- * Una sola grilla de dos columnas, centrada en la tarjeta: la brújula ocupa dos
- * filas de la primera, y el viento, a su derecha, queda en línea con los datos de
- * abajo. Las columnas son de ancho fijo para que no se corran al cambiar un valor.
- * Las filas se separan con el alto que tenga la tarjeta.
+ * El viento es el dato principal, porque es el que explica las lecturas: la brújula y,
+ * al lado, la velocidad del tamaño de un valor medido y de dónde viene, en palabras.
+ * Los demás datos, en renglones con el valor a la derecha, como las listas de Cabina.
  */
 function Panel({ data }: { data: FullLocationData }) {
   const dv = data.dv_mean ?? null;
   return (
-    <div className="mt-2 grid grid-cols-[80px_66px] items-center justify-evenly gap-y-3 tabular-nums ancha:grow ancha:content-between ancha:gap-y-1.5">
-      <Brujula grados={dv} />
-      <dl className="contents">
-        <Dato
-          rotulo="Vel. viento"
-          valor={oRaya(data.vv_mean, 1)}
-          unidad={data.vv_mean != null ? "m/s" : undefined}
-        />
-        <Dato
-          rotulo="Dir. viento"
-          valor={dv == null ? "—" : `${formatoValor(dv, 0)}° ${cardinal(dv)}`}
-        />
-        {DATOS.map(([rotulo, campo, unidad, decimales]) => (
-          <Dato
-            key={campo}
-            rotulo={rotulo}
-            valor={oRaya(data[campo], decimales)}
-            unidad={data[campo] != null ? unidad : undefined}
-          />
-        ))}
-      </dl>
-    </div>
+    <dl className="mt-2 tabular-nums ancha:flex ancha:grow ancha:flex-col">
+      <div className="flex items-center gap-4 pb-2.5 leading-tight">
+        <Brujula grados={dv} />
+        <div className="whitespace-nowrap">
+          <dt className={cn("text-tenue", TEXTO.rotulo)}>Viento</dt>
+          <dd
+            className={cn("font-bold tracking-[-0.015em]", TEXTO_LECTURA.valor)}
+          >
+            {oRaya(data.vv_mean, 1)}
+            {data.vv_mean != null && (
+              <span
+                className={cn(
+                  "ml-1 font-medium tracking-normal text-tenue",
+                  TEXTO.rotulo,
+                )}
+              >
+                m/s
+              </span>
+            )}
+          </dd>
+          <dd className={cn("mt-0.5 text-tenue", TEXTO.rotulo)}>
+            {dv == null ? (
+              "Sin dirección"
+            ) : (
+              <>
+                Del <b className="text-primary">{cardinalEntero(dv)}</b>
+                {` · ${formatoValor(dv, 0)}°`}
+              </>
+            )}
+          </dd>
+        </div>
+      </div>
+      {DATOS.map(([Icono, rotulo, campo, unidad, decimales]) => (
+        <div
+          key={campo}
+          className={cn(
+            "flex items-center gap-2 whitespace-nowrap border-t border-primary/12 py-1 text-tenue ancha:max-h-8 ancha:min-h-6 ancha:grow ancha:py-0",
+            TEXTO.lista,
+          )}
+        >
+          <dt className="flex grow items-center gap-2">
+            <Icono aria-hidden className="size-[15px] text-[#259da0]" />
+            {rotulo}
+          </dt>
+          <dd>
+            <b className={cn("text-primary", TEXTO.dato)}>
+              {oRaya(data[campo], decimales)}
+            </b>
+            {data[campo] != null && unidad && ` ${unidad}`}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -200,7 +277,7 @@ export function Meteorologica({
       className={cn(
         SUPERFICIE,
         // Con lugar crece hasta un tope: más separada se leería como datos sueltos.
-        "ancha:flex ancha:grow ancha:flex-col ancha:pb-3.5",
+        "ancha:flex ancha:grow ancha:flex-col ancha:pb-1.5",
         viva ? "ancha:max-h-[330px]" : "ancha:max-h-[352px]",
       )}
     >

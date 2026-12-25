@@ -16,6 +16,7 @@ import {
   GrillaFrentes,
 } from "@/app/(main)/estaciones/components/grilla-frentes";
 import { Lecturas } from "@/app/(main)/estaciones/components/lecturas";
+import { Meteorologica } from "@/app/(main)/estaciones/components/meteorologica";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type {
   CilindroConectado,
@@ -214,6 +215,40 @@ describe("Frentes", () => {
     expect(muda).toContain("SIN DATOS");
     expect(muda).toContain("desde 11:20");
     expect(muda).toContain("--");
+  });
+});
+
+describe("Meteorológica", () => {
+  const meteo = (parcial: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      <Meteorologica
+        data={datos({
+          freshness: { meteo: "fresh" },
+          timestamps: { meteo: AHORA },
+          ...parcial,
+        })}
+        instrumentos={[]}
+        ahora={AHORA.getTime()}
+        frente={false}
+      />,
+    ).replace(/<[^>]+>/g, "");
+
+  it("el viento, con de dónde viene en palabras, y los demás datos", () => {
+    const texto = meteo({
+      temp_mean: 16.6,
+      vv_mean: 8.2,
+      dv_mean: 80,
+      uv_mean: 9,
+    });
+    expect(texto).toContain("Viento8,2m/sDel este · 80°");
+    expect(texto).toContain("Temperatura16,6 °C");
+    expect(texto).toContain("Índice UV9");
+  });
+
+  it("sin un dato va una raya, sin unidad; sin dirección, se dice", () => {
+    const texto = meteo({ temp_mean: 16.6 });
+    expect(texto).toContain("Viento—Sin dirección");
+    expect(texto).toContain("Humedad—Presión—");
   });
 });
 

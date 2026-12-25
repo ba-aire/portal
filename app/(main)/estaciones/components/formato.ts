@@ -60,9 +60,24 @@ export const horaDelBam = (lectura: Date) =>
 
 const CARDINAL = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
 
+const CARDINAL_ENTERO: Record<string, string> = {
+  N: "norte",
+  NE: "noreste",
+  E: "este",
+  SE: "sudeste",
+  S: "sur",
+  SO: "sudoeste",
+  O: "oeste",
+  NO: "noroeste",
+};
+
 /** De dónde viene el viento, en punto cardinal (0° es el norte). */
 export const cardinal = (grados: number) =>
   CARDINAL[Math.round((((grados % 360) + 360) % 360) / 45) % 8];
+
+/** Lo mismo en palabras: «este». */
+export const cardinalEntero = (grados: number) =>
+  CARDINAL_ENTERO[cardinal(grados)];
 
 /** «Zona mixta · tránsito medio-bajo · con incidencia de fuentes fijas». */
 export function textoZona(z: ZonaEstacion | null): string {

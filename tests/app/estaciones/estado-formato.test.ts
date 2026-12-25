@@ -7,6 +7,7 @@ import {
 } from "@/app/(main)/estaciones/components/estado";
 import {
   cardinal,
+  cardinalEntero,
   formatoValor,
   horaDelBam,
   textoZona,
@@ -80,13 +81,14 @@ describe("formato", () => {
   });
 
   it.each([
-    [0, "N"],
-    [80, "E"],
-    [135, "SE"],
-    [350, "N"],
-    [-10, "N"],
-  ])("%s° es %s", (grados, punto) => {
+    [0, "N", "norte"],
+    [80, "E", "este"],
+    [135, "SE", "sudeste"],
+    [350, "N", "norte"],
+    [-10, "N", "norte"],
+  ])("%s° es %s, «%s»", (grados, punto, entero) => {
     expect(cardinal(grados)).toBe(punto);
+    expect(cardinalEntero(grados)).toBe(entero);
   });
 
   it("la zona, con lo que haya", () => {
