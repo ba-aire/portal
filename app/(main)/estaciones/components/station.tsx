@@ -3,7 +3,7 @@
 import { AlertCircle, Loader2 } from "lucide-react";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { usePublicarAvisos } from "@/hooks/useAvisos";
-import useHistoria from "@/hooks/useHistoria";
+import useHistoria, { useDias } from "@/hooks/useHistoria";
 import useSSE from "@/hooks/useSSE";
 import { withBasePath } from "@/lib/base-path";
 import type { Estacion } from "@/lib/estaciones";
@@ -42,6 +42,7 @@ export default function Station({
     withBasePath(`/api/${location}`),
   );
   const historia = useHistoria(location);
+  const dias = useDias(location);
   const [vista, setVista] = useVista();
   const frentes = vista === "frentes";
   const tarjetas = data ? tarjetasDeEstacion(instrumentos ?? [], data) : [];
@@ -119,6 +120,7 @@ export default function Station({
               <Lecturas
                 tarjetas={tarjetas}
                 historia={historia}
+                dias={dias}
                 ahora={recibido}
               />
             )}

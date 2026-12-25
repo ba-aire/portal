@@ -29,8 +29,16 @@ export const PERIODOS = [
     titulo: "Últimos 7 días",
     largo: "los últimos 7 días",
   },
+  // No es una curva: una barra por día, con los límites (grafico-diario.tsx).
+  {
+    valor: "d14",
+    nombre: "14 días",
+    titulo: "Últimos 14 días",
+    largo: "los últimos 14 días",
+  },
 ] as const;
 export type Periodo = (typeof PERIODOS)[number]["valor"];
+export type PeriodoCurva = Exclude<Periodo, "d14">;
 
 export interface Serie {
   /** Inicio de cada minuto u hora, en ms. */
@@ -45,21 +53,23 @@ export const esHoraria = (t: TarjetaAnalizador) =>
   t.clave ? MODELOS_FRENTE[t.clave]?.familia === "bam" : false;
 
 /**
- * Los períodos de cada gráfico. Con lugar para dos, uno arriba del otro: lo de
- * ahora y, debajo, de dónde viene. Sin lugar, uno solo con todos.
+ * Los períodos de cada gráfico, según cuántos entran: arriba lo de ahora, debajo de
+ * dónde viene y, con lugar para tres, a su lado los 14 días con los límites. Lo que
+ * no tiene gráfico propio queda en el selector del último.
  */
-export const periodosDe = (horaria: boolean, dos: boolean): Periodo[][] =>
-  !dos
-    ? [["h1", "h24", "d7"]]
-    : horaria
-      ? [["h24"], ["d7"]]
-      : [["h1"], ["h24", "d7"]];
+export function periodosDe(horaria: boolean, lugar: 1 | 2 | 3): Periodo[][] {
+  if (lugar === 1) return [["h1", "h24", "d7", "d14"]];
+  const [ahora, antes]: Periodo[][] = horaria
+    ? [["h24"], ["d7"]]
+    : [["h1"], ["h24", "d7"]];
+  return lugar === 2 ? [ahora, [...antes, "d14"]] : [ahora, antes, ["d14"]];
+}
 
 /** La serie de un equipo en un período; vacía sin historia. */
 export function serieDe(
   t: TarjetaAnalizador,
   historia: Historia | null,
-  periodo: Periodo,
+  periodo: PeriodoCurva,
 ): Serie {
   const codigos = t.lecturas.map((l) => l.codigo);
   if (!historia) return { tiempos: [], valores: {}, estados: [] };
@@ -232,7 +242,7 @@ const DESFASE_MS = 3 * HORA_MS;
 /** Los índices que llevan hora (o día) abajo: a la hora en punto local. */
 export function marcasDeTiempo(
   tiempos: number[],
-  periodo: Periodo,
+  periodo: PeriodoCurva,
   angosto: boolean,
 ): number[] {
   const MIN = 60_000;

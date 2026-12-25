@@ -72,6 +72,7 @@ const lecturas = (i: InstrumentoVigente[], d: FullLocationData) =>
     <Lecturas
       tarjetas={tarjetasDeEstacion(i, d)}
       historia={null}
+      dias={null}
       ahora={AHORA.getTime()}
     />,
   );

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
+import type { Dias } from "@/lib/location/dias";
 import type {
   EstadoFrente,
   Lectura,
@@ -144,10 +145,12 @@ function Tarjeta({
 export function Lecturas({
   tarjetas,
   historia,
+  dias,
   ahora,
 }: {
   tarjetas: TarjetaAnalizador[];
   historia: Historia | null;
+  dias: Dias | null;
   ahora: number;
 }) {
   const lecturas = lecturasDe(tarjetas);
@@ -182,7 +185,7 @@ export function Lecturas({
               />
             ))}
           </div>
-          <Graficos {...elegida} historia={historia} />
+          <Graficos {...elegida} historia={historia} dias={dias} />
         </>
       )}
     </section>

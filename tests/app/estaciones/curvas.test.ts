@@ -130,14 +130,19 @@ describe("tramos", () => {
 });
 
 describe("periodosDe", () => {
-  it("con lugar para dos, lo de ahora arriba y de dónde viene debajo", () => {
-    expect(periodosDe(false, true)).toEqual([["h1"], ["h24", "d7"]]);
+  it("con lugar para tres, los 14 días tienen su gráfico", () => {
+    expect(periodosDe(false, 3)).toEqual([["h1"], ["h24", "d7"], ["d14"]]);
     // El BAM da un valor por hora: no tiene última hora.
-    expect(periodosDe(true, true)).toEqual([["h24"], ["d7"]]);
+    expect(periodosDe(true, 3)).toEqual([["h24"], ["d7"], ["d14"]]);
+  });
+
+  it("con lugar para dos, van en el selector del de abajo", () => {
+    expect(periodosDe(false, 2)).toEqual([["h1"], ["h24", "d7", "d14"]]);
+    expect(periodosDe(true, 2)).toEqual([["h24"], ["d7", "d14"]]);
   });
 
   it("sin lugar, uno solo con todos los períodos", () => {
-    expect(periodosDe(false, false)).toEqual([["h1", "h24", "d7"]]);
+    expect(periodosDe(false, 1)).toEqual([["h1", "h24", "d7", "d14"]]);
   });
 });
 
