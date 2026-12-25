@@ -1,7 +1,9 @@
 /**
  * @file El estado de un equipo en /estaciones: sus colores y cómo se dice. El
  * color es siempre del estado, nunca del contaminante, y lo repite un texto. Lo
- * normal, OK, va en el celeste de la marca; solo resalta lo que no lo está.
+ * normal, OK, va en el celeste de la marca; solo resalta lo que no lo está. El
+ * amarillo y el rojo son de su familia: la misma luminosidad (OKLCH, 0,60 a 0,66),
+ * un amarillo dorado y un rojo coral, el complementario del celeste.
  */
 import type { EstadoFrente } from "@/lib/location/frentes";
 import type { EstadoMinuto } from "@/lib/location/historia";
@@ -37,22 +39,22 @@ export const TONO: Record<
     letra: "text-[#075a44]",
   },
   calibracion: {
-    texto: "#8a5a00",
-    linea: "#a86c00",
-    fondo: "#fdf1d0",
-    valor: "#a86c00",
+    texto: "#805c00",
+    linea: "#b68906",
+    fondo: "#fdf3d6",
+    valor: "#b68906",
     pastilla:
-      "rounded-md border border-[#734a00]/30 bg-[#fbe8bb] px-1.5 py-px text-[#734a00]",
-    letra: "text-[#734a00]",
+      "rounded-md border border-[#6d4e02]/30 bg-[#fbeabc] px-1.5 py-px text-[#6d4e02]",
+    letra: "text-[#6d4e02]",
   },
   alarma: {
-    texto: "#c2214a",
-    linea: "#c2214a",
-    fondo: "#fedee4",
-    valor: "#c2214a",
+    texto: "#b83646",
+    linea: "#d24b58",
+    fondo: "#ffe4e5",
+    valor: "#d24b58",
     pastilla:
-      "rounded-md border border-[#96103a]/30 bg-[#fec2cb] px-1.5 py-px text-[#96103a]",
-    letra: "text-[#a3143a]",
+      "rounded-md border border-[#972334]/30 bg-[#ffced1] px-1.5 py-px text-[#972334]",
+    letra: "text-[#972334]",
   },
   sindatos: {
     texto: "#546a78",

@@ -268,12 +268,12 @@
 }
 .fa-lcd--iseries.est-alarma .fa-barra,
 .fa-lcd--generico.est-alarma .fa-barra {
-  background: #ef476f;
+  background: #d24b58;
   color: #fff;
 }
 .fa-lcd--iseries.est-calibracion .fa-barra,
 .fa-lcd--generico.est-calibracion .fa-barra {
-  background: #f8bd34;
+  background: #f3c443;
   color: #1d1d1d;
 }
 .fa-lcd--iseries.est-sindatos {
@@ -288,31 +288,31 @@
 }
 .fa-lcd--serinus.est-alarma .fa-pie {
   background: #fff;
-  color: #c3133f;
+  color: #b83646;
 }
 .fa-lcd--serinus.est-calibracion .fa-pie {
-  background: #f8bd34;
+  background: #f3c443;
   color: #1d1d1d;
 }
 .fa-lcd--serinus.est-sindatos {
   background: #17205e;
 }
 .fa-lcd--teledyne.est-alarma .fa-bb {
-  background: #ef476f;
+  background: #d24b58;
   color: #fff;
 }
 .fa-lcd--teledyne.est-calibracion .fa-bb {
-  background: #f8bd34;
+  background: #f3c443;
 }
 .fa-lcd--teledyne.est-sindatos {
   background: #c9ced6;
 }
 .fa-lcd--bam.est-alarma .fa-barra {
-  background: #ef476f;
+  background: #d24b58;
   color: #fff;
 }
 .fa-lcd--bam.est-calibracion .fa-barra {
-  background: #f8bd34;
+  background: #f3c443;
 }
 .fa-lcd--bam.est-sindatos {
   background: #5f6d67;
@@ -384,10 +384,10 @@
   --fr-hover: 2px solid hsl(var(--primary));
 }
 .fr--alarma {
-  --fr-estado: 3px solid #d2264e;
+  --fr-estado: 3px solid #d24b58;
 }
 .fr--calibracion {
-  --fr-estado: 3px solid #e0a100;
+  --fr-estado: 3px solid #d5a209;
 }
 .fr--dos:is(.fr--alarma, .fr--calibracion):focus-visible .fa-equipo::after {
   box-shadow: 0 0 0 2px hsl(var(--primary));

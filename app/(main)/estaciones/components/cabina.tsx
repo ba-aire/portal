@@ -230,9 +230,9 @@ export function Cabina({
                   className={cn(
                     "tabular-nums",
                     v === "vencido"
-                      ? "font-bold text-[#c2214a]"
+                      ? "font-bold text-[#b83646]"
                       : v === "vence_pronto"
-                        ? "font-bold text-[#8a5a00]"
+                        ? "font-bold text-[#805c00]"
                         : "text-tenue",
                   )}
                 >

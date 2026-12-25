@@ -46,7 +46,7 @@ function Avisos({ a }: { a: AvisosEstacion | undefined }) {
     <span className="ml-auto flex gap-1" title={texto}>
       <span className="sr-only">: {texto}</span>
       {a.alarma > 0 && (
-        <span aria-hidden className={`${NUMERO} bg-[#ffd3dd] text-[#8f1233]`}>
+        <span aria-hidden className={`${NUMERO} bg-[#ffced1] text-[#972334]`}>
           {a.alarma}
         </span>
       )}
@@ -96,7 +96,7 @@ export function MenuSub({
                 <span
                   aria-hidden
                   className={`absolute top-1 right-1 hidden size-2 rounded-full ring-2 ring-sidebar group-data-[collapsible=icon]:block ${
-                    enAlarma ? "bg-[#ff9db3]" : "bg-sidebar-foreground/70"
+                    enAlarma ? "bg-[#ffa9ae]" : "bg-sidebar-foreground/70"
                   }`}
                 />
               )}

@@ -26,7 +26,7 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-0.5 font-semibold leading-tight",
         TEXTO.chico,
         cortado
-          ? "border-amber-700/30 bg-amber-50 text-amber-900"
+          ? "border-[#6d4e02]/30 bg-[#fdf3d6] text-[#6d4e02]"
           : "border-emerald-700/30 bg-emerald-50 text-emerald-800",
       )}
     >
@@ -35,7 +35,7 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
         className={cn(
           "size-2 rounded-full",
           cortado
-            ? "bg-[#c98500]"
+            ? "bg-[#b68906]"
             : "animate-pulse bg-[#0a8f6c] motion-reduce:animate-none",
         )}
       />
@@ -93,9 +93,7 @@ export function EncabezadoEstacion({
   onVista: (v: Vista) => void;
 }) {
   return (
-    // Abajo, la firma de la app: una línea celeste con un tramo amarillo, el único
-    // de la página, porque se parece al ámbar de una calibración.
-    <header className="relative flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 pb-3.5 before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 before:rounded-full before:bg-secondary after:absolute after:bottom-0 after:left-0 after:h-1 after:w-16 after:rounded-full after:bg-accent">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-primary/30 pb-3">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1
