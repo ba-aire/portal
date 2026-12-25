@@ -20,6 +20,7 @@ import { Cabina } from "./cabina";
 import { EncabezadoEstacion } from "./encabezado";
 import { ESCALA_ESTACION } from "./escala";
 import { textoZona } from "./formato";
+import { CilindrosConectados } from "./frentes/cilindros";
 import { FUENTES_FRENTE } from "./frentes/fuentes";
 import { GrillaFrentes } from "./grilla-frentes";
 import { Lecturas } from "./lecturas";
@@ -126,7 +127,9 @@ export default function Station({
               />
             )}
             <aside
-              aria-label={frentes ? "Meteorológica" : "Meteorológica y cabina"}
+              aria-label={
+                frentes ? "Meteorológica y cilindros" : "Meteorológica y cabina"
+              }
               className={cn(
                 "grid min-h-0 min-w-0 content-start gap-4 mediana:grid-cols-2 ancha:flex ancha:flex-col",
                 !frentes && "ancha:gap-3",
@@ -138,8 +141,10 @@ export default function Station({
                 ahora={recibido}
                 frente={frentes}
               />
-              {/* En Frentes van solo los equipos: la cabina se lee en la consola. */}
-              {!frentes && (
+              {/* En Frentes todo está dibujado: la cabina se lee en la consola. */}
+              {frentes ? (
+                <CilindrosConectados cilindros={cilindros} />
+              ) : (
                 <Cabina
                   data={data}
                   instrumentos={instrumentos}
