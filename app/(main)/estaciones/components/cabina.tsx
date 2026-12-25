@@ -2,7 +2,11 @@ import { Droplets, Thermometer } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
-import { textoConcentracion } from "@/lib/inventario/cilindros/presentacion";
+import {
+  plazoAlVencimiento,
+  textoConcentracion,
+  vigencia,
+} from "@/lib/inventario/cilindros/presentacion";
 import type { TarjetaAnalizador } from "@/lib/location/frentes";
 import type {
   CilindroConectado,
@@ -15,7 +19,6 @@ import { TEMPERATURA_CABINA, TONO, textoCorto } from "./estado";
 import { nombreEquipo, urlFicha } from "./frentes/ficha";
 import { RenglonDato, tieneMeteo } from "./meteorologica";
 import { SUPERFICIE, TituloSeccion } from "./seccion";
-import { colorVencimiento, gasDelCilindro, plazoCilindro } from "./vencimiento";
 
 /** Los extremos de la barra. */
 const ESCALA = { min: 15, max: 35 };
@@ -119,6 +122,8 @@ function Renglon({
   );
 }
 
+const GAS: Record<string, string> = { no: "NO", co: "CO", so2: "SO₂" };
+
 /**
  * El estado de un equipo en su renglón. OK, lo de siempre, es un punto y el texto; la
  * pastilla queda para lo que no está OK, y así se ve sin leer la lista.
@@ -180,8 +185,7 @@ function EquiposMidiendo({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
 /**
  * La cabina por dentro: temperatura y humedad (las mide la estación
  * meteorológica), los equipos que miden y los cilindros conectados. Solo en Lecturas:
- * en Frentes los equipos y los cilindros están dibujados y la cabina se lee en la
- * consola Davis.
+ * en Frentes los equipos están dibujados y la cabina se lee en la consola Davis.
  */
 export function Cabina({
   data,
@@ -236,19 +240,35 @@ export function Cabina({
           aclaracion="Vence en"
           renglones={cilindros.length}
         >
-          {cilindros.map((c) => (
-            <Renglon
-              key={c.cilindro_id}
-              href={`/inventario/cilindros/${c.cilindro_id}`}
-              titulo="Ver la ficha del cilindro"
-              codigo={gasDelCilindro(c)}
-              detalle={textoConcentracion(c)}
-            >
-              <span className={cn("tabular-nums", colorVencimiento(c))}>
-                {plazoCilindro(c)}
-              </span>
-            </Renglon>
-          ))}
+          {cilindros.map((c) => {
+            const v = vigencia(c);
+            return (
+              <Renglon
+                key={c.cilindro_id}
+                href={`/inventario/cilindros/${c.cilindro_id}`}
+                titulo="Ver la ficha del cilindro"
+                codigo={GAS[c.parametro] ?? c.parametro.toUpperCase()}
+                detalle={textoConcentracion(c)}
+              >
+                <span
+                  className={cn(
+                    "tabular-nums",
+                    v === "vencido"
+                      ? "font-bold text-[#b83646]"
+                      : v === "vence_pronto"
+                        ? "font-bold text-[#805c00]"
+                        : "text-tenue",
+                  )}
+                >
+                  {v === "vencido"
+                    ? "Vencido"
+                    : c.dias_para_vencer === 0
+                      ? "Hoy"
+                      : plazoAlVencimiento(c)}
+                </span>
+              </Renglon>
+            );
+          })}
         </Lista>
       )}
     </section>

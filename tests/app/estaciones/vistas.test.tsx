@@ -4,10 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Cabina } from "@/app/(main)/estaciones/components/cabina";
 import { TONO } from "@/app/(main)/estaciones/components/estado";
-import {
-  altoCilindros,
-  CilindrosConectados,
-} from "@/app/(main)/estaciones/components/frentes/cilindros";
 import { FrenteDavis } from "@/app/(main)/estaciones/components/frentes/davis";
 import {
   datosDeFicha,
@@ -21,7 +17,6 @@ import {
 } from "@/app/(main)/estaciones/components/grilla-frentes";
 import { Lecturas } from "@/app/(main)/estaciones/components/lecturas";
 import { Meteorologica } from "@/app/(main)/estaciones/components/meteorologica";
-import { COLOR_VENCIMIENTO } from "@/app/(main)/estaciones/components/vencimiento";
 import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type {
   CilindroConectado,
@@ -303,52 +298,6 @@ describe("Cabina", () => {
     expect(html).toContain("Alarma");
     expect(html).toContain("Cilindros conectados");
     expect(html).toContain('href="/inventario/cilindros/4"');
-  });
-
-  it("en Frentes, los cilindros van dibujados y cada uno lleva a su ficha", () => {
-    const html = renderToStaticMarkup(
-      <CilindrosConectados
-        cilindros={[
-          cilindro,
-          { ...cilindro, cilindro_id: 5, parametro: "no", dias_para_vencer: 0 },
-          {
-            ...cilindro,
-            cilindro_id: 6,
-            parametro: "so2",
-            dias_para_vencer: -3,
-          },
-        ]}
-      />,
-    );
-    expect(html.match(/<svg/g)).toHaveLength(3);
-    for (const id of [4, 5, 6])
-      expect(html).toContain(`href="/inventario/cilindros/${id}"`);
-    expect(html).toContain("Cilindro de CO, 4.005 ppm, vence en 1 año.");
-    expect(html).toContain("Cilindro de NO, 4.005 ppm, vence hoy.");
-    expect(html).toContain("Cilindro de SO₂, 4.005 ppm, vencido.");
-    expect(html).toContain(COLOR_VENCIMIENTO.vencido);
-  });
-
-  it("un plazo largo se corta antes de la «y»; sin cilindros no va la sección", () => {
-    const largo = {
-      ...cilindro,
-      vence_el: "2028-10-22",
-      dias_para_vencer: 670,
-    };
-    expect(
-      renderToStaticMarkup(<CilindrosConectados cilindros={[largo]} />),
-    ).toContain("1\u00a0año y\u00a010\u00a0meses");
-    expect(renderToStaticMarkup(<CilindrosConectados cilindros={[]} />)).toBe(
-      "",
-    );
-  });
-
-  it("la consola deja debajo el lugar de los cilindros que hay", () => {
-    expect(altoCilindros(0)).toBe("0px");
-    // Uno solo lleva sus datos al costado: ocupa menos alto que dos o tres.
-    expect(altoCilindros(1)).toContain("+ 32px");
-    expect(altoCilindros(2)).toContain("+ 86px");
-    expect(altoCilindros(3)).toBe(altoCilindros(2));
   });
 
   it("cuenta los que están OK, y la pastilla es solo para el que no lo está", () => {

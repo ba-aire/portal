@@ -21,7 +21,6 @@ import { Cabina } from "./cabina";
 import { EncabezadoEstacion } from "./encabezado";
 import { ESCALA_ESTACION } from "./escala";
 import { textoZona } from "./formato";
-import { altoCilindros, CilindrosConectados } from "./frentes/cilindros";
 import { FUENTES_FRENTE } from "./frentes/fuentes";
 import { enDosColumnas, GrillaFrentes } from "./grilla-frentes";
 import { Lecturas } from "./lecturas";
@@ -128,10 +127,7 @@ export default function Station({
               consolaCrece && "frentes-y-consola",
             )}
             style={
-              {
-                "--filas": Math.ceil(tarjetas.length / 2),
-                "--alto-cilindros": altoCilindros(cilindros.length),
-              } as CSSProperties
+              { "--filas": Math.ceil(tarjetas.length / 2) } as CSSProperties
             }
           >
             {frentes ? (
@@ -145,9 +141,7 @@ export default function Station({
               />
             )}
             <aside
-              aria-label={
-                frentes ? "Meteorológica y cilindros" : "Meteorológica y cabina"
-              }
+              aria-label={frentes ? "Meteorológica" : "Meteorológica y cabina"}
               className={cn(
                 "grid min-h-0 min-w-0 content-start gap-4 mediana:grid-cols-2 ancha:flex ancha:flex-col",
                 !frentes && "ancha:gap-3",
@@ -159,10 +153,8 @@ export default function Station({
                 ahora={recibido}
                 frente={frentes}
               />
-              {/* En Frentes todo está dibujado: la cabina se lee en la consola. */}
-              {frentes ? (
-                <CilindrosConectados cilindros={cilindros} />
-              ) : (
+              {/* En Frentes van solo los equipos: la cabina se lee en la consola. */}
+              {!frentes && (
                 <Cabina
                   data={data}
                   instrumentos={instrumentos}
