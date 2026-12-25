@@ -6,7 +6,7 @@ import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "../escala";
-import { TONO } from "../estado";
+import { TEMPERATURA_CABINA, TONO } from "../estado";
 import {
   cardinal,
   diaMes,
@@ -104,7 +104,21 @@ function Dato({
   );
 }
 
-/** La consola de la estación meteorológica, con sus datos en vivo. */
+/** «ALTA» o «BAJA» si la cabina está fuera de lo que se busca. */
+const avisoCabina = (t: number | null | undefined) =>
+  t == null
+    ? null
+    : t > TEMPERATURA_CABINA.max
+      ? "ALTA"
+      : t < TEMPERATURA_CABINA.min
+        ? "BAJA"
+        : null;
+
+/**
+ * La consola de la estación meteorológica, con sus datos en vivo y, como la real, la
+ * temperatura y la humedad de adentro. Si esa temperatura se sale de lo que se busca,
+ * lo dice y su casillero se invierte.
+ */
 export function FrenteDavis({
   data,
   instrumento,
@@ -123,6 +137,7 @@ export function FrenteDavis({
   const dv = data.dv_mean ?? null;
   const nombre = instrumento ? nombreEquipo(instrumento) : "Davis Vantage Pro2";
   const viento = dv == null ? "--" : `${formatoValor(dv, 0)}° ${cardinal(dv)}`;
+  const aviso = avisoCabina(data.temp_in_mean);
   const descripcion = viva
     ? [
         `temperatura ${lcd(data.temp_mean, 1)} °C`,
@@ -132,6 +147,7 @@ export function FrenteDavis({
         `lluvia ${lcd(data.lluvia_mean, 1)} mm`,
         `radiación solar ${lcd(data.rs_mean, 0)} W/m²`,
         `UV ${lcd(data.uv_mean, 0)}`,
+        `en la cabina, ${lcd(data.temp_in_mean, 1)} °C${aviso ? ` (${aviso.toLowerCase()})` : ""} y humedad ${lcd(data.hr_in_mean, 0)} %`,
       ].join(", ")
     : "sin lectura";
   return (
@@ -191,6 +207,20 @@ export function FrenteDavis({
             </div>
             <div>
               <Dato rotulo="UV" valor={lcd(data.uv_mean, 0)} />
+            </div>
+            <div className={cn(aviso && "dv-invertido")}>
+              <Dato
+                rotulo={aviso ? `TEMP. CABINA ${aviso}` : "TEMP. CABINA"}
+                valor={lcd(data.temp_in_mean, 1)}
+                unidad="°C"
+              />
+            </div>
+            <div>
+              <Dato
+                rotulo="HUM. CABINA"
+                valor={lcd(data.hr_in_mean, 0)}
+                unidad="%"
+              />
             </div>
             <div className="dv-lluvia">
               <Dato

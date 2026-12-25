@@ -15,20 +15,19 @@ import type {
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
-import { TONO, textoCorto } from "./estado";
+import { TEMPERATURA_CABINA, TONO, textoCorto } from "./estado";
 import { nombreEquipo, urlFicha } from "./frentes/ficha";
 import { RenglonDato, tieneMeteo } from "./meteorologica";
 import { SUPERFICIE, TituloSeccion } from "./seccion";
 
-/** La temperatura de cabina que se busca, y los extremos de la barra. */
-const REFERENCIA = { min: 20, max: 30 };
+/** Los extremos de la barra. */
 const ESCALA = { min: 15, max: 35 };
 const enBarra = (t: number) =>
   `${Math.min(100, Math.max(0, ((t - ESCALA.min) / (ESCALA.max - ESCALA.min)) * 100))}%`;
 
 /** Dónde cae la temperatura, con la banda que se busca en verde. */
 function BarraTemperatura({ t }: { t: number | null }) {
-  const banda = `Se busca de ${REFERENCIA.min} a ${REFERENCIA.max} °C`;
+  const banda = `Se busca de ${TEMPERATURA_CABINA.min} a ${TEMPERATURA_CABINA.max} °C`;
   return (
     <div
       role="img"
@@ -39,8 +38,8 @@ function BarraTemperatura({ t }: { t: number | null }) {
       <span
         className="absolute inset-y-0 rounded-full bg-[#0a8f6c]"
         style={{
-          left: enBarra(REFERENCIA.min),
-          right: `calc(100% - ${enBarra(REFERENCIA.max)})`,
+          left: enBarra(TEMPERATURA_CABINA.min),
+          right: `calc(100% - ${enBarra(TEMPERATURA_CABINA.max)})`,
         }}
       />
       {t != null && (
@@ -185,33 +184,35 @@ function EquiposMidiendo({ tarjetas }: { tarjetas: TarjetaAnalizador[] }) {
 
 /**
  * La cabina por dentro: temperatura y humedad (las mide la estación
- * meteorológica), los equipos que miden y los cilindros conectados. En Frentes
- * no va la lista de equipos: están dibujados al lado.
+ * meteorológica), los equipos que miden y los cilindros conectados. Solo en Lecturas:
+ * en Frentes los equipos están dibujados y la cabina se lee en la consola Davis.
  */
 export function Cabina({
   data,
   instrumentos,
   tarjetas,
   cilindros,
-  frentes,
 }: {
   data: FullLocationData;
   /** Null si no se pudieron leer: sin ellos no hay lista de equipos. */
   instrumentos: InstrumentoVigente[] | null;
   tarjetas: TarjetaAnalizador[];
   cilindros: CilindroConectado[];
-  frentes: boolean;
 }) {
   const conAmbiente = tieneMeteo(data, instrumentos);
-  const conEquipos = !frentes && instrumentos != null && tarjetas.length > 0;
+  const conEquipos = instrumentos != null && tarjetas.length > 0;
   if (!conAmbiente && !conEquipos && !cilindros.length) return null;
-  const titulo = (
-    <TituloSeccion id="cabina" suelto={frentes}>
-      Cabina
-    </TituloSeccion>
-  );
-  const contenido = (
-    <>
+  // Con dos columnas llega hasta abajo, a la par del gráfico; el contenido se abre
+  // hasta un tope y queda arriba.
+  return (
+    <section
+      aria-labelledby="cabina"
+      className={cn(
+        "flex min-w-0 shrink-0 flex-col gap-2 px-3.5 py-2.5 text-primary ancha:grow ancha:gap-1.5 ancha:py-2",
+        SUPERFICIE,
+      )}
+    >
+      <TituloSeccion id="cabina">Cabina</TituloSeccion>
       {conAmbiente && (
         <dl className="tabular-nums ancha:flex ancha:max-h-16 ancha:grow-2 ancha:flex-col">
           <RenglonDato
@@ -270,33 +271,6 @@ export function Cabina({
           })}
         </Lista>
       )}
-    </>
-  );
-
-  if (frentes)
-    return (
-      <section
-        aria-labelledby="cabina"
-        className="flex min-h-0 min-w-0 flex-col gap-3 text-primary"
-      >
-        {titulo}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-white px-3.5 py-3 shadow-tarjeta">
-          {contenido}
-        </div>
-      </section>
-    );
-  // Con dos columnas llega hasta abajo, a la par del gráfico; el contenido se abre
-  // hasta un tope y queda arriba.
-  return (
-    <section
-      aria-labelledby="cabina"
-      className={cn(
-        "flex min-w-0 shrink-0 flex-col gap-2 px-3.5 py-2.5 text-primary ancha:grow ancha:gap-1.5 ancha:py-2",
-        SUPERFICIE,
-      )}
-    >
-      {titulo}
-      {contenido}
     </section>
   );
 }

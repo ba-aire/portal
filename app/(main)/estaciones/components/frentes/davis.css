@@ -120,6 +120,11 @@
 .dv-abajo > div:nth-child(even) {
   border-left: 1px solid rgb(24 32 25 / 0.4);
 }
+/* Invertido, como resalta un LCD: tinta de fondo y números claros. */
+.dv-abajo > .dv-invertido {
+  background: #182019;
+  color: #d3dbc7;
+}
 .dv-abajo > .dv-lluvia {
   display: flex;
   grid-column: 1 / -1;

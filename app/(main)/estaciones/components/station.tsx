@@ -126,7 +126,7 @@ export default function Station({
               />
             )}
             <aside
-              aria-label="Meteorológica y cabina"
+              aria-label={frentes ? "Meteorológica" : "Meteorológica y cabina"}
               className={cn(
                 "grid min-h-0 min-w-0 content-start gap-4 mediana:grid-cols-2 ancha:flex ancha:flex-col",
                 !frentes && "ancha:gap-3",
@@ -138,13 +138,15 @@ export default function Station({
                 ahora={recibido}
                 frente={frentes}
               />
-              <Cabina
-                data={data}
-                instrumentos={instrumentos}
-                tarjetas={tarjetas}
-                cilindros={cilindros}
-                frentes={frentes}
-              />
+              {/* En Frentes van solo los equipos: la cabina se lee en la consola. */}
+              {!frentes && (
+                <Cabina
+                  data={data}
+                  instrumentos={instrumentos}
+                  tarjetas={tarjetas}
+                  cilindros={cilindros}
+                />
+              )}
             </aside>
           </div>
         )}

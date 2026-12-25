@@ -216,6 +216,25 @@ describe("Frentes", () => {
     expect(muda).toContain("desde 11:20");
     expect(muda).toContain("--");
   });
+
+  it.each([
+    [25.2, null],
+    [30, null],
+    [31.4, "ALTA"],
+    [18, "BAJA"],
+  ])("la consola Davis, con la cabina a %s °C: %s", (t, aviso) => {
+    const html = renderToStaticMarkup(
+      <FrenteDavis
+        data={datos({ temp_in_mean: t, hr_in_mean: 45 })}
+        instrumento={null}
+        viva
+        ultima={AHORA}
+      />,
+    );
+    expect(html).toContain("HUM. CABINA");
+    expect(html).toContain(aviso ? `TEMP. CABINA ${aviso}` : "TEMP. CABINA<");
+    expect(html.includes("dv-invertido")).toBe(aviso !== null);
+  });
 });
 
 describe("Meteorológica", () => {
@@ -261,18 +280,13 @@ describe("Cabina", () => {
     vence_el: "2027-12-22",
     dias_para_vencer: 365,
   };
-  const cabina = (
-    i: InstrumentoVigente[] | null,
-    d: FullLocationData,
-    frentes = false,
-  ) =>
+  const cabina = (i: InstrumentoVigente[] | null, d: FullLocationData) =>
     renderToStaticMarkup(
       <Cabina
         data={d}
         instrumentos={i}
         tarjetas={tarjetasDeEstacion(i ?? [], d)}
         cilindros={[cilindro]}
-        frentes={frentes}
       />,
     );
 
@@ -306,14 +320,10 @@ describe("Cabina", () => {
     expect(texto).toContain("Humedad—");
   });
 
-  it("en Frentes, o sin inventario, no va la lista de equipos", () => {
-    for (const html of [
-      cabina([nox], conNox("k"), true),
-      cabina(null, conNox("k")),
-    ]) {
-      expect(html).not.toContain("Equipos midiendo");
-      expect(html).toContain("Cilindros conectados");
-    }
+  it("sin inventario no va la lista de equipos", () => {
+    const html = cabina(null, conNox("k"));
+    expect(html).not.toContain("Equipos midiendo");
+    expect(html).toContain("Cilindros conectados");
   });
 });
 

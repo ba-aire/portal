@@ -66,6 +66,9 @@ export const TONO: Record<
   },
 };
 
+/** La temperatura de cabina que se busca, en °C. */
+export const TEMPERATURA_CABINA = { min: 20, max: 30 };
+
 /** El estado en palabras, desde el status crudo de bronze. */
 export function textoEstado(status: string | null | undefined): string {
   switch (status) {
