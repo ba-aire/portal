@@ -71,9 +71,6 @@ const IZQUIERDA = 44;
 const DERECHA = 14;
 const ARRIBA = 26;
 const ABAJO = 26;
-/** Navy aclarado, opaco para que no se vea la grilla; gris sería «sin lectura». */
-const BARRA = "#8fb0c4";
-const BARRA_FOCO = "#6f97af";
 /** Desde qué ancho por día entra su valor encima de la barra. */
 const LUGAR_DEL_VALOR = 34;
 
@@ -82,8 +79,7 @@ const LUGAR_DEL_VALOR = 34;
  * es su valor), con el límite elegido (BAIRE-164). El valor de cada día es el de la
  * ventana del límite: un límite de 1 h no se compara con un promedio diario.
  *
- * Las barras son azules y no verdes: el color de esta página es el estado del equipo,
- * y esto son datos validados. Un día por encima del límite va en navy pleno, y
+ * Las barras llevan el celeste de la marca tal cual. Un día por encima del límite va en navy pleno, y
  * además lo dice el texto.
  */
 export function Diario({
@@ -212,8 +208,13 @@ export function Diario({
                         y={y(v)}
                         height={Math.max(1, base - y(v))}
                         rx={Math.min(3, barra / 4)}
-                        className={pasa ? "fill-primary" : undefined}
-                        fill={i === f ? BARRA_FOCO : BARRA}
+                        className={
+                          pasa
+                            ? "fill-primary"
+                            : i === f
+                              ? "fill-[#5cc4b7]"
+                              : "fill-secondary"
+                        }
                       />
                     )}
                     {/* Con poco lugar, una fecha de por medio; la de ayer, siempre. */}

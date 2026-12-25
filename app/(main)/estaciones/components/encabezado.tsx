@@ -93,7 +93,9 @@ export function EncabezadoEstacion({
   onVista: (v: Vista) => void;
 }) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-primary/30 pb-3">
+    // Abajo, la firma de la app: una línea celeste con un tramo amarillo, el único
+    // de la página, porque se parece al ámbar de una calibración.
+    <header className="relative flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 pb-3.5 before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 before:rounded-full before:bg-secondary after:absolute after:bottom-0 after:left-0 after:h-1 after:w-16 after:rounded-full after:bg-accent">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1

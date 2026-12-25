@@ -1,13 +1,20 @@
 /**
  * @file El estado de un equipo en /estaciones: sus colores y cómo se dice. El
- * color es siempre del estado, nunca del contaminante, y lo repite un texto.
+ * color es siempre del estado, nunca del contaminante, y lo repite un texto. Lo
+ * normal, OK, va en el celeste de la marca; solo resalta lo que no lo está.
  */
 import type { EstadoFrente } from "@/lib/location/frentes";
 import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
- * Texto en el gráfico, línea de la curva, relleno bajo ella, pastilla del estado
- * y su texto en una tarjeta de lectura, en ese estado.
+ * El celeste de la marca (`--secondary`), oscurecido para que una línea fina se vea
+ * sobre blanco: el original tiene un contraste de 1,5 y este de 3,3.
+ */
+export const CELESTE_LINEA = "#259da0";
+
+/**
+ * Texto en el gráfico, línea de la curva, relleno bajo ella, valor de una tarjeta de
+ * lectura, pastilla del estado y su texto en la tarjeta, en ese estado.
  */
 export const TONO: Record<
   EstadoFrente,
@@ -15,14 +22,16 @@ export const TONO: Record<
     texto: string;
     linea: string;
     fondo: string;
+    valor: string;
     pastilla: string;
     letra: string;
   }
 > = {
   ok: {
-    texto: "#08765a",
-    linea: "#0a8f6c",
-    fondo: "#ebf6f3",
+    texto: "#143043",
+    linea: CELESTE_LINEA,
+    fondo: "#e6f7f5",
+    valor: "#1f8a8e",
     pastilla:
       "rounded-md border border-[#075a44]/30 bg-[#cdf2e0] px-1.5 py-px text-[#075a44]",
     letra: "text-[#075a44]",
@@ -31,6 +40,7 @@ export const TONO: Record<
     texto: "#8a5a00",
     linea: "#a86c00",
     fondo: "#fdf1d0",
+    valor: "#a86c00",
     pastilla:
       "rounded-md border border-[#734a00]/30 bg-[#fbe8bb] px-1.5 py-px text-[#734a00]",
     letra: "text-[#734a00]",
@@ -39,6 +49,7 @@ export const TONO: Record<
     texto: "#c2214a",
     linea: "#c2214a",
     fondo: "#fedee4",
+    valor: "#c2214a",
     pastilla:
       "rounded-md border border-[#96103a]/30 bg-[#fec2cb] px-1.5 py-px text-[#96103a]",
     letra: "text-[#a3143a]",
@@ -47,6 +58,7 @@ export const TONO: Record<
     texto: "#546a78",
     linea: "#546a78",
     fondo: "transparent",
+    valor: "#546a78",
     pastilla: "text-[#546a78]",
     letra: "text-[#546a78]",
   },

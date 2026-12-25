@@ -385,7 +385,7 @@ function Curva({
             const u = ultimos[k];
             if (!u) return null;
             const e = serie.estados[u.i];
-            const color = TONO[e === "nada" ? "ok" : e].texto;
+            const tono = TONO[e === "nada" ? "ok" : e];
             const elegida = li.codigo === l.codigo;
             return (
               <g key={li.codigo}>
@@ -393,7 +393,7 @@ function Curva({
                   cx={x(u.i)}
                   cy={y(u.v)}
                   r={elegida ? 4.5 : 3.5}
-                  fill={color}
+                  fill={tono.linea}
                   stroke="#fff"
                   strokeWidth={1.5}
                 />
@@ -401,7 +401,7 @@ function Curva({
                   <text
                     x={ancho - derecha + 9}
                     y={rotulos[k] + 4}
-                    fill={color}
+                    fill={tono.texto}
                     fontWeight={elegida ? 800 : 600}
                     className={TEXTO.rotulo}
                   >

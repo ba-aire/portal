@@ -3,7 +3,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Cabina } from "@/app/(main)/estaciones/components/cabina";
-import { TONO } from "@/app/(main)/estaciones/components/estado";
+import { CELESTE_LINEA, TONO } from "@/app/(main)/estaciones/components/estado";
 import { FrenteDavis } from "@/app/(main)/estaciones/components/frentes/davis";
 import {
   datosDeFicha,
@@ -85,7 +85,7 @@ describe("Lecturas", () => {
   ] as const)("con status %s, el valor lleva el color de %s", (status, e) => {
     const html = lecturas([nox], conNox(status));
     expect(html).toMatch(
-      new RegExp(`style="color:${TONO[e].linea}"[^>]*>17,9<`),
+      new RegExp(`style="color:${TONO[e].valor}"[^>]*>17,9<`),
     );
   });
 
@@ -100,6 +100,10 @@ describe("Lecturas", () => {
     )?.[0];
     expect(elegida).toContain("Dióxido de nitrógeno");
     expect(elegida).not.toContain("title=");
+    // Solo ella lleva el borde celeste de las curvas.
+    const borde = `border-[${CELESTE_LINEA}]`;
+    expect(elegida).toContain(borde);
+    expect(html.split(borde)).toHaveLength(2);
     expect(html).not.toContain("Alarma");
   });
 
@@ -242,13 +246,17 @@ describe("Cabina", () => {
 
 describe("Una tarjeta de Lecturas", () => {
   it.each(["k", "z", "a"] as const)(
-    "con status %s, blanca y con el borde de las demás: ni línea ni fondo",
+    "con status %s, blanca y con el mismo borde, salvo la elegida: ni línea ni fondo",
     (status) => {
       const html = lecturas([nox], conNox(status));
       expect(html).not.toContain("--linea");
       expect(html).not.toContain("color-mix");
-      // Las tres lecturas y el gráfico.
-      expect(html.split("border-border bg-white")).toHaveLength(5);
+      expect(html).toContain("border-border bg-white");
+      // Las tres lecturas y el gráfico; la elegida cambia el borde por el celeste.
+      expect(html.match(/class="[^"]*bg-white shadow-tarjeta/g)).toHaveLength(
+        4,
+      );
+      expect(html.split("border-border bg-white")).toHaveLength(4);
     },
   );
 
