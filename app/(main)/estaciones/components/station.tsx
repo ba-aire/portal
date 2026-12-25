@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertCircle, Loader2 } from "lucide-react";
-import type { CSSProperties } from "react";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { usePublicarAvisos } from "@/hooks/useAvisos";
 import useHistoria, { useDias } from "@/hooks/useHistoria";
@@ -22,7 +21,7 @@ import { EncabezadoEstacion } from "./encabezado";
 import { ESCALA_ESTACION } from "./escala";
 import { textoZona } from "./formato";
 import { FUENTES_FRENTE } from "./frentes/fuentes";
-import { enDosColumnas, GrillaFrentes } from "./grilla-frentes";
+import { GrillaFrentes } from "./grilla-frentes";
 import { Lecturas } from "./lecturas";
 import { Meteorologica, tieneMeteo } from "./meteorologica";
 import { useVista } from "./vista";
@@ -47,12 +46,9 @@ export default function Station({
   const [vista, setVista] = useVista();
   const frentes = vista === "frentes";
   const tarjetas = data ? tarjetasDeEstacion(instrumentos ?? [], data) : [];
-  // La consola toma el ancho que dejan libre dos columnas de frentes (frentes.css).
-  const consolaCrece =
-    frentes &&
-    data != null &&
-    enDosColumnas(tarjetas.length) &&
-    tieneMeteo(data, instrumentos);
+  // En Frentes, sin estación meteorológica a la derecha va solo el aviso: no crece.
+  const proporcional =
+    !frentes || (data != null && tieneMeteo(data, instrumentos));
   usePublicarAvisos(
     location,
     data && instrumentos && !cortado ? avisosDe(instrumentos, data) : null,
@@ -124,11 +120,8 @@ export default function Station({
           <div
             className={cn(
               "flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4",
-              consolaCrece && "frentes-y-consola",
+              proporcional && "columna-derecha-proporcional",
             )}
-            style={
-              { "--filas": Math.ceil(tarjetas.length / 2) } as CSSProperties
-            }
           >
             {frentes ? (
               <GrillaFrentes tarjetas={tarjetas} historia={historia} />

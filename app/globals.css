@@ -26,6 +26,27 @@
   }
 }
 
+/* La columna derecha de /estaciones (la meteorológica y la cabina) es el 27 % del
+   ancho en las dos vistas, con el menú abierto o cerrado: así las dos columnas crecen
+   y se achican juntas (BAIRE-164). Nunca baja de 272 px (`--riel` de escala.ts) y
+   tiene dos topes:
+   - que la consola Davis entre en el alto sin scroll: mide 1,4 de alto por cada píxel
+     de ancho, y 313 px son el encabezado, el título, los márgenes y, debajo de la
+     consola, el lugar del recuadro con sus datos;
+   - que a la izquierda sigan entrando cinco tarjetas de lectura (918 px).
+   48 px son los márgenes de la página y 16 la separación. */
+.columna-derecha-proporcional {
+  @container estacion (min-width: 900px) {
+    --en-proporcion: calc((100cqw - 48px) * 0.27);
+    --por-alto: calc((100dvh - 313px) / 1.4);
+    --por-tarjetas: calc(100cqw - 48px - 16px - 918px);
+    --riel: max(
+      272px,
+      min(var(--en-proporcion), var(--por-alto), var(--por-tarjetas))
+    );
+  }
+}
+
 /* Colores de estaciones y de sus parámetros. `static`: Tailwind v4 solo emite
    las variables de @theme que usa alguna clase, y estas se usan casi todas
    desde JS (`colorSerie()` en lib/estaciones.ts devuelve

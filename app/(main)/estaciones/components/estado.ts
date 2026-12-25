@@ -15,6 +15,13 @@ import type { EstadoMinuto } from "@/lib/location/historia";
 const CELESTE_LINEA = "#259da0";
 
 /**
+ * Los íconos de Meteorológica y Cabina y la flecha del viento: el mismo tono, más
+ * oscuro (5,5 sobre blanco). Son trazos finos de 15 px, y con el celeste de las curvas
+ * se veían lavados.
+ */
+export const CELESTE_ICONO = "#187478";
+
+/**
  * Texto en el gráfico, línea de la curva, relleno bajo ella, valor de una tarjeta de
  * lectura, pastilla del estado y borde de la tarjeta elegida, en ese estado.
  */

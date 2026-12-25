@@ -73,6 +73,8 @@ const ARRIBA = 26;
 const ABAJO = 26;
 /** Desde qué ancho por día entra su valor encima de la barra. */
 const LUGAR_DEL_VALOR = 34;
+/** Y desde cuál entran todas las fechas sin tocarse. */
+const LUGAR_DE_LA_FECHA = 40;
 
 /**
  * Los últimos 14 días cerrados, una barra por día desde CERO (el largo de una barra
@@ -112,6 +114,7 @@ export function Diario({
       (base - ARRIBA);
   const dibuja = ancho > 0 && alto > 0 && resumen.conDato > 0;
   const conValor = paso >= LUGAR_DEL_VALOR;
+  const cadaFecha = paso >= LUGAR_DE_LA_FECHA ? 1 : conValor ? 2 : 3;
 
   const mover = (e: PointerEvent<HTMLDivElement>) => {
     const caja = e.currentTarget.getBoundingClientRect();
@@ -217,8 +220,8 @@ export function Diario({
                         }
                       />
                     )}
-                    {/* Con poco lugar, una fecha de por medio; la de ayer, siempre. */}
-                    {(conValor || (n - 1 - i) % 3 === 0) && (
+                    {/* Con poco lugar, una fecha cada dos o tres días; la de ayer, siempre. */}
+                    {(n - 1 - i) % cadaFecha === 0 && (
                       <text x={x(i)} y={alto - 4} textAnchor="middle">
                         {diaDeFecha(d)}
                       </text>

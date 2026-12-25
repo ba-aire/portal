@@ -35,6 +35,15 @@
     width: 320px;
   }
 }
+/* En una ventana baja (una notebook al 150 %) el recuadro tapa las teclas: debajo de
+   la consola no hay lugar y, aun escondido, hacía scrollear la página. */
+@container estacion (min-width: 900px) {
+  @media (max-height: 690px) {
+    .davis .fr-ficha {
+      top: calc(100% - 26px);
+    }
+  }
+}
 
 .dv {
   padding: 3.6cqi 3.6cqi 3.2cqi;

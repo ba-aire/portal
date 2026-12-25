@@ -12,7 +12,7 @@ import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import { TEXTO, TEXTO_LECTURA } from "./escala";
-import { sinLectura } from "./estado";
+import { CELESTE_ICONO, sinLectura } from "./estado";
 import { cardinalEntero, formatoValor } from "./formato";
 import { FrenteDavis } from "./frentes/davis";
 import { SUPERFICIE, TituloSeccion } from "./seccion";
@@ -101,11 +101,14 @@ function Brujula({ grados }: { grados: number | null }) {
         </text>
       ))}
       {grados != null && (
-        <g transform={`rotate(${(grados + 180) % 360} 44 44)`} fill="#259da0">
+        <g
+          transform={`rotate(${(grados + 180) % 360} 44 44)`}
+          fill={CELESTE_ICONO}
+        >
           <path d="M44 21 L52.5 46 L44 41 L35.5 46Z" />
           <path
             d="M44 41V64"
-            stroke="#259da0"
+            stroke={CELESTE_ICONO}
             strokeWidth="2.6"
             strokeLinecap="round"
           />
@@ -142,7 +145,7 @@ export function RenglonDato({
       )}
     >
       <dt className="flex grow items-center gap-2">
-        <Icono aria-hidden className="size-[15px] text-[#259da0]" />
+        <Icono aria-hidden className="size-[15px]" color={CELESTE_ICONO} />
         {rotulo}
       </dt>
       <dd className="flex items-center gap-3">
