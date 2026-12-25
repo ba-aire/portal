@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, Loader2 } from "lucide-react";
+import type { CSSProperties } from "react";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
 import { usePublicarAvisos } from "@/hooks/useAvisos";
 import useHistoria, { useDias } from "@/hooks/useHistoria";
@@ -20,11 +21,11 @@ import { Cabina } from "./cabina";
 import { EncabezadoEstacion } from "./encabezado";
 import { ESCALA_ESTACION } from "./escala";
 import { textoZona } from "./formato";
-import { CilindrosConectados } from "./frentes/cilindros";
+import { altoCilindros, CilindrosConectados } from "./frentes/cilindros";
 import { FUENTES_FRENTE } from "./frentes/fuentes";
-import { GrillaFrentes } from "./grilla-frentes";
+import { enDosColumnas, GrillaFrentes } from "./grilla-frentes";
 import { Lecturas } from "./lecturas";
-import { Meteorologica } from "./meteorologica";
+import { Meteorologica, tieneMeteo } from "./meteorologica";
 import { useVista } from "./vista";
 
 export default function Station({
@@ -47,6 +48,12 @@ export default function Station({
   const [vista, setVista] = useVista();
   const frentes = vista === "frentes";
   const tarjetas = data ? tarjetasDeEstacion(instrumentos ?? [], data) : [];
+  // La consola toma el ancho que dejan libre dos columnas de frentes (frentes.css).
+  const consolaCrece =
+    frentes &&
+    data != null &&
+    enDosColumnas(tarjetas.length) &&
+    tieneMeteo(data, instrumentos);
   usePublicarAvisos(
     location,
     data && instrumentos && !cortado ? avisosDe(instrumentos, data) : null,
@@ -115,7 +122,18 @@ export default function Station({
         )}
 
         {data && recibido != null && (
-          <div className="flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4">
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4",
+              consolaCrece && "frentes-y-consola",
+            )}
+            style={
+              {
+                "--filas": Math.ceil(tarjetas.length / 2),
+                "--alto-cilindros": altoCilindros(cilindros.length),
+              } as CSSProperties
+            }
+          >
             {frentes ? (
               <GrillaFrentes tarjetas={tarjetas} historia={historia} />
             ) : (

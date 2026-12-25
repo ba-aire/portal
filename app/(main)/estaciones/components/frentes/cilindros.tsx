@@ -85,6 +85,17 @@ function Dibujo({ gas, solo }: { gas: string; solo: boolean }) {
   );
 }
 
+/**
+ * El alto de la sección en dos columnas, para el ancho de la consola (frentes.css):
+ * el dibujo más el título y, con dos o tres, los tres renglones de abajo.
+ */
+export const altoCilindros = (n: number) =>
+  n === 0
+    ? "0px"
+    : n === 1
+      ? "calc(clamp(128px, 100dvh - 760px, 160px) + 32px)"
+      : "calc(clamp(92px, 100dvh - 760px, 160px) + 86px)";
+
 /** «1 año y 10 meses»: si no entra en un renglón, se corta solo antes de la «y». */
 const enDosRenglones = (plazo: string) =>
   plazo

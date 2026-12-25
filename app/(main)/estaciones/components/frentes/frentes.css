@@ -478,6 +478,34 @@
   }
 }
 
+/* Con dos columnas de frentes, en un monitor manda el alto y sobraba ancho entre
+   ellos y la consola Davis: ese ancho lo toma la consola (`--riel`, 272 px o más),
+   hasta donde entre con los cilindros debajo sin scroll. Los frentes no ceden nada.
+   191 px es lo que ocupan arriba y abajo de los frentes el encabezado, el título y
+   los márgenes; 1.41, el alto de la consola por cada píxel de ancho. */
+@container estacion (min-width: 900px) {
+  .frentes-y-consola {
+    --alto-frentes: calc(100dvh - 191px);
+    --ancho-frentes: calc(
+      (var(--alto-frentes) - (var(--filas) - 1) * var(--frentes-gap)) /
+      var(--filas) *
+      4.8 +
+      var(--frentes-gap)
+    );
+    --riel: max(
+      272px,
+      min(
+        100cqw -
+        48px -
+        16px -
+        var(--ancho-frentes),
+        (var(--alto-frentes) - 16px - var(--alto-cilindros)) /
+        1.41
+      )
+    );
+  }
+}
+
 /* El recuadro con los datos del equipo, al pasar el mouse o llegar con Tab:
    también el de la consola meteorológica. No recibe el mouse: tapaba al equipo
    de abajo y no dejaba llegar a él. */

@@ -4,7 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Cabina } from "@/app/(main)/estaciones/components/cabina";
 import { TONO } from "@/app/(main)/estaciones/components/estado";
-import { CilindrosConectados } from "@/app/(main)/estaciones/components/frentes/cilindros";
+import {
+  altoCilindros,
+  CilindrosConectados,
+} from "@/app/(main)/estaciones/components/frentes/cilindros";
 import { FrenteDavis } from "@/app/(main)/estaciones/components/frentes/davis";
 import {
   datosDeFicha,
@@ -338,6 +341,14 @@ describe("Cabina", () => {
     expect(renderToStaticMarkup(<CilindrosConectados cilindros={[]} />)).toBe(
       "",
     );
+  });
+
+  it("la consola deja debajo el lugar de los cilindros que hay", () => {
+    expect(altoCilindros(0)).toBe("0px");
+    // Uno solo lleva sus datos al costado: ocupa menos alto que dos o tres.
+    expect(altoCilindros(1)).toContain("+ 32px");
+    expect(altoCilindros(2)).toContain("+ 86px");
+    expect(altoCilindros(3)).toBe(altoCilindros(2));
   });
 
   it("cuenta los que están OK, y la pastilla es solo para el que no lo está", () => {
