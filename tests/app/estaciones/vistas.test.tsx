@@ -3,7 +3,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Cabina } from "@/app/(main)/estaciones/components/cabina";
-import { CELESTE_LINEA, TONO } from "@/app/(main)/estaciones/components/estado";
+import { TONO } from "@/app/(main)/estaciones/components/estado";
 import { FrenteDavis } from "@/app/(main)/estaciones/components/frentes/davis";
 import {
   datosDeFicha,
@@ -100,8 +100,8 @@ describe("Lecturas", () => {
     )?.[0];
     expect(elegida).toContain("Dióxido de nitrógeno");
     expect(elegida).not.toContain("title=");
-    // Solo ella lleva el borde celeste de las curvas.
-    const borde = `border-[${CELESTE_LINEA}]`;
+    // Solo ella lleva el borde del color de su estado.
+    const { borde } = TONO.ok;
     expect(elegida).toContain(borde);
     expect(html.split(borde)).toHaveLength(2);
     expect(html).not.toContain("Alarma");
@@ -110,6 +110,24 @@ describe("Lecturas", () => {
   it("en alarma lo dice, no solo con el color", () => {
     expect(lecturas([nox], conNox("a"))).toContain("Alarma equipo");
   });
+
+  it.each([
+    ["z", "calibracion"],
+    ["a", "alarma"],
+  ] as const)(
+    "con status %s, la pastilla y el borde de la elegida son del color de %s",
+    (status, e) => {
+      const html = lecturas([nox], conNox(status));
+      expect(html.split(TONO[e].borde)).toHaveLength(2);
+      expect(html).not.toContain(TONO.ok.borde);
+      expect(html).toContain(TONO[e].pastilla);
+      // Solo se mueve la alarma, y no para quien pidió menos movimiento.
+      expect(html.includes("animate-halo")).toBe(e === "alarma");
+      expect(html.split("animate-halo")).toHaveLength(
+        html.split(/animate-halo[^"]*motion-reduce:hidden/).length,
+      );
+    },
+  );
 
   it("una sola lectura lleva su tarjeta, que no elige nada", () => {
     const html = lecturas(
@@ -252,7 +270,7 @@ describe("Una tarjeta de Lecturas", () => {
       expect(html).not.toContain("--linea");
       expect(html).not.toContain("color-mix");
       expect(html).toContain("border-border bg-white");
-      // Las tres lecturas y el gráfico; la elegida cambia el borde por el celeste.
+      // Las tres lecturas y el gráfico; la elegida cambia el borde por el de su estado.
       expect(html.match(/class="[^"]*bg-white shadow-tarjeta/g)).toHaveLength(
         4,
       );

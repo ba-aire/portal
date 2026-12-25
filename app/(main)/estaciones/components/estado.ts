@@ -12,11 +12,11 @@ import type { EstadoMinuto } from "@/lib/location/historia";
  * El celeste de la marca (`--secondary`), oscurecido para que una línea fina se vea
  * sobre blanco: el original tiene un contraste de 1,5 y este de 3,3.
  */
-export const CELESTE_LINEA = "#259da0";
+const CELESTE_LINEA = "#259da0";
 
 /**
  * Texto en el gráfico, línea de la curva, relleno bajo ella, valor de una tarjeta de
- * lectura, pastilla del estado y su texto en la tarjeta, en ese estado.
+ * lectura, pastilla del estado y borde de la tarjeta elegida, en ese estado.
  */
 export const TONO: Record<
   EstadoFrente,
@@ -26,7 +26,7 @@ export const TONO: Record<
     fondo: string;
     valor: string;
     pastilla: string;
-    letra: string;
+    borde: string;
   }
 > = {
   ok: {
@@ -36,7 +36,7 @@ export const TONO: Record<
     valor: "#1f8a8e",
     pastilla:
       "rounded-md border border-[#075a44]/30 bg-[#cdf2e0] px-1.5 py-px text-[#075a44]",
-    letra: "text-[#075a44]",
+    borde: "border-[#259da0] ring-1 ring-[#259da0]",
   },
   calibracion: {
     texto: "#805c00",
@@ -45,7 +45,7 @@ export const TONO: Record<
     valor: "#b68906",
     pastilla:
       "rounded-md border border-[#6d4e02]/30 bg-[#fbeabc] px-1.5 py-px text-[#6d4e02]",
-    letra: "text-[#6d4e02]",
+    borde: "border-[#b68906] ring-1 ring-[#b68906]",
   },
   alarma: {
     texto: "#b83646",
@@ -54,7 +54,7 @@ export const TONO: Record<
     valor: "#d24b58",
     pastilla:
       "rounded-md border border-[#972334]/30 bg-[#ffced1] px-1.5 py-px text-[#972334]",
-    letra: "text-[#972334]",
+    borde: "border-[#d24b58] ring-1 ring-[#d24b58]",
   },
   sindatos: {
     texto: "#546a78",
@@ -62,7 +62,7 @@ export const TONO: Record<
     fondo: "transparent",
     valor: "#546a78",
     pastilla: "text-[#546a78]",
-    letra: "text-[#546a78]",
+    borde: "border-[#546a78] ring-1 ring-[#546a78]",
   },
 };
 

@@ -121,6 +121,20 @@
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* El punto de una alarma en /estaciones: una onda lenta que sale de él. */
+  --animate-halo: halo 1.8s ease-out infinite;
+
+  @keyframes halo {
+    from {
+      transform: scale(1);
+      opacity: 0.65;
+    }
+    70%,
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
 
   @keyframes accordion-down {
     from {

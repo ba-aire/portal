@@ -43,8 +43,8 @@ export const esAnormal = (e: EstadoFrente) =>
 
 /**
  * Una lectura: su código, la unidad, el valor y la hora de la muestra. El estado lo
- * dicen el color del valor (celeste si está OK) y, si no lo está, también un texto; el
- * OK queda para los lectores de pantalla. La curva es la del gráfico de abajo, que la
+ * dicen el color del valor (celeste si está OK) y, si no lo está, también una pastilla,
+ * con un halo en su punto si es una alarma; el OK queda para los lectores de pantalla. La curva es la del gráfico de abajo, que la
  * tarjeta elige. Miden lo mismo en todas las estaciones y pantallas. La única
  * de su estación no elige nada y no es un botón.
  */
@@ -61,12 +61,12 @@ function Tarjeta({
 }) {
   const sinDatos = t.estado === "sindatos";
   const clase = cn(
-    "flex min-w-0 flex-col justify-between px-3.5 pt-2.5 pb-2.5 text-left text-[#4a626f] [container:tarjeta/inline-size] mediana:min-h-[104px]",
+    "flex min-w-0 flex-col justify-between px-3.5 pt-2.5 pb-2.5 text-left text-[#39666b] [container:tarjeta/inline-size] mediana:min-h-[104px]",
     SUPERFICIE,
     // Punteada si el equipo no transmite.
     sinDatos && "border-dashed border-[#8fa5b1]",
-    // La elegida, con el borde celeste (CELESTE_LINEA).
-    elegida && "border-[#259da0] ring-1 ring-[#259da0]",
+    // La elegida, con el borde del color de su estado.
+    elegida && TONO[t.estado].borde,
     // Con el mouse encima se levanta: la misma sombra, más alta.
     onElegir
       ? "outline-hidden transition-shadow duration-150 ease-out hover:shadow-tarjeta-alta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid"
@@ -75,7 +75,7 @@ function Tarjeta({
   const contenido = (
     <>
       <span className="flex items-baseline justify-between gap-1.5">
-        <b className={cn("font-bold", TEXTO_LECTURA.codigo)}>
+        <b className={cn("font-bold text-primary", TEXTO_LECTURA.codigo)}>
           <span className="sr-only">{NOMBRE_LECTURA[l.codigo]} </span>
           <ConSubindices texto={l.parametro} />
         </b>
@@ -94,9 +94,10 @@ function Tarjeta({
       </span>
       <span
         className={cn(
-          "flex items-baseline justify-between gap-1.5 whitespace-nowrap font-medium leading-snug tabular-nums",
+          // Si la pastilla no entra al lado de la hora, va abajo.
+          "flex flex-wrap items-baseline justify-between gap-1.5 whitespace-nowrap font-medium leading-snug tabular-nums",
           TEXTO_LECTURA.estado,
-          sinDatos && [TONO.sindatos.letra, "whitespace-normal"],
+          sinDatos && [TONO.sindatos.pastilla, "whitespace-normal"],
         )}
       >
         {sinDatos || !t.ultima ? (
@@ -113,7 +114,22 @@ function Tarjeta({
             {t.estado === "ok" ? (
               <span className="sr-only">Estado: {textoEstado(t.status)}</span>
             ) : (
-              <b className={cn("font-bold", TONO[t.estado].letra)}>
+              // El margen negativo: la pastilla no agranda la tarjeta.
+              <b
+                className={cn(
+                  "-my-0.5 inline-flex items-center gap-1.5 font-bold",
+                  TONO[t.estado].pastilla,
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="relative size-[7px] shrink-0 rounded-full"
+                  style={{ backgroundColor: TONO[t.estado].linea }}
+                >
+                  {t.estado === "alarma" && (
+                    <span className="absolute inset-0 animate-halo rounded-full bg-inherit motion-reduce:hidden" />
+                  )}
+                </span>
                 <span className={TARJETA_ANGOSTA.estadoEntero}>
                   {textoEstado(t.status)}
                 </span>
