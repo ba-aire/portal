@@ -38,7 +38,7 @@ export function conUnidad(n: number, unidad: string) {
 /** "Cabina La Boca", "Service externo": como se elige un sitio. */
 export function nombreDeSitio(s: { sitio_nombre: string; sitio_tipo: string }) {
   return s.sitio_tipo === "cabina"
-    ? `Cabina ${s.sitio_nombre}`
+    ? `Estación ${s.sitio_nombre}`
     : s.sitio_nombre;
 }
 

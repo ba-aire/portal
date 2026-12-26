@@ -93,7 +93,7 @@ export function CampoSitio({
         <SelectContent>
           {sitios.map((s) => (
             <SelectItem key={s.sitio_code} value={s.sitio_code}>
-              {s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre}
+              {s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre}
             </SelectItem>
           ))}
         </SelectContent>
@@ -102,12 +102,12 @@ export function CampoSitio({
   );
 }
 
-/** Cuándo pasó, en hora de Buenos Aires. */
+/** La fecha y hora del hecho, en hora de Buenos Aires. */
 export function CampoInstante({
   id,
   valor,
   onCambio,
-  etiqueta = "Cuándo pasó (hora de Buenos Aires)",
+  etiqueta = "Fecha y hora (Buenos Aires)",
 }: {
   id: string;
   valor: string;

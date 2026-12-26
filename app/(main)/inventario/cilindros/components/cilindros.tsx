@@ -1,10 +1,8 @@
 "use client";
 
-import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,8 +11,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { withBasePath } from "@/lib/base-path";
+import { fabricantesConocidos } from "@/lib/inventario/cilindros/formulario";
 import {
+  type Cilindro,
   GASES_CILINDRO,
   VENCE_PRONTO_DIAS,
 } from "@/lib/inventario/cilindros/models";
@@ -22,8 +21,12 @@ import {
   ESTADOS_FILTRO,
   type EstadoFiltro,
   filtrarCilindros,
-  formatearFecha,
   textoConcentracion,
+  textoNumero,
+  USOS_FILTRO,
+  type UsoCilindro,
+  VIGENCIAS_FILTRO,
+  type Vigencia,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 import type { CatalogoInventario } from "@/lib/inventario/models";
@@ -35,15 +38,26 @@ import {
   TODAS,
 } from "../../components/filtros";
 import MarcoInventario from "../../components/marco";
-import { Proveedores } from "../../components/proveedores";
-import { BadgeConectado, BadgeVigencia } from "./badges";
+import {
+  BotonVerFicha,
+  LISTA_TARJETAS,
+  TarjetaInventario,
+} from "../../components/tarjeta";
+import { UsoDelCilindro } from "../../components/uso";
+import { Vencimiento } from "./badges";
 import NuevoCilindro from "./nuevo-cilindro";
 import RegistrarMovimientoCilindro from "./registrar-movimiento";
 import { useCilindros } from "./use-cilindros";
 
 const NOMBRE_GAS = { co: "CO", no: "NO", so2: "SO₂" } as const;
 
-/** «7 cilindros: 3 conectados, 2 vencidos, 1 vence en 90 días o menos». */
+/** «un año o menos»: el plazo de «próximo a vencer», dicho como se lee. */
+const PLAZO_PRONTO =
+  VENCE_PRONTO_DIAS === 365
+    ? "un año o menos"
+    : `${VENCE_PRONTO_DIAS} días o menos`;
+
+/** «7 cilindros: 3 conectados, 2 vencidos, 1 vence en un año o menos». */
 function resumen(
   visibles: { en_uso: boolean; de_baja: boolean; dias_para_vencer: number }[],
   total: number,
@@ -59,17 +73,59 @@ function resumen(
       `${conectados} ${conectados === 1 ? "conectado" : "conectados"}`,
     vencidos > 0 && `${vencidos} ${vencidos === 1 ? "vencido" : "vencidos"}`,
     pronto > 0 &&
-      `${pronto} ${pronto === 1 ? "vence" : "vencen"} en ${VENCE_PRONTO_DIAS} días o menos`,
+      `${pronto} ${pronto === 1 ? "vence" : "vencen"} en ${PLAZO_PRONTO}`,
   ].filter(Boolean);
   const cilindros = n === 1 ? "cilindro" : "cilindros";
   return partes.length > 0
-    ? `${cuenta} ${cilindros}: ${partes.join(", ")}.`
-    : `${cuenta} ${cilindros}.`;
+    ? `${cuenta} ${cilindros}: ${partes.join(", ")}`
+    : `${cuenta} ${cilindros}`;
+}
+
+function Ubicacion({ cilindro: c }: { cilindro: Cilindro }) {
+  return c.de_baja ? (
+    <span className="text-muted-foreground">De baja</span>
+  ) : (
+    (c.sitio_nombre ?? "—")
+  );
 }
 
 /**
+ * La concentración a la izquierda, como las demás columnas, con cifras
+ * tabulares y la unidad en gris: el número es lo que se lee. La regla de
+ * alinear los números a la derecha sirve para comparar magnitudes o sumar, y
+ * acá no se compara ni se suma: cada cilindro es de su gas y su escala
+ * (4.005 ppm de CO, 79,6 ppm de NO). Se lee con el gas, «CO 4.005 ppm».
+ */
+function ConcentracionCelda({ cilindro: c }: { cilindro: Cilindro }) {
+  return (
+    <span className="whitespace-nowrap tabular-nums">
+      {textoNumero(c.concentracion)}{" "}
+      <span className="text-muted-foreground">{c.unidad}</span>
+    </span>
+  );
+}
+
+function ProveedorCelda({ cilindro: c }: { cilindro: Cilindro }) {
+  return c.proveedor ? (
+    c.proveedor
+  ) : (
+    <span className="text-muted-foreground">—</span>
+  );
+}
+
+const COLUMNA = "whitespace-nowrap pr-3";
+const ACCIONES = "w-px whitespace-nowrap pr-3";
+// Anchos del marco (`@container/marco`), como en Equipos: la tabla con el texto
+// de los botones pide ~995 px; sin él, ~880 (medido con los datos de dev). Debajo,
+// una tarjeta por cilindro.
+const SOLO_TABLA = "hidden @min-[900px]/marco:block";
+const SOLO_TARJETAS = "@min-[900px]/marco:hidden";
+const TEXTO_BOTON = "hidden @min-[1010px]/marco:inline";
+
+/**
  * Todos los cilindros de gas patrón en una tabla, con filtros. Cada uno lleva
- * a su ficha, donde está su certificado y su historia.
+ * a su ficha, donde está su certificado (con el PDF) y su historia: la tabla
+ * no muestra el certificado (BAIRE-152).
  */
 export default function Cilindros({
   catalogo,
@@ -82,6 +138,8 @@ export default function Cilindros({
   const [texto, setTexto] = useState("");
   const [sitio, setSitio] = useState(TODAS);
   const [gas, setGas] = useState(TODAS);
+  const [uso, setUso] = useState(TODAS);
+  const [vigenciaFiltro, setVigenciaFiltro] = useState(TODAS);
   const [estado, setEstado] = useState<EstadoFiltro>("activos");
 
   const visibles = useMemo(
@@ -90,41 +148,74 @@ export default function Cilindros({
         texto,
         sitio: sitio === TODAS ? null : sitio,
         gas: gas === TODAS ? null : gas,
+        uso: uso === TODAS ? null : (uso as UsoCilindro),
+        vigencia:
+          vigenciaFiltro === TODAS ? null : (vigenciaFiltro as Vigencia),
         estado,
       }),
-    [cilindros, texto, sitio, gas, estado],
+    [cilindros, texto, sitio, gas, uso, vigenciaFiltro, estado],
   );
 
   return (
     <MarcoInventario
       titulo="Cilindros"
-      descripcion={`Los cilindros de gas patrón: su certificado, dónde está cada uno y cuáles están conectados. Se marcan los vencidos y los que vencen en ${VENCE_PRONTO_DIAS} días o menos.`}
+      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. Debajo de cada vencimiento dice cuánto falta: en ámbar si vence en ${PLAZO_PRONTO}, en rojo si ya venció.`}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
       onRecargar={recargar}
       llenarAlto
       acciones={
-        puedeEditar && (
-          <>
-            <Proveedores proveedores={proveedores} onCambio={recargar} />
-            {catalogo && (
-              <NuevoCilindro
-                catalogo={catalogo}
-                proveedores={proveedores}
-                onProveedores={recargar}
-              />
-            )}
-          </>
+        puedeEditar &&
+        catalogo && (
+          <NuevoCilindro
+            catalogo={catalogo}
+            proveedores={proveedores}
+            onProveedores={recargar}
+            fabricantes={fabricantesConocidos(cilindros ?? [])}
+          />
         )
       }
     >
-      <FilaFiltros>
-        <Buscador
-          id="cilindros-buscar"
-          valor={texto}
-          onCambio={setTexto}
-          placeholder="Número o certificado"
+      <FilaFiltros
+        buscador={
+          <Buscador
+            id="cilindros-buscar"
+            valor={texto}
+            onCambio={setTexto}
+            placeholder="Número o certificado"
+          />
+        }
+        activos={
+          [gas, vigenciaFiltro, sitio, uso].filter((v) => v !== TODAS).length +
+          (estado !== "activos" ? 1 : 0)
+        }
+        onLimpiar={() => {
+          setGas(TODAS);
+          setVigenciaFiltro(TODAS);
+          setSitio(TODAS);
+          setUso(TODAS);
+          setEstado("activos");
+        }}
+        resultado={cilindros && resumen(visibles, cilindros.length)}
+      >
+        <Selector
+          id="cilindros-gas"
+          etiqueta="Gas"
+          valor={gas}
+          onCambio={setGas}
+          todas="Todos"
+          opciones={GASES_CILINDRO.map((g) => ({
+            valor: g,
+            texto: NOMBRE_GAS[g],
+          }))}
+        />
+        <Selector
+          id="cilindros-vigencia"
+          etiqueta="Vigencia"
+          valor={vigenciaFiltro}
+          onCambio={setVigenciaFiltro}
+          opciones={VIGENCIAS_FILTRO}
         />
         <Selector
           id="cilindros-sitio"
@@ -133,20 +224,16 @@ export default function Cilindros({
           onCambio={setSitio}
           opciones={sitiosActivos(catalogo?.sitios ?? []).map((s) => ({
             valor: s.sitio_code,
-            texto: s.tipo === "cabina" ? `Cabina ${s.nombre}` : s.nombre,
+            texto: s.tipo === "cabina" ? `Estación ${s.nombre}` : s.nombre,
           }))}
         />
         <Selector
-          id="cilindros-gas"
-          etiqueta="Gas"
-          valor={gas}
-          onCambio={setGas}
+          id="cilindros-uso"
+          etiqueta="Uso"
+          valor={uso}
+          onCambio={setUso}
           todas="Todos"
-          ancho="w-32"
-          opciones={GASES_CILINDRO.map((g) => ({
-            valor: g,
-            texto: NOMBRE_GAS[g],
-          }))}
+          opciones={USOS_FILTRO}
         />
         <Selector
           id="cilindros-estado"
@@ -154,7 +241,7 @@ export default function Cilindros({
           valor={estado}
           onCambio={(v) => setEstado(v as EstadoFiltro)}
           todas={null}
-          ancho="w-52"
+          predeterminado="activos"
           opciones={ESTADOS_FILTRO.map((e) => ({
             valor: e.valor,
             texto: e.texto,
@@ -162,34 +249,72 @@ export default function Cilindros({
         />
       </FilaFiltros>
 
-      {cilindros && (
-        <p className="text-sm text-muted-foreground">
-          {resumen(visibles, cilindros.length)}
-        </p>
+      {visibles.length > 0 && (
+        // Angosto: una tarjeta por cilindro con lo mismo que la fila.
+        <ul className={`${SOLO_TARJETAS} ${LISTA_TARJETAS}`}>
+          {visibles.map((c) => (
+            <li key={c.cilindro_id}>
+              <TarjetaInventario
+                href={`/inventario/cilindros/${c.cilindro_id}`}
+                titulo={
+                  <>
+                    <ConSubindices texto={c.gas} /> · {textoConcentracion(c)}
+                  </>
+                }
+                subtitulo={
+                  <span className="font-mono">{c.numero_cilindro}</span>
+                }
+                datos={[
+                  ["Ubicación", <Ubicacion key="u" cilindro={c} />],
+                  ["Uso", <UsoDelCilindro key="uso" cilindro={c} />],
+                  ["Vence", <Vencimiento key="v" cilindro={c} />],
+                  ["Proveedor", <ProveedorCelda key="p" cilindro={c} />],
+                ]}
+                acciones={
+                  <>
+                    {puedeEditar && catalogo && (
+                      <RegistrarMovimientoCilindro
+                        cilindro={c}
+                        catalogo={catalogo}
+                        onRegistrado={recargar}
+                        compacto
+                      />
+                    )}
+                    <BotonVerFicha
+                      href={`/inventario/cilindros/${c.cilindro_id}`}
+                      de={`del cilindro ${c.numero_cilindro}`}
+                    />
+                  </>
+                }
+              />
+            </li>
+          ))}
+        </ul>
       )}
       {visibles.length > 0 && (
         // Scrollea la tabla, no la página, como la de Equipos.
-        <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto">
+        <div
+          className={`${SOLO_TABLA} overflow-x-auto rounded-lg border border-border bg-white shadow-sm md:min-h-0 md:overflow-y-auto`}
+        >
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Número</TableHead>
-                <TableHead>Gas</TableHead>
-                <TableHead className="text-right">Concentración</TableHead>
-                <TableHead>Ubicación</TableHead>
-                <TableHead>Certificado</TableHead>
-                <TableHead>Vencimiento</TableHead>
-                <TableHead>Proveedor</TableHead>
-                {puedeEditar && <TableHead />}
-                <TableHead>
-                  <span className="sr-only">Ficha</span>
+                <TableHead className={COLUMNA}>Número</TableHead>
+                <TableHead className={COLUMNA}>Gas</TableHead>
+                <TableHead className={COLUMNA}>Concentración</TableHead>
+                <TableHead className={COLUMNA}>Ubicación</TableHead>
+                <TableHead className={COLUMNA}>Uso</TableHead>
+                <TableHead className={COLUMNA}>Vencimiento</TableHead>
+                <TableHead className={COLUMNA}>Proveedor</TableHead>
+                <TableHead className={ACCIONES}>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visibles.map((c) => (
                 <TableRow key={c.cilindro_id}>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">
+                  <TableCell className={`${COLUMNA} font-mono text-xs`}>
                     <Link
                       href={`/inventario/cilindros/${c.cilindro_id}`}
                       className="text-primary underline-offset-4 hover:underline"
@@ -197,77 +322,41 @@ export default function Cilindros({
                       {c.numero_cilindro}
                     </Link>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap font-medium text-primary">
+                  <TableCell className={`${COLUMNA} font-medium text-primary`}>
                     <ConSubindices texto={c.gas} />
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums">
-                    {textoConcentracion(c)}
+                  <TableCell className={COLUMNA}>
+                    <ConcentracionCelda cilindro={c} />
                   </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="whitespace-nowrap">
-                        {c.de_baja ? "De baja" : (c.sitio_nombre ?? "—")}
-                      </span>
-                      {c.en_uso && <BadgeConectado />}
-                    </div>
+                  <TableCell className={COLUMNA}>
+                    <Ubicacion cilindro={c} />
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs">{c.certificado}</span>
-                      {c.certificado_documento_id !== null && (
-                        <a
-                          href={withBasePath(
-                            `/api/inventario/documentos/${c.certificado_documento_id}`,
-                          )}
-                          target="_blank"
-                          rel="noopener"
-                          className="text-primary hover:text-secondary"
-                          title={`Abrir el PDF (${c.certificado_archivo})`}
-                          aria-label={`PDF del certificado ${c.certificado}`}
-                        >
-                          <FileText className="h-4 w-4" />
-                        </a>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      del {formatearFecha(c.certificado_el)}
-                    </div>
+                  <TableCell className={COLUMNA}>
+                    <UsoDelCilindro cilindro={c} />
                   </TableCell>
-                  <TableCell>
-                    {c.de_baja ? (
-                      <span className="whitespace-nowrap text-muted-foreground">
-                        {formatearFecha(c.vence_el)}
-                      </span>
-                    ) : (
-                      <BadgeVigencia cilindro={c} />
-                    )}
+                  <TableCell className={COLUMNA}>
+                    <Vencimiento cilindro={c} />
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {c.proveedor ?? (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                  <TableCell className={COLUMNA}>
+                    <ProveedorCelda cilindro={c} />
                   </TableCell>
-                  {puedeEditar && (
-                    <TableCell className="text-right">
-                      {catalogo && (
+                  <TableCell className={ACCIONES}>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {puedeEditar && catalogo && (
                         <RegistrarMovimientoCilindro
                           cilindro={c}
                           catalogo={catalogo}
                           onRegistrado={recargar}
+                          compacto
+                          claseTexto={TEXTO_BOTON}
                         />
                       )}
-                    </TableCell>
-                  )}
-                  <TableCell className="w-0 pr-3 text-right">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
+                      <BotonVerFicha
                         href={`/inventario/cilindros/${c.cilindro_id}`}
-                        aria-label={`Ficha del cilindro ${c.numero_cilindro}`}
-                      >
-                        <FileText />
-                        Ficha
-                      </Link>
-                    </Button>
+                        de={`del cilindro ${c.numero_cilindro}`}
+                        claseTexto={TEXTO_BOTON}
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

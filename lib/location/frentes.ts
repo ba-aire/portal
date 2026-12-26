@@ -17,10 +17,10 @@ import type { FullLocationData } from "./models";
 
 /** Measurements de analizadores, en el orden en que se muestran. */
 export const MEASUREMENTS_ANALIZADOR = [
-  "co",
   "nox",
-  "o3",
+  "co",
   "so2",
+  "o3",
   "pm10",
   "pm25",
 ] as const;
@@ -30,7 +30,9 @@ export type MeasurementAnalizador = (typeof MEASUREMENTS_ANALIZADOR)[number];
 export type EstadoFrente = "ok" | "alarma" | "calibracion" | "sindatos";
 
 export interface Lectura {
-  /** Rótulo con subíndices Unicode (NO₂, PM₂.₅), como en items.ts. */
+  /** La columna de bronze, igual al parameter_code: no, no2, nox, co... */
+  codigo: string;
+  /** Rótulo con subíndices Unicode (NO₂, PM₂.₅). */
   parametro: string;
   unidad: string;
   decimales: number;
@@ -44,31 +46,89 @@ export interface TarjetaAnalizador {
   instrumento: InstrumentoVigente | null;
   lecturas: Lectura[];
   estado: EstadoFrente;
+  /** El status crudo de bronze (k, a, z...), o null sin lectura. */
+  status: string | null;
   /** Lo que muestra la pantalla en el lugar del modo (SAMPLE, ZERO, SPAN...). */
   modo: string;
   /** Instante de la última lectura, o null si no hay. */
   hora: Date | null;
+  /** Lo mismo, aunque esa lectura ya haya vencido: «Sin lectura hace 8 min». */
+  ultima: Date | null;
 }
 
 type Campo = keyof FullLocationData;
 
 const PARAMETROS: Record<
   MeasurementAnalizador,
-  { parametro: string; unidad: string; decimales: number; campo: Campo }[]
+  (Omit<Lectura, "valor"> & { campo: Campo })[]
 > = {
-  co: [{ parametro: "CO", unidad: "ppm", decimales: 2, campo: "co_mean" }],
-  nox: [
-    { parametro: "NO", unidad: "ppb", decimales: 1, campo: "no_mean" },
-    { parametro: "NO₂", unidad: "ppb", decimales: 1, campo: "no2_mean" },
-    { parametro: "NOₓ", unidad: "ppb", decimales: 1, campo: "nox_mean" },
+  co: [
+    {
+      codigo: "co",
+      parametro: "CO",
+      unidad: "ppm",
+      decimales: 2,
+      campo: "co_mean",
+    },
   ],
-  o3: [{ parametro: "O₃", unidad: "ppb", decimales: 1, campo: "o3_mean" }],
-  so2: [{ parametro: "SO₂", unidad: "ppb", decimales: 1, campo: "so2_mean" }],
+  nox: [
+    {
+      codigo: "no",
+      parametro: "NO",
+      unidad: "ppb",
+      decimales: 1,
+      campo: "no_mean",
+    },
+    {
+      codigo: "no2",
+      parametro: "NO₂",
+      unidad: "ppb",
+      decimales: 1,
+      campo: "no2_mean",
+    },
+    {
+      codigo: "nox",
+      parametro: "NOₓ",
+      unidad: "ppb",
+      decimales: 1,
+      campo: "nox_mean",
+    },
+  ],
+  o3: [
+    {
+      codigo: "o3",
+      parametro: "O₃",
+      unidad: "ppb",
+      decimales: 1,
+      campo: "o3_mean",
+    },
+  ],
+  so2: [
+    {
+      codigo: "so2",
+      parametro: "SO₂",
+      unidad: "ppb",
+      decimales: 1,
+      campo: "so2_mean",
+    },
+  ],
   pm10: [
-    { parametro: "PM₁₀", unidad: "µg/m³", decimales: 0, campo: "pm10_mean" },
+    {
+      codigo: "pm10",
+      parametro: "PM₁₀",
+      unidad: "µg/m³",
+      decimales: 0,
+      campo: "pm10_mean",
+    },
   ],
   pm25: [
-    { parametro: "PM₂.₅", unidad: "µg/m³", decimales: 0, campo: "pm25_mean" },
+    {
+      codigo: "pm25",
+      parametro: "PM₂.₅",
+      unidad: "µg/m³",
+      decimales: 0,
+      campo: "pm25_mean",
+    },
   ],
 };
 
@@ -134,6 +194,7 @@ export function tarjetasDeEstacion(
         clave: instrumento ? claveModelo(instrumento) : null,
         instrumento,
         lecturas: PARAMETROS[m].map((p) => ({
+          codigo: p.codigo,
           parametro: p.parametro,
           unidad: p.unidad,
           decimales: p.decimales,
@@ -141,8 +202,10 @@ export function tarjetasDeEstacion(
             estado === "sindatos" ? null : (data[p.campo] as number | null),
         })),
         estado,
+        status: status ?? null,
         modo,
         hora: estado === "sindatos" || !ts ? null : new Date(ts),
+        ultima: ts ? new Date(ts) : null,
       },
     ];
   });

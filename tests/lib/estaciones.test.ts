@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  CLASE_FONDO_OTRA,
   CODIGOS_ESTACION,
   COLOR_OTRA,
-  claseFondoEstacion,
   colorSerie,
   ESTACIONES,
   EstacionEnum,
@@ -38,13 +36,6 @@ describe("lib/estaciones", () => {
     expect(ESTACIONES.catalinas.nombreLargo).toBe("La Boca");
   });
 
-  // Tailwind solo genera las clases que encuentra escritas enteras en el código.
-  it("usa las clases de fondo sobre los --color-* de globals.css", () => {
-    for (const codigo of CODIGOS_ESTACION) {
-      expect(ESTACIONES[codigo].claseFondo).toBe(`bg-${codigo}`);
-    }
-  });
-
   describe("EstacionEnum", () => {
     it("acepta los cuatro códigos", () => {
       for (const codigo of CODIGOS_ESTACION) {
@@ -69,11 +60,6 @@ describe("lib/estaciones", () => {
     expect(nombreEstacion("catalinas")).toBe("La Boca");
     expect(nombreEstacion("cordoba")).toBe("Córdoba");
     expect(nombreEstacion("palermo")).toBe("palermo");
-  });
-
-  it("claseFondoEstacion cae en bg-otra para una estación desconocida", () => {
-    expect(claseFondoEstacion("cifa")).toBe("bg-cifa");
-    expect(claseFondoEstacion("palermo")).toBe(CLASE_FONDO_OTRA);
   });
 
   it("arma las opciones de los filtros con código y nombre", () => {

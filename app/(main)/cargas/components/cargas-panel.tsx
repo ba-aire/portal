@@ -2,8 +2,14 @@
 
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import {
+  BOTON,
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import { PageHeader } from "@/components/page-header";
-import SonnerToaster from "@/components/sonner-toaster";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -27,6 +33,7 @@ import type { Carga } from "@/lib/carga/models";
 import { formatearHoraArgentina } from "@/lib/carga/parser";
 import type { Catalogo } from "@/lib/revision/models";
 import { formatearInstante } from "@/lib/revision/presentacion";
+import { cn } from "@/lib/utils";
 import AnularCarga from "./anular-carga";
 import NuevaCarga from "./nueva-carga";
 
@@ -72,14 +79,13 @@ export default function CargasPanel({
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <SonnerToaster />
       {/* El alta va en su propia fila, debajo de la bajada: en la misma fila que
           el título subía a la derecha o bajaba según el largo de la bajada y
           el ancho de la pantalla (BAIRE-143). */}
       <div className="space-y-4">
         <PageHeader
           title="Carga manual de datos"
-          description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como válida en la próxima corrida del pipeline (cada 5 minutos)."
+          description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como validada en el próximo procesamiento (cada 5 minutos)."
         />
         {puedeEditar && catalogo && (
           <NuevaCarga catalogo={catalogo} onCargada={cargar} />
@@ -87,17 +93,22 @@ export default function CargasPanel({
       </div>
 
       {!catalogo && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           No se pudo leer el catálogo de estaciones y parámetros.
         </p>
       )}
 
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="grid gap-1.5">
-          <Label htmlFor="carga-estacion">Estación</Label>
+      <div className={FILA_CAMPOS}>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="carga-estacion">
+            Estación
+          </Label>
           <Select value={estacion} onValueChange={setEstacion}>
-            <SelectTrigger id="carga-estacion" className="w-48 bg-white">
+            <SelectTrigger id="carga-estacion" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -110,13 +121,15 @@ export default function CargasPanel({
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="carga-estado">Mostrar</Label>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="carga-estado">
+            Mostrar
+          </Label>
           <Select
             value={estado}
             onValueChange={(v) => setEstado(v as "vigentes" | "todas")}
           >
-            <SelectTrigger id="carga-estado" className="w-48 bg-white">
+            <SelectTrigger id="carga-estado" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -125,7 +138,12 @@ export default function CargasPanel({
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" onClick={cargar} disabled={cargando}>
+        <Button
+          variant="outline"
+          className={BOTON}
+          onClick={cargar}
+          disabled={cargando}
+        >
           {cargando ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -136,15 +154,22 @@ export default function CargasPanel({
       </div>
 
       {error && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           {error}
         </p>
       )}
 
       {cargas && cargas.length === 0 && !error && (
-        <p className="text-sm text-muted-foreground">
-          No hay cargas con estos filtros.
+        // Qué no hay, dicho con los filtros puestos: «con estos filtros» no
+        // decía nada cuando eran los de siempre.
+        <p role="status" className="text-sm text-muted-foreground">
+          No hay cargas{estado === "vigentes" ? " vigentes" : ""}
+          {estacion !== TODAS ? " en esta estación" : ""}.
+          {puedeEditar && " «Nueva carga» registra una."}
         </p>
       )}
 

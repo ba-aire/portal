@@ -5,8 +5,8 @@ import { LocationEnum } from "@/lib/location/models";
 
 export const dynamic = "force-dynamic";
 
-// La última hora (minuto a minuto) y las últimas 24 horas de una estación, para
-// las curvas y la barra de estados de /estaciones. La página la pide una vez
+// La última hora (minuto a minuto) y los últimos 7 días (hora a hora) de una
+// estación, para las curvas de /estaciones. La página la pide una vez
 // por minuto: los valores en vivo siguen llegando por SSE (../route.ts).
 export async function GET(
   _request: Request,

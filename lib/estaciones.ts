@@ -30,37 +30,28 @@ export interface DatosEstacion {
   nombre: string;
   /** Nombre largo, para títulos formales (reportes). */
   nombreLargo: string;
-  /** Clase de Tailwind del fondo, sobre `--color-<código>`. */
-  claseFondo: string;
 }
 
-// Las clases van escritas enteras (y no armadas con el código) para que
-// Tailwind las encuentre al escanear el código fuente.
 export const ESTACIONES: Record<Estacion, DatosEstacion> = {
   centenario: {
     nombre: "Centenario",
     nombreLargo: "Parque Centenario",
-    claseFondo: "bg-centenario",
   },
   catalinas: {
     nombre: "La Boca",
     nombreLargo: "La Boca",
-    claseFondo: "bg-catalinas",
   },
   cordoba: {
     nombre: "Córdoba",
     nombreLargo: "Córdoba",
-    claseFondo: "bg-cordoba",
   },
   cifa: {
     nombre: "CIFA",
     nombreLargo: "CIFA",
-    claseFondo: "bg-cifa",
   },
 };
 
-/** Fondo de lo que no es ninguna de las cuatro (`--color-otra`). */
-export const CLASE_FONDO_OTRA = "bg-otra";
+/** Color de lo que no es ninguna de las cuatro (`--color-otra`). */
 export const COLOR_OTRA = "var(--color-otra)";
 
 export function esEstacion(codigo: string): codigo is Estacion {
@@ -70,11 +61,6 @@ export function esEstacion(codigo: string): codigo is Estacion {
 /** Nombre corto de la estación; un código desconocido vuelve tal cual. */
 export function nombreEstacion(codigo: string): string {
   return esEstacion(codigo) ? ESTACIONES[codigo].nombre : codigo;
-}
-
-/** Clase de fondo de la estación; una desconocida va con `bg-otra`. */
-export function claseFondoEstacion(codigo: string): string {
-  return esEstacion(codigo) ? ESTACIONES[codigo].claseFondo : CLASE_FONDO_OTRA;
 }
 
 /** Opciones de un select o una lista de checkboxes de estaciones. */

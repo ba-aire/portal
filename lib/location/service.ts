@@ -8,15 +8,27 @@ import type { FullLocationData } from "./models"; // el tipo que devuelve tu rep
 // lenta perdidas, sin dar alarmas falsas por un flush demorado.
 const FRESHNESS_THRESHOLD_SECONDS = 120;
 
-export function applyFreshnessCheck(data: FullLocationData) {
+type Frescura = NonNullable<FullLocationData["freshness"]>;
+
+export function applyFreshnessCheck(
+  data: FullLocationData,
+): FullLocationData & { freshness: Frescura } {
   const now = new Date();
 
-  const freshness: Record<string, "fresh" | "stale"> = {};
+  const freshness: Frescura = {
+    co: "stale",
+    nox: "stale",
+    o3: "stale",
+    so2: "stale",
+    pm10: "stale",
+    pm25: "stale",
+    meteo: "stale",
+  };
   const sanitizedData = { ...data };
 
-  for (const [key, ts] of Object.entries(data.timestamps)) {
+  for (const key of Object.keys(freshness) as Array<keyof typeof freshness>) {
+    const ts = data.timestamps[key];
     if (!ts) {
-      freshness[key] = "stale";
       // ya está en null en data, no se toca
       continue;
     }
@@ -26,8 +38,6 @@ export function applyFreshnessCheck(data: FullLocationData) {
     if (secondsOld <= FRESHNESS_THRESHOLD_SECONDS) {
       freshness[key] = "fresh";
     } else {
-      freshness[key] = "stale";
-
       // 👉 anular los valores asociados a este measurement
       switch (key) {
         case "co":

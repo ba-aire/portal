@@ -27,7 +27,13 @@ async function getClientIp(): Promise<string | null> {
   return headerList.get("x-real-ip");
 }
 
-export async function login(_state: LoginFormState, formData: FormData) {
+export async function login(
+  _state: LoginFormState,
+  formData: FormData,
+): Promise<LoginFormState> {
+  // React vacía el formulario después de cada envío: el correo vuelve en el
+  // estado para que no haya que escribirlo de nuevo si el ingreso falla.
+  const email = String(formData.get("email") ?? "");
   // 1. Valido campos del formulario
   const validatedFields = LoginFormSchema.safeParse({
     email: formData.get("email"),
@@ -37,6 +43,7 @@ export async function login(_state: LoginFormState, formData: FormData) {
   if (!validatedFields.success) {
     return {
       errors: validatedFields.error.flatten().fieldErrors,
+      email,
     };
   }
   // 2. Llamo al servicio login
@@ -46,7 +53,7 @@ export async function login(_state: LoginFormState, formData: FormData) {
   );
 
   if (!result.success) {
-    return { success: false, message: result.message };
+    return { success: false, message: result.message, email };
   }
 
   // 3. Redirigir al usuario o retornar datos necesarios

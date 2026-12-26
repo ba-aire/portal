@@ -1,9 +1,11 @@
 import { queryAiredb } from "@/db/airedb";
 import { type Consulta, escribir } from "../repository";
+import type { NombreCilindro } from "../titulos";
 import type {
   AltaCilindroPedido,
   ArchivoPdf,
   Cilindro,
+  EdicionCilindroPedido,
   MovimientoCilindro,
   MovimientoCilindroPedido,
 } from "./models";
@@ -25,7 +27,15 @@ const CILINDROS = `
          c.sitio_code, c.sitio_nombre, c.sitio_tipo, c.ubicado_desde,
          c.en_uso, c.en_uso_desde, c.de_baja, c.de_baja_desde, c.alta_el,
          c.certificado_documento_id::int AS certificado_documento_id,
-         c.certificado_archivo
+         c.certificado_archivo,
+         c.incertidumbre::float8 AS incertidumbre,
+         c.nox_concentracion::float8 AS nox_concentracion,
+         c.nox_incertidumbre::float8 AS nox_incertidumbre,
+         c.valvula_cga,
+         c.presion_llenado_psig::float8 AS presion_llenado_psig,
+         c.presion_minima_psig::float8 AS presion_minima_psig,
+         c.volumen_ft3::float8 AS volumen_ft3,
+         c.numero_parte, c.fabricante
   FROM inventario.v_cilindros c
   LEFT JOIN dim.site_types t ON t.site_type = c.sitio_tipo
   ORDER BY c.de_baja, t.sort_order NULLS LAST, c.sitio_nombre,
@@ -47,6 +57,18 @@ export async function listarCilindros(): Promise<Cilindro[]> {
   }));
 }
 
+/** Lo que nombra a un cilindro, para el título de su ficha y de la pestaña. */
+export async function leerNombreCilindro(
+  id: number,
+): Promise<NombreCilindro | null> {
+  const [fila] = await queryAiredb<NombreCilindro>(
+    `SELECT numero_cilindro, gas FROM inventario.v_cilindros
+     WHERE cilindro_id = $1`,
+    [id],
+  );
+  return fila ?? null;
+}
+
 // El log de un cilindro, del más nuevo al más viejo. A una conexión se le suma
 // el cilindro que desconectó, y a esa desconexión, el que lo reemplazó: así la
 // historia de cada uno cuenta el recambio.
@@ -60,15 +82,13 @@ const MOVIMIENTOS = `
          rz.numero_cilindro AS reemplaza_a,
          m.anula_a::int AS anula_a,
          m.motivo, m.registrado_por, m.registrado_en, m.procedencia,
-         m.anulado, m.anulable
+         m.anulado, m.anulable, m.cambios
   FROM inventario.v_cilindro_movimiento m
-  LEFT JOIN inventario.cilindro_movimiento nr
-    ON nr.cilindro_id = m.reemplazado_por AND nr.tipo = 'alta'
+  LEFT JOIN inventario.v_datos_cilindro nr ON nr.cilindro_id = m.reemplazado_por
   LEFT JOIN LATERAL (
     SELECT a.numero_cilindro
     FROM inventario.cilindro_movimiento d
-    JOIN inventario.cilindro_movimiento a
-      ON a.cilindro_id = d.cilindro_id AND a.tipo = 'alta'
+    JOIN inventario.v_datos_cilindro a ON a.cilindro_id = d.cilindro_id
     WHERE d.provocada_por = m.movimiento_id
     LIMIT 1
   ) rz ON m.tipo = 'conexion'
@@ -129,17 +149,28 @@ export async function altaCilindro(
 ): Promise<number> {
   return escribir(async (consulta) => {
     const [fila] = await consulta<{ cilindro_id: number }>(
-      `SELECT inventario.alta_cilindro($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `SELECT inventario.alta_cilindro($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                                       $11, $12, $13, $14, $15, $16, $17, $18,
+                                       $19, $20, $21)
          AS cilindro_id`,
       [
         pedido.numero_cilindro,
         pedido.gas,
         pedido.concentracion,
         pedido.unidad,
+        pedido.incertidumbre,
+        pedido.nox_concentracion ?? null,
+        pedido.nox_incertidumbre ?? null,
         pedido.certificado,
         pedido.certificado_el,
         pedido.vence_el,
         pedido.proveedor_id ?? null,
+        pedido.fabricante || null,
+        pedido.valvula_cga,
+        pedido.presion_llenado_psig ?? null,
+        pedido.presion_minima_psig ?? null,
+        pedido.volumen_ft3 ?? null,
+        pedido.numero_parte || null,
         pedido.sitio,
         pedido.instante,
         pedido.motivo,
@@ -156,6 +187,46 @@ export async function altaCilindro(
       );
     }
     return fila.cilindro_id;
+  });
+}
+
+/**
+ * Corrige los datos de un cilindro (data V33): todos como quedan, salvo el gas.
+ * Queda en su historia como una edición. Devuelve el movimiento_id.
+ */
+export async function editarCilindro(
+  cilindroId: number,
+  pedido: EdicionCilindroPedido,
+  usuario: string,
+): Promise<number> {
+  return escribir(async (consulta) => {
+    const [fila] = await consulta<{ movimiento_id: string }>(
+      `SELECT inventario.editar_cilindro($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                                         $11, $12, $13, $14, $15, $16, $17, $18, $19)
+         AS movimiento_id`,
+      [
+        cilindroId,
+        pedido.numero_cilindro,
+        pedido.concentracion,
+        pedido.unidad,
+        pedido.incertidumbre,
+        pedido.nox_concentracion ?? null,
+        pedido.nox_incertidumbre ?? null,
+        pedido.certificado,
+        pedido.certificado_el,
+        pedido.vence_el,
+        pedido.proveedor_id ?? null,
+        pedido.fabricante || null,
+        pedido.valvula_cga,
+        pedido.presion_llenado_psig ?? null,
+        pedido.presion_minima_psig ?? null,
+        pedido.volumen_ft3 ?? null,
+        pedido.numero_parte || null,
+        pedido.motivo,
+        usuario,
+      ],
+    );
+    return Number(fila.movimiento_id);
   });
 }
 

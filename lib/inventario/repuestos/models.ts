@@ -154,6 +154,11 @@ export type MovimientoStock = {
   registrado_en: string;
   procedencia: "portal" | "migracion";
   anulado: boolean;
-  /** Cualquier movimiento vigente; la base lo rechaza si el saldo quedaría negativo. */
+  /**
+   * Cualquier movimiento vigente salvo los de un mantenimiento (data V34), que
+   * se anulan con él; la base lo rechaza si el saldo quedaría negativo.
+   */
   anulable: boolean;
+  /** El mantenimiento que usó, se llevó o devolvió el repuesto (data V34). */
+  mantenimiento_id: number | null;
 };

@@ -3,6 +3,7 @@
 import { ArrowRightLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import type {
   Cilindro,
   TipoMovimientoCilindro,
@@ -45,8 +47,8 @@ import { enviar } from "../../components/enviar-movimiento";
 
 const AYUDA: Record<TipoMovimientoCilindro, string> = {
   conexion:
-    "Queda conectado al analizador de su cabina. Si había otro cilindro del mismo gas conectado, se desconecta en el mismo instante.",
-  desconexion: "Sigue en la cabina, sin conectar.",
+    "Queda conectado al analizador de su estación. Si había otro cilindro del mismo gas conectado, se desconecta en el mismo instante.",
+  desconexion: "Sigue en la estación, sin conectar.",
   traslado:
     "Lo lleva a otro sitio. Si estaba conectado, se desconecta en el mismo movimiento.",
   baja: "Sale del inventario (vacío, devuelto al proveedor). Si estaba conectado, se desconecta. Si vuelve recargado, es un alta nueva.",
@@ -68,10 +70,16 @@ export default function RegistrarMovimientoCilindro({
   cilindro,
   catalogo,
   onRegistrado,
+  compacto = false,
+  claseTexto,
 }: {
   cilindro: Cilindro;
   catalogo: CatalogoInventario;
   onRegistrado: () => void;
+  /** Con el texto corto, para la fila de la tabla o la tarjeta. */
+  compacto?: boolean;
+  /** Clases del texto del botón compacto: la tabla lo esconde si no entra. */
+  claseTexto?: string;
 }) {
   const tipos = movimientosPosiblesCilindro(cilindro);
   const [abierto, setAbierto] = useState(false);
@@ -96,10 +104,11 @@ export default function RegistrarMovimientoCilindro({
   };
 
   const iso = buenosAiresAIso(instante);
-  const completo =
-    iso !== null &&
-    motivo.trim().length >= MOTIVO_MIN &&
-    (tipo !== "traslado" || sitio !== "");
+  const falta = faltante([
+    [tipo !== "traslado" || sitio !== "", "Elegí a dónde va."],
+    requisitoInstante(iso),
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
   const donde = cilindro.sitio_nombre
     ? `Hoy en ${cilindro.sitio_nombre}${cilindro.en_uso ? ", conectado" : ""}.`
     : "";
@@ -129,10 +138,25 @@ export default function RegistrarMovimientoCilindro({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <ArrowRightLeft className="h-4 w-4" />
-          Movimiento
-        </Button>
+        {/* Un verbo y un sustantivo, como «Cambiar ubicación o estado» de
+            los equipos; en la fila de la tabla, el verbo solo (`compacto`). */}
+        {compacto ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 px-2"
+            title="Registrar movimiento"
+            aria-label={`Registrar movimiento del cilindro ${cilindro.numero_cilindro}`}
+          >
+            <ArrowRightLeft />
+            <span className={claseTexto}>Registrar</span>
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm">
+            <ArrowRightLeft className="h-4 w-4" />
+            Registrar movimiento
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
@@ -193,10 +217,14 @@ export default function RegistrarMovimientoCilindro({
           />
         </div>
         <DialogFooter>
-          <Button onClick={registrar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={registrar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             {TEXTO_OPCION[tipo]}
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -45,12 +45,29 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
+    // El texto va en un <span> recortado a la altura de las mayúsculas
+    // (`text-box: trim-both cap alphabetic`): así el centrado del flex alinea
+    // las letras con el ícono. Sin recorte, la caja de la línea incluye el
+    // espacio de los descendentes y el texto quedaba 1-2 px más arriba que el
+    // ícono. Un navegador sin `text-box` (Firefox) lo deja como antes. Con
+    // `asChild` el hijo es del que llama y no se toca.
+    const children = asChild
+      ? props.children
+      : React.Children.map(props.children, (hijo) =>
+          typeof hijo === "string" || typeof hijo === "number" ? (
+            <span className="[text-box:trim-both_cap_alphabetic]">{hijo}</span>
+          ) : (
+            hijo
+          ),
+        );
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
-      />
+      >
+        {children}
+      </Comp>
     );
   },
 );

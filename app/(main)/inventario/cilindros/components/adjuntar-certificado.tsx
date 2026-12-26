@@ -3,6 +3,7 @@
 import { FileUp, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { faltante, requisitoMotivo } from "@/lib/faltante";
 import type { Cilindro } from "@/lib/inventario/cilindros/models";
 import { MOTIVO_MIN } from "@/lib/inventario/models";
 import { CampoMotivo } from "../../components/campos";
@@ -45,8 +47,11 @@ export default function AdjuntarCertificado({
     setAbierto(v);
   };
 
-  const completo =
-    pdf !== null && !problemaDelPdf(pdf) && motivo.trim().length >= MOTIVO_MIN;
+  const falta = faltante([
+    [pdf !== null, "Elegí el PDF del certificado."],
+    [pdf === null || !problemaDelPdf(pdf), (pdf && problemaDelPdf(pdf)) ?? ""],
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const adjuntar = async () => {
     setEnviando(true);
@@ -104,10 +109,14 @@ export default function AdjuntarCertificado({
           />
         </div>
         <DialogFooter>
-          <Button onClick={adjuntar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={adjuntar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Adjuntar
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

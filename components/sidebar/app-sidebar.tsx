@@ -1,4 +1,8 @@
-import { Sidebar, SidebarSeparator } from "@/components/ui/sidebar";
+import {
+  Sidebar,
+  SidebarRail,
+  SidebarSeparator,
+} from "@/components/ui/sidebar";
 import { Content } from "./sidebar-content";
 import { Footer } from "./sidebar-footer";
 import { Header } from "./sidebar-header";
@@ -11,6 +15,7 @@ export async function AppSidebar() {
       <Content />
       <SidebarSeparator />
       <Footer />
+      <SidebarRail />
     </Sidebar>
   );
 }

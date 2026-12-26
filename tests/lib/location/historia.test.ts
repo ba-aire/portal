@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatoValor,
-  partir,
-  trazo,
-} from "@/app/(main)/estaciones/components/consola/graficos";
-import {
-  completarHoras,
   completarMinutos,
+  enColumnas,
   estadoDePrioridad,
+  HORAS,
   PRIORIDAD_STATUS,
   rangoHoras,
   rangoMinutos,
@@ -50,9 +46,9 @@ describe("rangos", () => {
     expect(r.hasta.toISOString()).toBe("2026-12-02T22:46:00.000Z");
   });
 
-  it("24 horas completas antes de la actual", () => {
+  it("los 7 días completos antes de la hora actual", () => {
     const r = rangoHoras(ahora);
-    expect(r.desde.toISOString()).toBe("2026-12-01T22:00:00.000Z");
+    expect(r.desde.toISOString()).toBe("2026-11-25T22:00:00.000Z");
     expect(r.hasta.toISOString()).toBe("2026-12-02T22:00:00.000Z");
   });
 });
@@ -74,56 +70,26 @@ describe("completar", () => {
     expect(serie[59].t).toBe("2026-12-02T22:45:00.000Z");
   });
 
-  it("un lugar por hora", () => {
+  it("las horas, en columnas: un lugar por hora y las que solo tienen alarmas", () => {
     const desde = new Date("2026-12-01T22:00:00Z");
-    const serie = completarHoras(
-      [{ t: "2026-12-02T21:00:00.000Z", valor: 45 }],
+    const fila = (t: string, valor: number | null, enAlarma = false) => ({
+      t: new Date(t),
+      parametro: "pm10",
+      valor,
+      enAlarma,
+    });
+    const r = enColumnas(
+      [
+        fila("2026-12-01T21:00:00Z", 1), // antes del rango: no entra
+        fila("2026-12-01T23:00:00Z", 45),
+        fila("2026-12-02T00:00:00Z", 900, true),
+        fila("2026-12-02T01:00:00Z", null, true), // toda en calibración
+      ],
       desde,
     );
-    expect(serie).toHaveLength(24);
-    expect(serie[23]).toEqual({ t: "2026-12-02T21:00:00.000Z", valor: 45 });
-    expect(serie[0].valor).toBeNull();
-  });
-});
-
-describe("trazo", () => {
-  it("sin valores no dibuja nada", () => {
-    expect(trazo([null, null], 300, 40)).toEqual({
-      linea: "",
-      area: "",
-      min: null,
-      max: null,
-    });
-  });
-
-  it("un null corta la línea en dos tramos", () => {
-    const t = trazo([1, 2, null, 2, 1], 300, 40);
-    expect(t.linea.match(/M/g)).toHaveLength(2);
-    expect(t.area.match(/Z/g)).toHaveLength(2);
-    expect(t.min).toBe(1);
-    expect(t.max).toBe(2);
-    // El máximo va arriba (y = 3) y el mínimo abajo (y = 37).
-    expect(t.linea.startsWith("M0.0 37.0 L75.0 3.0")).toBe(true);
-  });
-
-  it("una serie constante no divide por cero", () => {
-    expect(trazo([5, 5, 5], 300, 40).linea).toBe(
-      "M0.0 37.0 L150.0 37.0 L300.0 37.0",
-    );
-  });
-});
-
-describe("formato y rótulos", () => {
-  it("coma decimal, sin -0 y s/d", () => {
-    expect(formatoValor(9.04, 1)).toBe("9,0");
-    expect(formatoValor(-0.004, 2)).toBe("0,00");
-    expect(formatoValor(null, 1)).toBe("s/d");
-  });
-
-  it("separa el subíndice", () => {
-    expect(partir("PM₂.₅")).toEqual({ base: "PM", sub: "2.5" });
-    expect(partir("NOₓ")).toEqual({ base: "NO", sub: "x" });
-    expect(partir("O₃")).toEqual({ base: "O", sub: "3" });
-    expect(partir("CO")).toEqual({ base: "CO", sub: "" });
+    expect(r.desde).toBe("2026-12-01T22:00:00.000Z");
+    expect(r.valores.pm10).toHaveLength(HORAS);
+    expect(r.valores.pm10.slice(0, 4)).toEqual([null, 45, 900, null]);
+    expect(r.enAlarma).toEqual({ pm10: [2] });
   });
 });

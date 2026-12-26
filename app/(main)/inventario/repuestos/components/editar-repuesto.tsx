@@ -1,9 +1,10 @@
 "use client";
 
-import { Loader2, Pencil, Plus } from "lucide-react";
+import { Loader2, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -17,8 +18,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { faltante } from "@/lib/faltante";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import type { Repuesto } from "@/lib/inventario/repuestos/models";
+import { BotonDarDeAlta } from "../../components/boton-alta";
 import { enviar } from "../../components/enviar-movimiento";
 
 // Las unidades más comunes, para sugerir; se puede escribir otra.
@@ -79,11 +82,15 @@ export default function EditarRepuesto({
       return nuevo;
     });
 
-  const completo =
-    marca.trim() !== "" &&
-    parte.trim() !== "" &&
-    descripcion.trim().length >= 3 &&
-    unidad.trim() !== "";
+  const falta = faltante([
+    [marca.trim() !== "", "Escribí la marca."],
+    [parte.trim() !== "", "Escribí el número de parte."],
+    [
+      descripcion.trim().length >= 3,
+      "Escribí la descripción: al menos 3 caracteres.",
+    ],
+    [unidad.trim() !== "", "Escribí la unidad en que se cuenta."],
+  ]);
 
   const guardar = async () => {
     setEnviando(true);
@@ -131,13 +138,10 @@ export default function EditarRepuesto({
             Editar
           </Button>
         ) : (
-          <Button variant="outline">
-            <Plus className="h-4 w-4" />
-            Dar de alta
-          </Button>
+          <BotonDarDeAlta />
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {repuesto ? "Datos del repuesto" : "Alta de un repuesto"}
@@ -238,10 +242,14 @@ export default function EditarRepuesto({
           </fieldset>
         </div>
         <DialogFooter>
-          <Button onClick={guardar} disabled={enviando || !completo}>
+          <BotonInactivo
+            onClick={guardar}
+            disabled={enviando}
+            motivoInactivo={falta}
+          >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             {repuesto ? "Guardar" : "Dar de alta"}
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

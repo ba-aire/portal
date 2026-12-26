@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { withBasePath } from "@/lib/base-path";
 import type { Instrumento, Movimiento } from "@/lib/inventario/models";
+import type { Repuesto } from "@/lib/inventario/repuestos/models";
+import type { Mantenimiento } from "@/lib/mantenimiento/models";
 
 export async function leer<T>(url: string): Promise<T> {
   const res = await fetch(withBasePath(url));
@@ -24,22 +26,36 @@ export function useInventario({
 } = {}) {
   const [instrumentos, setInstrumentos] = useState<Instrumento[] | null>(null);
   const [movimientos, setMovimientos] = useState<Movimiento[] | null>(null);
+  // Con el equipo (su ficha): sus mantenimientos, que van en la misma
+  // historia, y el catálogo de repuestos, para registrar uno (data V34).
+  const [mantenimientos, setMantenimientos] = useState<Mantenimiento[]>([]);
+  const [repuestos, setRepuestos] = useState<Repuesto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
 
   const recargar = useCallback(async () => {
     setCargando(true);
     try {
-      const [i, m] = await Promise.all([
+      const [i, m, mant, r] = await Promise.all([
         leer<Instrumento[]>("/api/inventario/instrumentos"),
         instrument_id
           ? leer<Movimiento[]>(
               `/api/inventario/movimientos?instrument_id=${instrument_id}`,
             )
           : Promise.resolve(null),
+        instrument_id
+          ? leer<Mantenimiento[]>(
+              `/api/mantenimiento?instrument_id=${instrument_id}`,
+            )
+          : Promise.resolve([]),
+        instrument_id
+          ? leer<Repuesto[]>("/api/inventario/repuestos")
+          : Promise.resolve([]),
       ]);
       setInstrumentos(i);
       setMovimientos(m);
+      setMantenimientos(mant);
+      setRepuestos(r);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error inesperado");
@@ -52,5 +68,13 @@ export function useInventario({
     recargar();
   }, [recargar]);
 
-  return { instrumentos, movimientos, error, cargando, recargar };
+  return {
+    instrumentos,
+    movimientos,
+    mantenimientos,
+    repuestos,
+    error,
+    cargando,
+    recargar,
+  };
 }

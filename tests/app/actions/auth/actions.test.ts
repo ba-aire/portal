@@ -35,7 +35,7 @@ describe("actions.ts", () => {
   describe("login", () => {
     it("should return validation errors if form data is invalid", async () => {
       const formData = new FormData();
-      formData.set("email", ""); // Invalid data
+      formData.set("email", "sin-arroba"); // Invalid data
       formData.set("password", "");
 
       const state = {};
@@ -43,6 +43,7 @@ describe("actions.ts", () => {
 
       expect(result).toMatchObject({
         errors: expect.any(Object),
+        email: "sin-arroba",
       });
     });
 
@@ -102,6 +103,8 @@ describe("actions.ts", () => {
       expect(result).toMatchObject({
         success: false,
         message: "Invalid credentials",
+        // El correo vuelve para no tener que escribirlo de nuevo.
+        email: "testuser",
       });
       expect(redirect).not.toHaveBeenCalled();
     });

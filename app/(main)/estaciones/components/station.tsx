@@ -1,101 +1,164 @@
 "use client";
 
-import { AlertCircle, Loader2, WifiOff } from "lucide-react";
-import {
-  ESCALA_ESTADO,
-  ESCALA_ESTADO_MENSAJE,
-  ESCALA_TITULO,
-} from "@/components/page-header";
-import { Card, CardContent } from "@/components/ui/card";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
+import { usePublicarAvisos } from "@/hooks/useAvisos";
+import useHistoria, { useDias } from "@/hooks/useHistoria";
 import useSSE from "@/hooks/useSSE";
 import { withBasePath } from "@/lib/base-path";
-import { claseFondoEstacion, nombreEstacion } from "@/lib/estaciones";
-import type { InstrumentoVigente } from "@/lib/location/instrumentos";
+import type { Estacion } from "@/lib/estaciones";
+import { avisosDe } from "@/lib/location/avisos";
+import { tarjetasDeEstacion } from "@/lib/location/frentes";
+import type {
+  CilindroConectado,
+  InstrumentoVigente,
+  ZonaEstacion,
+} from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
-import DataGrid from "./data-grid";
+import { Cabina } from "./cabina";
+import { EncabezadoEstacion } from "./encabezado";
+import { ESCALA_ESTACION } from "./escala";
+import { textoZona } from "./formato";
+import { FUENTES_FRENTE } from "./frentes/fuentes";
+import { GrillaFrentes } from "./grilla-frentes";
+import { Lecturas } from "./lecturas";
+import { Meteorologica, tieneMeteo } from "./meteorologica";
+import { useVista } from "./vista";
 
 export default function Station({
   location,
   instrumentos,
+  cilindros,
+  zona,
 }: {
-  location: string;
-  /** Los instalados hoy en la estación: deciden qué frente dibuja cada tarjeta. */
-  instrumentos: InstrumentoVigente[];
+  location: Estacion;
+  /** Los instalados hoy; null si no se pudieron leer. */
+  instrumentos: InstrumentoVigente[] | null;
+  cilindros: CilindroConectado[];
+  zona: ZonaEstacion | null;
 }) {
-  const { data, error, status } = useSSE<FullLocationData>(
+  const { data, recibido, cortado } = useSSE<FullLocationData>(
     withBasePath(`/api/${location}`),
   );
-  const bgColor = claseFondoEstacion(location);
-  return (
-    <div className="w-full h-full p-6 flex flex-col">
-      <div className="flex items-center relative gap-3">
-        <div className={cn(`w-1 h-6 rounded-full`, bgColor)} />
-        <h1
-          className={cn(
-            "font-bold text-primary relative z-10 uppercase tracking-wider",
-            ESCALA_TITULO,
-          )}
-        >
-          Estación {nombreEstacion(location)}
-        </h1>
-      </div>
+  const historia = useHistoria(location);
+  const dias = useDias(location);
+  const [vista, setVista] = useVista();
+  const frentes = vista === "frentes";
+  const tarjetas = data ? tarjetasDeEstacion(instrumentos ?? [], data) : [];
+  // En Frentes, sin estación meteorológica a la derecha va solo el aviso: no crece.
+  const proporcional =
+    !frentes || (data != null && tieneMeteo(data, instrumentos));
+  usePublicarAvisos(
+    location,
+    data && instrumentos && !cortado ? avisosDe(instrumentos, data) : null,
+  );
 
-      {/* Estado desconectado */}
-      {status === "closed" && !data && (
-        <Card className="bg-white/95 backdrop-blur-xs border-border/60">
-          <CardContent className="flex flex-col items-center justify-center text-center">
-            <div className="p-6 bg-muted/50 rounded-full">
-              <WifiOff className="w-16 h-16 text-muted-foreground" />
-            </div>
-            <h3
+  return (
+    // El contenedor `estacion` de las variantes `mediana:` y `ancha:`
+    // (globals.css). El alto va en el hijo: un contenedor no se mide a sí mismo.
+    <div
+      className={cn(
+        "flex w-full flex-1 flex-col leading-[1.35] [container:estacion/inline-size]",
+        ESCALA_ESTACION,
+        FUENTES_FRENTE,
+      )}
+    >
+      {/* Con marco ancho la página llena la pantalla sin scroll; por debajo de
+          640 px de alto ya no entra y scrollea. El alto es el del marco (h-dvh
+          con p-3), no un 100 %: con un porcentaje, un contenido más alto
+          estiraba el contenedor en vez de ajustarse a él. */}
+      <div
+        data-vista={vista}
+        className={cn(
+          "flex flex-1 flex-col gap-3 p-4 md:p-6",
+          // Si el contenido no entra, scrollea la página y no la Cabina.
+          data &&
+            "ancha:min-h-[max(640px,calc(100dvh-1.5rem))] ancha:flex-none",
+        )}
+      >
+        <EncabezadoEstacion
+          location={location}
+          zona={textoZona(zona)}
+          recibido={recibido}
+          cortado={cortado}
+          vista={vista}
+          onVista={setVista}
+        />
+
+        {!data && (
+          <div
+            role="status"
+            className="flex flex-1 flex-col items-center justify-center gap-3 text-center"
+          >
+            {cortado ? (
+              <AlertCircle aria-hidden className="size-12 text-destructive" />
+            ) : (
+              <Loader2
+                aria-hidden
+                className="size-12 animate-spin text-primary"
+              />
+            )}
+            <h2
               className={cn(
-                "font-bold text-muted-foreground mb-3",
+                "font-bold",
                 ESCALA_ESTADO,
+                cortado ? "text-destructive" : "text-primary",
               )}
             >
-              No conectado
-            </h3>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Estado conectando */}
-      {status === "connecting" && (
-        <div className="w-full h-full flex flex-col items-center justify-center text-center">
-          <div className="p-6 bg-primary/10 rounded-full mb-6">
-            <Loader2 className="w-16 h-16 text-primary animate-spin" />
+              {cortado ? "No llegan las lecturas" : "Conectando…"}
+            </h2>
+            {cortado && (
+              <p className={cn("text-tenue", ESCALA_ESTADO_MENSAJE)}>
+                La página sigue intentando conectarse.
+              </p>
+            )}
           </div>
-          <h3 className={cn("font-bold text-primary mb-3", ESCALA_ESTADO)}>
-            Conectando...
-          </h3>
-        </div>
-      )}
+        )}
 
-      {/* Estado de error */}
-      {error && (
-        <div className="w-full h-full flex flex-col items-center justify-center text-center">
-          <div className="p-6 bg-destructive/10 rounded-full mb-6 shadow-lg">
-            <AlertCircle className="w-16 h-16 text-destructive" />
-          </div>
-          <h3 className={cn("font-bold text-destructive mb-3", ESCALA_ESTADO)}>
-            Error de conexión
-          </h3>
-          <p
+        {data && recibido != null && (
+          <div
             className={cn(
-              "text-destructive/80 mb-6 max-w-lg",
-              ESCALA_ESTADO_MENSAJE,
+              "flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4",
+              proporcional && "columna-derecha-proporcional",
             )}
           >
-            {error}
-          </p>
-        </div>
-      )}
-
-      {/* Estado conectado y con datos */}
-      {status === "open" && data && (
-        <DataGrid location={location} data={data} instrumentos={instrumentos} />
-      )}
+            {frentes ? (
+              <GrillaFrentes tarjetas={tarjetas} historia={historia} />
+            ) : (
+              <Lecturas
+                tarjetas={tarjetas}
+                historia={historia}
+                dias={dias}
+                ahora={recibido}
+              />
+            )}
+            <aside
+              aria-label={frentes ? "Meteorológica" : "Meteorológica y cabina"}
+              className={cn(
+                "grid min-h-0 min-w-0 content-start gap-4 mediana:grid-cols-2 ancha:flex ancha:flex-col",
+                !frentes && "ancha:gap-3",
+              )}
+            >
+              <Meteorologica
+                data={data}
+                instrumentos={instrumentos}
+                ahora={recibido}
+                frente={frentes}
+              />
+              {/* En Frentes van solo los equipos: la cabina se lee en la consola. */}
+              {!frentes && (
+                <Cabina
+                  data={data}
+                  instrumentos={instrumentos}
+                  tarjetas={tarjetas}
+                  cilindros={cilindros}
+                />
+              )}
+            </aside>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,19 +1,18 @@
 import { queryAiredb } from "@/db/airedb";
 import {
-  completarHoras,
   completarMinutos,
+  enColumnas,
   estadoDePrioridad,
   type Historia,
   PRIORIDAD_STATUS,
-  type PuntoHora,
   type PuntoMinuto,
   rangoHoras,
   rangoMinutos,
 } from "./historia";
 import type { Location } from "./models";
 
-// La última hora minuto a minuto, desde bronze, y las últimas 24 horas desde
-// silver. Ver historia.ts.
+// La última hora minuto a minuto, desde bronze, y los últimos 7 días hora
+// a hora, desde silver. Ver historia.ts.
 
 /** Tabla de bronze → los campos que se promedian por minuto. Lista fija: nada
  * del request entra al SQL. */
@@ -26,8 +25,8 @@ const CAMPOS_MINUTO = {
   pm25: ["pm25"],
 } as const;
 
-/** Lo que se lee por hora de silver: el PM10 del BAM, que da un valor por hora. */
-const PARAMETROS_HORA = ["pm10"];
+/** Lo que se lee por hora de silver: lo mismo que se grafica por minuto. */
+const PARAMETROS_HORA: string[] = Object.values(CAMPOS_MINUTO).flat();
 
 const CASO_PRIORIDAD = `CASE status ${Object.entries(PRIORIDAD_STATUS)
   .map(([s, p]) => `WHEN '${s}' THEN ${p}`)
@@ -46,7 +45,8 @@ const SQL_MINUTOS = Object.entries(CAMPOS_MINUTO)
   .join("\n  UNION ALL");
 
 const SQL_HORAS = `
-  SELECT h.ts_hour AS t, h.parameter_code, h.value_raw AS valor
+  SELECT h.ts_hour AS t, h.parameter_code, h.value_con_alarma AS valor,
+         h.value IS NULL AS en_alarma
   FROM silver.hourly_reading h
   JOIN dim.stations s USING (station_id)
   WHERE s.station_code = $1 AND h.parameter_code = ANY($2)
@@ -59,7 +59,12 @@ type FilaMinuto = {
   valores: Record<string, number | string | null>;
   prioridad: number | null;
 };
-type FilaHora = { t: Date; parameter_code: string; valor: string | null };
+type FilaHoraSql = {
+  t: Date;
+  parameter_code: string;
+  valor: string | null;
+  en_alarma: boolean;
+};
 
 const aNumero = (v: number | string | null | undefined) => {
   if (v == null) return null;
@@ -75,7 +80,7 @@ export async function fetchHistoria(
   const h = rangoHoras(ahora);
   const [filasMin, filasHora] = await Promise.all([
     queryAiredb<FilaMinuto>(SQL_MINUTOS, [location, m.desde, m.hasta]),
-    queryAiredb<FilaHora>(SQL_HORAS, [
+    queryAiredb<FilaHoraSql>(SQL_HORAS, [
       location,
       PARAMETROS_HORA,
       h.desde,
@@ -97,13 +102,15 @@ export async function fetchHistoria(
     minutos[measurement] = completarMinutos(propias, m.desde);
   }
 
-  const horas: Record<string, PuntoHora[]> = {};
-  for (const p of PARAMETROS_HORA) {
-    const propias = filasHora
-      .filter((f) => f.parameter_code === p)
-      .map((f) => ({ t: f.t.toISOString(), valor: aNumero(f.valor) }));
-    horas[p] = completarHoras(propias, h.desde);
-  }
+  const horas = enColumnas(
+    filasHora.map((f) => ({
+      t: f.t,
+      parametro: f.parameter_code,
+      valor: aNumero(f.valor),
+      enAlarma: f.en_alarma,
+    })),
+    h.desde,
+  );
 
   return { minutos, horas };
 }

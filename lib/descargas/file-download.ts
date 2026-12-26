@@ -7,7 +7,9 @@
  * @since 2026-03-11
  */
 
-import ExcelJS from "exceljs";
+// Solo tipos: el módulo (~1 MB) se carga con import() al exportar a Excel, así
+// no entra en el bundle de /descargas (BAIRE-165).
+import type ExcelJS from "exceljs";
 import type { FiltrosType } from "@/app/(main)/descargas/components/filters";
 import { promedioOptions } from "@/app/(main)/descargas/components/filters";
 import type { DataRow } from "@/hooks/useFetchDescargas";
@@ -693,7 +695,8 @@ export async function downloadAsExcel(
   ];
 
   // Crear workbook
-  const workbook = new ExcelJS.Workbook();
+  const { Workbook } = (await import("exceljs")).default;
+  const workbook = new Workbook();
 
   // Primera worksheet: "crudos". En la integración horaria lleva las series
   // _raw (mostradas con su nombre base) junto a los status observados y el

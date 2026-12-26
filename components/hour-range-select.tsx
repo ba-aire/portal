@@ -1,5 +1,6 @@
 "use client";
 
+import { CAMPO, CONTROL, ETIQUETA } from "@/components/campos-consulta";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -9,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { etiquetaHora, HORAS_DESDE, HORAS_HASTA } from "@/lib/rango-minutal";
+import { cn } from "@/lib/utils";
 
 interface HourRangeSelectProps {
   startHour: number;
@@ -26,8 +28,8 @@ export default function HourRangeSelect({
 }: HourRangeSelectProps) {
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <Label htmlFor="startHour" className="px-1">
+      <div className={CAMPO}>
+        <Label className={ETIQUETA} htmlFor="startHour">
           Hora desde
         </Label>
         <Select
@@ -36,7 +38,7 @@ export default function HourRangeSelect({
           onValueChange={(value) => onChange("startHour", Number(value))}
           disabled={disabled}
         >
-          <SelectTrigger id="startHour" className="w-[110px]">
+          <SelectTrigger id="startHour" className={cn("w-28", CONTROL)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -48,8 +50,8 @@ export default function HourRangeSelect({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex flex-col gap-3">
-        <Label htmlFor="endHour" className="px-1">
+      <div className={CAMPO}>
+        <Label className={ETIQUETA} htmlFor="endHour">
           Hora hasta
         </Label>
         <Select
@@ -58,7 +60,7 @@ export default function HourRangeSelect({
           onValueChange={(value) => onChange("endHour", Number(value))}
           disabled={disabled}
         >
-          <SelectTrigger id="endHour" className="w-[110px]">
+          <SelectTrigger id="endHour" className={cn("w-28", CONTROL)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

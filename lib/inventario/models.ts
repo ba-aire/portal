@@ -1,16 +1,18 @@
 import { z } from "zod";
 
-// El inventario de equipos (schema `inventario` de airedb, V22 y V23 en
+// El inventario de equipos (schema `inventario` de airedb, V22, V23 y V32 en
 // ba-aire/data, ADR 0018 y 0019 de infra). Qué equipo estuvo en qué cabina
 // midiendo qué, y desde cuándo: de eso sale a qué instrumento se atribuye cada
 // minuto de silver. Desde V23, además, en qué sitio está (una cabina, el
-// depósito, el laboratorio, el service externo) y en qué estado.
+// laboratorio, el service externo). Desde V32 el puesto tiene un rol (publica,
+// a prueba, en uso) y el estado no se declara: se deduce del sitio y del
+// puesto (BAIRE-154).
 //
 // El portal LEE las vistas y ESCRIBE solo por las funciones de `inventario`
-// (alta_instrumento, instalar, mudar, retirar, ubicar, cambiar_estado, baja,
-// anular), que dejan cada cambio en el log append-only `inventario.movimiento`. Acá se valida la FORMA del
-// pedido; la base vuelve a validar todo (orden de los movimientos, cabina
-// libre, cadencia, nada futuro) y su mensaje es el que ve el usuario.
+// (alta_instrumento, cambiar_estado, baja, anular), que dejan cada cambio en el
+// log append-only `inventario.movimiento`. Acá se valida la FORMA del pedido;
+// la base vuelve a validar todo (orden de los movimientos, puesto libre,
+// cadencia, clase, nada futuro) y su mensaje es el que ve el usuario.
 
 const codigo = z
   .string()
@@ -38,15 +40,17 @@ const instante = z
   }, "El instante va en minutos enteros");
 
 const InstrumentId = z.coerce.number().int().positive();
+const Cantidad = z
+  .number()
+  .positive("La cantidad tiene que ser positiva")
+  .max(100000, "Cantidad demasiado grande");
 export const InstrumentIdSchema = InstrumentId;
 export const MovimientoIdSchema = z.coerce.number().int().positive();
 
-/** Una cabina y lo que mide ahí (la tabla de bronze: co, nox, pm10...). */
-const Lugar = z.object({ station_code: codigo, measurement: codigo });
-
 // ---- Alta ----------------------------------------------------------------------
-// Un aparato nuevo: marca y modelo de dim.models, número de serie, y su
-// configuración (cadencia, rango). Solo eso: instalarlo es un movimiento aparte.
+// Un aparato nuevo: marca y modelo de dim.models, número de serie, y su rango.
+// Solo eso: instalarlo es un movimiento aparte. La cadencia no se pide: la base
+// toma la del modelo (data V35, BAIRE-160), que es la del driver de colector.
 // Un equipo nuevo entra a la red una vez por año, y entre que llega y que se
 // instala suele pasar por el depósito o el laboratorio.
 
@@ -58,12 +62,6 @@ export const AltaSchema = z.object({
     .trim()
     .min(1, "Falta el número de serie")
     .max(100, "El número de serie no puede pasar de 100 caracteres"),
-  // Segundos entre lecturas. Sin cadencia el aparato se puede dar de alta,
-  // pero no instalar: silver invalidaría todo lo que mida.
-  cadencia_seg: z
-    .number()
-    .positive("La cadencia tiene que ser positiva")
-    .nullish(),
   rango_operativo: z
     .number()
     .positive("El rango tiene que ser positivo")
@@ -73,49 +71,239 @@ export const AltaSchema = z.object({
 });
 export type AltaPedido = z.infer<typeof AltaSchema>;
 
-// ---- Movimiento de un aparato que ya existe -----------------------------------
-//   instalacion    empieza a medir en una cabina (y queda ubicado ahí)
-//   mudanza        pasa a medir en otra cabina o measurement, en el mismo instante
-//   retiro         deja de medir y va a un sitio (depósito, laboratorio, service,
-//                  o la misma cabina, sin medir)
-//   ubicacion      pasa de un sitio a otro sin medir (un traslado)
-//   cambio_estado  el estado que declara quien registra
-//   baja           sale del inventario para siempre; tiene que estar retirado
-
-export const TIPOS_MOVIMIENTO = [
-  "instalacion",
-  "mudanza",
-  "retiro",
-  "ubicacion",
-  "cambio_estado",
-  "baja",
-] as const;
-export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
-
-const base = { instrument_id: InstrumentId, instante, motivo };
+// ---- Estados (data V32, BAIRE-154) ----------------------------------------------
+// El estado de un equipo se deduce de dónde está y de qué puesto ocupa:
+//   midiendo           ocupa el puesto que publica en una cabina (uno por
+//                      cabina y contaminante)
+//   en_prueba          ocupa un puesto a prueba: mide, pero silver no lo lee
+//   en_uso             un calibrador o un generador de aire cero en una cabina
+//   fuera_de_servicio  en una cabina sin puesto (por falla, o porque no se usa)
+//   en_mantenimiento   en el laboratorio o en el service externo, con el
+//                      proveedor que lo atiende (obligatorio en el service)
+//   de_baja            salió del inventario (la acción «Dar de baja»)
+// `operativo` solo aparece en los cambios de estado registrados antes de V32.
 
 /** El estado final: lo deja `baja` y no admite otro movimiento. */
 export const ESTADO_BAJA = "de_baja";
 
-export const MovimientoSchema = z.discriminatedUnion("tipo", [
-  z.object({ tipo: z.literal("instalacion"), destino: Lugar, ...base }),
-  z.object({ tipo: z.literal("mudanza"), destino: Lugar, ...base }),
-  // Un retiro sin destino ya no existe desde el portal (ADR 0019).
-  z.object({ tipo: z.literal("retiro"), sitio: codigo, ...base }),
-  z.object({ tipo: z.literal("ubicacion"), sitio: codigo, ...base }),
-  // de_baja no es un estado que se elige: es el movimiento `baja`. La base
-  // también lo rechaza.
-  z.object({
+/** A los que pasa un equipo con «Cambiar ubicación o estado». De baja va aparte. */
+export const ESTADOS_ELEGIBLES = [
+  "midiendo",
+  "en_prueba",
+  "en_uso",
+  "fuera_de_servicio",
+  "en_mantenimiento",
+] as const;
+export type EstadoElegible = (typeof ESTADOS_ELEGIBLES)[number];
+
+/** A los que pasa el que medía cuando entra otro a su puesto (recambio). */
+export const ESTADOS_SALIENTE = [
+  "en_prueba",
+  "fuera_de_servicio",
+  "en_mantenimiento",
+] as const;
+export type EstadoSaliente = (typeof ESTADOS_SALIENTE)[number];
+
+/** Los estados que ocupan un puesto con contaminante. */
+export const ESTADOS_CON_CONTAMINANTE: readonly string[] = [
+  "midiendo",
+  "en_prueba",
+];
+
+/** El rol del puesto (data V32): publica, a prueba, o en uso (sin contaminante). */
+export type Rol = "publica" | "prueba" | "uso";
+
+// ---- Mantenimiento (data V34, BAIRE-116) ------------------------------------------
+// Los tipos (dim.tipos_mantenimiento). La configuración es un instante: no abre
+// una salida.
+export const TIPOS_MANTENIMIENTO = [
+  "preventivo",
+  "correctivo",
+  "calibracion",
+  "verificacion",
+  "configuracion",
+] as const;
+export type TipoMantenimiento = (typeof TIPOS_MANTENIMIENTO)[number];
+
+/**
+ * Qué pasó con un repuesto en un mantenimiento: se usó (`consumo`, sale del
+ * sitio indicado), se lo llevó el service o el laboratorio (`llevar`, va del
+ * sitio indicado al del mantenimiento) o volvió sin usar (`devolver`, del
+ * sitio del mantenimiento al indicado).
+ */
+export const ACCIONES_REPUESTO = ["consumo", "llevar", "devolver"] as const;
+export type AccionRepuesto = (typeof ACCIONES_REPUESTO)[number];
+
+export const LineaRepuestoSchema = z.object({
+  repuesto_id: z.number().int().positive(),
+  cantidad: Cantidad,
+  accion: z.enum(ACCIONES_REPUESTO),
+  sitio: codigo,
+});
+export type LineaRepuesto = z.infer<typeof LineaRepuestoSchema>;
+
+export const DESCRIPCION_MIN = 10;
+export const descripcionMantenimiento = z
+  .string()
+  .trim()
+  .min(
+    DESCRIPCION_MIN,
+    `La descripción necesita al menos ${DESCRIPCION_MIN} caracteres`,
+  )
+  .max(2000, "La descripción no puede pasar de 2000 caracteres");
+export const textoOpcional = (max: number, que: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${que} no puede pasar de ${max} caracteres`)
+    .nullish()
+    .transform((v) => (v ? v : null));
+
+const lineasCon = (acciones: AccionRepuesto[], mensaje: string) =>
+  z
+    .array(LineaRepuestoSchema)
+    .max(50, "Demasiados repuestos")
+    .refine((ls) => ls.every((l) => acciones.includes(l.accion)), mensaje)
+    .default([]);
+
+/**
+ * La salida al laboratorio o al service abre un mantenimiento, en la misma
+ * transacción: de qué tipo, la falla o lo que se va a hacer, el remito, y los
+ * repuestos que se lleva (o que se usaron al sacarlo).
+ */
+export const SalidaSchema = z.object({
+  tipo: z.enum(["preventivo", "correctivo", "calibracion", "verificacion"]),
+  descripcion: descripcionMantenimiento,
+  remito: textoOpcional(60, "El remito"),
+  repuestos: lineasCon(
+    ["llevar", "consumo"],
+    "Al salir, un repuesto se lleva o se usa",
+  ),
+});
+export type SalidaPedido = z.infer<typeof SalidaSchema>;
+
+/**
+ * La vuelta cierra el mantenimiento abierto: qué se hizo, quién, y qué pasó
+ * con los repuestos llevados (se usaron o se devolvieron).
+ */
+export const CierreSchema = z.object({
+  mantenimiento_id: z.number().int().positive(),
+  trabajo: textoOpcional(2000, "El trabajo"),
+  realizado_por: textoOpcional(120, "Quién lo hizo"),
+  repuestos: lineasCon(
+    ["consumo", "devolver"],
+    "Al cerrar, un repuesto se usó o se devolvió",
+  ),
+});
+export type CierrePedido = z.infer<typeof CierreSchema>;
+
+// ---- Movimiento de un aparato que ya existe -----------------------------------
+//   cambio_estado  pasa a un estado, en un sitio (y con un contaminante, si
+//                  mide o está a prueba). La base lo escribe como instalación,
+//                  mudanza, retiro o traslado, según de dónde venga.
+//   baja           sale del inventario para siempre; no tiene que tener puesto
+//   montar_bomba   una bomba de vacío pasa a estar en uso, montada en un
+//                  equipo que mide, en su estación (data V34)
+
+export const TIPOS_MOVIMIENTO = [
+  "cambio_estado",
+  "baja",
+  "montar_bomba",
+] as const;
+export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
+
+const base = { instrument_id: InstrumentId, instante, motivo };
+const ProveedorId = z.number().int().positive();
+const SOLO_MANTENIMIENTO =
+  "Un proveedor de mantenimiento va solo con un equipo que pasa a mantenimiento";
+
+const CambioEstado = z
+  .object({
     tipo: z.literal("cambio_estado"),
-    estado: codigo.refine(
-      (e) => e !== ESTADO_BAJA,
-      "Para dar de baja un equipo, usar «Dar de baja»",
-    ),
+    // de_baja no es un estado que se elige: es el movimiento `baja`. La base
+    // también lo rechaza.
+    estado: z.enum(ESTADOS_ELEGIBLES, {
+      error: (i) =>
+        i.input === ESTADO_BAJA
+          ? "Para dar de baja un equipo, usar «Dar de baja»"
+          : "Estado inválido",
+    }),
+    sitio: codigo,
+    measurement: codigo.nullish(),
+    // El proveedor de mantenimiento que lo atiende (data V32): obligatorio en
+    // el service externo, optativo en el laboratorio. Que sea de
+    // mantenimiento y que el sitio lo pida lo verifica la base.
+    proveedor_id: ProveedorId.nullish(),
+    // Si en el puesto que publica ya mide otro: a qué estado pasa ese (y, si
+    // va a mantenimiento, a qué sitio y con qué proveedor). Se registra todo
+    // junto.
+    saliente: z
+      .object({
+        estado: z.enum(ESTADOS_SALIENTE),
+        sitio: codigo.nullish(),
+        proveedor_id: ProveedorId.nullish(),
+      })
+      .nullish(),
+    // data V34: el mantenimiento que abre una salida al laboratorio o al
+    // service, o el que cierra la vuelta.
+    mantenimiento: SalidaSchema.nullish(),
+    cierre: CierreSchema.nullish(),
+    ...base,
+  })
+  .superRefine((p, ctx) => {
+    const falta = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: "custom", path, message });
+    const conContaminante = ESTADOS_CON_CONTAMINANTE.includes(p.estado);
+    if (conContaminante && !p.measurement) {
+      falta(["measurement"], "Falta el contaminante");
+    }
+    if (!conContaminante && p.measurement) {
+      falta(["measurement"], "Ese estado no lleva contaminante");
+    }
+    if (p.saliente && p.estado !== "midiendo") {
+      falta(["saliente"], "Solo un equipo que pasa a medir saca al que estaba");
+    }
+    if (p.proveedor_id && p.estado !== "en_mantenimiento") {
+      falta(["proveedor_id"], SOLO_MANTENIMIENTO);
+    }
+    const aMantenimiento = p.saliente?.estado === "en_mantenimiento";
+    if (p.saliente && aMantenimiento !== Boolean(p.saliente.sitio)) {
+      falta(
+        ["saliente", "sitio"],
+        aMantenimiento
+          ? "Falta a dónde va el que sale"
+          : "El que sale queda en la misma estación",
+      );
+    }
+    if (p.saliente?.proveedor_id && !aMantenimiento) {
+      falta(["saliente", "proveedor_id"], SOLO_MANTENIMIENTO);
+    }
+    if (p.mantenimiento && p.estado !== "en_mantenimiento") {
+      falta(
+        ["mantenimiento"],
+        "Un mantenimiento se abre con la salida al laboratorio o al service",
+      );
+    }
+    if (p.cierre && p.estado === "en_mantenimiento") {
+      falta(["cierre"], "El mantenimiento se cierra con la vuelta del equipo");
+    }
+  });
+
+export const MovimientoSchema = z.discriminatedUnion("tipo", [
+  CambioEstado,
+  z.object({ tipo: z.literal("baja"), ...base }),
+  z.object({
+    tipo: z.literal("montar_bomba"),
+    // El equipo que mide donde se monta la bomba (`instrument_id`).
+    equipo_id: InstrumentId,
     ...base,
   }),
-  z.object({ tipo: z.literal("baja"), ...base }),
 ]);
 export type MovimientoPedido = z.infer<typeof MovimientoSchema>;
+export type CambioEstadoPedido = Extract<
+  MovimientoPedido,
+  { tipo: "cambio_estado" }
+>;
 
 export const AnularSchema = z.object({ motivo });
 
@@ -133,30 +321,43 @@ export const LIMITE_LISTADO = 500;
 // ---- Respuestas ------------------------------------------------------------------
 
 /**
- * Un equipo del inventario, como está HOY. Puesto (station_code, measurement),
- * sitio y estado son independientes: null es "no mide", "sin ubicar" o "sin
- * estado", que son casos reales (lo retirado antes de V23 no tiene lugar
- * conocido).
+ * Un equipo del inventario, como está HOY: su sitio, su puesto (station_code,
+ * measurement, rol) y el estado que la base deduce de los dos (data V32). Null
+ * es "sin puesto" o "sin ubicar", que son casos reales (lo retirado antes de
+ * V23 no tiene lugar conocido, y sin lugar no hay estado).
  */
 export type Instrumento = {
   instrument_id: number;
   marca: string;
   modelo: string;
   serie: string;
-  /** dim.clases_equipo: analizador, meteorologia, calibrador, generador_cero. */
+  /**
+   * dim.clases_equipo: analizador, meteorologia, calibrador, generador_cero y,
+   * desde data V34, bomba.
+   */
   clase: string;
-  /** Si su clase tiene puesto de medición: solo esas se instalan. */
+  /** Si su clase mide: solo esas pasan a midiendo o a prueba. */
   mide: boolean;
   station_code: string | null;
   station_name: string | null;
+  /** Null también en un puesto en uso (calibrador, generador). */
   measurement: string | null;
+  /** El rol del puesto, o null si no ocupa ninguno. */
+  rol: Rol | null;
   instalado_desde: string | null;
   sitio_code: string | null;
   sitio_nombre: string | null;
   sitio_tipo: string | null;
   ubicado_desde: string | null;
+  /** El estado deducido (dim.estados_equipo), o null si no está ubicado. */
   estado: string | null;
   estado_desde: string | null;
+  /**
+   * El proveedor de mantenimiento que lo tiene (data V32): solo mientras está
+   * en mantenimiento, y si se registró (en el laboratorio es optativo).
+   */
+  proveedor_id: number | null;
+  proveedor: string | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   /**
@@ -175,9 +376,42 @@ export type Instrumento = {
   limite_deteccion_fuente: string | null;
   /** El último movimiento vigente: el único que se puede anular. */
   ultimo_movimiento_id: number | null;
+  /**
+   * El último movimiento vigente, se pueda anular o no: el que lo dejó donde
+   * está. En mantenimiento, la salida que abre su mantenimiento (data V34).
+   */
+  movimiento_vigente_id: number | null;
+  /** Una bomba en uso: el equipo donde está montada (data V34). */
+  montado_en_id: number | null;
+  montado_en: string | null;
+  /** Un equipo que mide: la bomba que tiene montada. */
+  bomba_id: number | null;
+  bomba: string | null;
+  /** Su mantenimiento abierto, si tiene (el último). */
+  mantenimiento_abierto_id: number | null;
 };
 
-export type TipoEnLog = TipoMovimiento | "alta" | "anulacion";
+/**
+ * Lo que el log tiene escrito. Desde V32 un cambio de estado se escribe como
+ * instalación, mudanza, retiro o traslado (`ubicacion`); los `cambio_estado`
+ * son los declarados antes de V32.
+ */
+export type TipoEnLog =
+  | "alta"
+  | "instalacion"
+  | "mudanza"
+  | "retiro"
+  | "ubicacion"
+  | "cambio_estado"
+  | "baja"
+  | "anulacion";
+
+/** Un puesto de un movimiento: la estación, el contaminante (null en uso) y el rol. */
+export type Puesto = {
+  station_code: string;
+  measurement: string | null;
+  rol: Rol;
+};
 
 /** Una fila del log (inventario.v_movimiento). */
 export type Movimiento = {
@@ -187,16 +421,38 @@ export type Movimiento = {
   marca: string | null;
   modelo: string | null;
   serie: string | null;
-  /** Cuándo pasó en la cabina. Null en una anulación: no pasó, se registró. */
+  /** Cuándo pasó en la estación. Null en una anulación: no pasó, se registró. */
   instante: string | null;
-  /** El puesto de medición de donde sale y al que va. */
-  origen: { station_code: string; measurement: string } | null;
-  destino: { station_code: string; measurement: string } | null;
+  /** El puesto de donde sale y al que va. */
+  origen: Puesto | null;
+  destino: Puesto | null;
   /** Los sitios (V23). En los movimientos de V22, el de la cabina. */
   origen_sitio: string | null;
   destino_sitio: string | null;
-  /** El estado en que queda: en un cambio de estado y en una baja. */
+  /**
+   * El estado escrito en el movimiento: el declarado en un cambio de estado de
+   * antes de V32, y de_baja en una baja.
+   */
   estado: string | null;
+  /**
+   * En qué estado quedó el equipo después de este movimiento (data V32, lo
+   * deduce la base). Null en una anulación y en lo anulado.
+   */
+  estado_resultante: string | null;
+  /** El proveedor de mantenimiento con el que quedó (data V32). */
+  proveedor_id: number | null;
+  proveedor: string | null;
+  /**
+   * En un recambio, el movimiento del que entró: este no se anula solo, se
+   * anula con aquel.
+   */
+  provocado_por: number | null;
+  /** Una bomba: el equipo donde estaba montada y donde quedó (data V34). */
+  origen_montado_en: string | null;
+  destino_montado_en: string | null;
+  /** El mantenimiento que abrió esta salida, o el que cerró esta vuelta. */
+  abre_mantenimiento_id: number | null;
+  cierra_mantenimiento_id: number | null;
   cadencia_seg: number | null;
   rango_operativo: number | null;
   anula_a: number | null;
@@ -210,33 +466,62 @@ export type Movimiento = {
 
 /**
  * Un sitio de dim.sites (data V27). `activo` false: ya no se usa como destino
- * (el depósito y el laboratorio, que están en el predio de CIFA), pero la
- * historia lo sigue nombrando.
+ * (el depósito, en el predio de CIFA), pero la historia lo sigue nombrando.
  */
 export type Sitio = {
   sitio_code: string;
   nombre: string;
   tipo: string;
   activo: boolean;
+  /** La estación de una cabina (dim.stations.site_id); null en los demás. */
+  station_code: string | null;
 };
 export type Estado = {
   estado: string;
   nombre: string;
   descripcion: string;
   final: boolean;
+  /** false: solo aparece en los cambios de estado de antes de V32 (operativo). */
+  deducido: boolean;
 };
 export type Clase = { clase: string; nombre: string; mide: boolean };
+/** Un tipo de mantenimiento (dim.tipos_mantenimiento, data V34). */
+export type TipoMantenimientoInfo = {
+  tipo: TipoMantenimiento;
+  nombre: string;
+  descripcion: string;
+  /** Si puede ser de un equipo, de un sitio, o de los dos. */
+  de_equipo: boolean;
+  de_sitio: boolean;
+  /** Se hace con un calibrador o generador de cero y cilindros. */
+  con_patron: boolean;
+  /** Empieza y termina en el mismo instante (la configuración). */
+  instantaneo: boolean;
+};
 
 export type CatalogoInventario = {
   estaciones: { station_code: string; station_name: string }[];
   /** Las tablas de bronze: un equipo por measurement (co, nox, meteo...). */
   measurements: string[];
   /** dim.models; el id lo usan los modelos compatibles de un repuesto (V31). */
-  modelos: { model_id: number; marca: string; modelo: string; clase: string }[];
+  modelos: {
+    model_id: number;
+    marca: string;
+    modelo: string;
+    clase: string;
+    /**
+     * Qué puede medir (data V32, `dim.models.measurements`): uno casi siempre,
+     * pm10 y pm25 los de material particulado. Null si nadie lo relevó: se
+     * ofrecen todos y la base no restringe.
+     */
+    measurements: string[] | null;
+  }[];
   /** Los vocabularios de V23, en su orden (cabinas primero). */
   sitios: Sitio[];
   estados: Estado[];
   clases: Clase[];
+  /** Los tipos de mantenimiento, en su orden (data V34). */
+  tipos_mantenimiento: TipoMantenimientoInfo[];
 };
 
 // Los validadores de base, para los cilindros y los repuestos (V30, V31), que

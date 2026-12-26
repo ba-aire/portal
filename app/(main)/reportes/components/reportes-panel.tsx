@@ -2,6 +2,12 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
+import {
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import { PageHeader } from "@/components/page-header";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,6 +27,7 @@ import {
   reportesPorTipo,
   TIPOS,
 } from "@/lib/reportes/catalogo";
+import { cn } from "@/lib/utils";
 import FiltrosMensualPanel from "./filtros-mensual";
 
 /**
@@ -56,16 +63,15 @@ export default function ReportesPanel({
   };
 
   return (
-    <div className="p-2">
+    <div className="space-y-6">
       <PageHeader
-        className="mb-6"
         title="Reportes"
         description="Elegí la plantilla del reporte y completá sus filtros. Se arma con los datos validados; la vista previa es igual al PDF que se descarga."
       />
 
-      <div className="mb-6 flex w-full max-w-sm text-primary md:max-w-none">
-        <div className="flex w-full flex-col gap-3 md:w-auto">
-          <Label htmlFor="reporte" className="px-1">
+      <div className={cn(FILA_CAMPOS, "text-primary")}>
+        <div className={CAMPO}>
+          <Label htmlFor="reporte" className={ETIQUETA}>
             Plantilla del reporte
           </Label>
           <Select
@@ -73,8 +79,11 @@ export default function ReportesPanel({
             onValueChange={elegir}
             disabled={cambiando}
           >
-            <SelectTrigger id="reporte" className="w-full md:w-[300px]">
-              <SelectValue placeholder="Seleccioná la plantilla del reporte" />
+            <SelectTrigger
+              id="reporte"
+              className={cn("w-72 max-w-full", CONTROL)}
+            >
+              <SelectValue placeholder="Elegí la plantilla" />
             </SelectTrigger>
             <SelectContent>
               {reportesPorTipo().map(({ tipo, reportes }) => (

@@ -1,9 +1,10 @@
 import {
   Database,
   FileChartLine,
+  MapIcon,
   MapPinned,
   Warehouse,
-  Wind,
+  Wrench,
 } from "lucide-react";
 import { CODIGOS_ESTACION, ESTACIONES, urlEstacion } from "@/lib/estaciones";
 
@@ -13,18 +14,18 @@ import { CODIGOS_ESTACION, ESTACIONES, urlEstacion } from "@/lib/estaciones";
 // de su página.
 
 // ICA = índice de calidad del aire. Es un mapa: lleva el ícono del mapa, y
-// Estaciones el del viento.
+// Estaciones el del punto marcado en el mapa.
 export const ica = [
   {
     title: "ICA",
     url: "/ica",
-    icon: MapPinned,
+    icon: MapIcon,
   },
 ];
 
 export const estaciones = {
   title: "Estaciones",
-  icon: Wind,
+  icon: MapPinned,
   url: "/estaciones",
   // Una por estación, en el orden de lib/estaciones.ts.
   items: CODIGOS_ESTACION.map((codigo) => ({
@@ -73,6 +74,19 @@ export const inventario = [
     title: "Inventario",
     url: "/inventario",
     icon: Warehouse,
+    subrutas: true,
+  },
+];
+
+// El mantenimiento (data V34, ADR 0019): lo que se le hace a cada equipo y a
+// cada estación, qué está en el service y los repuestos que se usaron. Un solo
+// ítem, debajo de Inventario, con sus pestañas (En service, Registro) y sus
+// fichas. Lo ven todos; registrar, cerrar y anular, un EDITOR o un ADMIN.
+export const mantenimiento = [
+  {
+    title: "Mantenimiento",
+    url: "/mantenimiento",
+    icon: Wrench,
     subrutas: true,
   },
 ];

@@ -2,6 +2,7 @@
 
 import { ChevronDownIcon, Info } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
+import { CONTROL } from "@/components/campos-consulta";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -22,6 +23,7 @@ import {
   STATUS_MINUTO,
 } from "@/lib/datos/series";
 import { formatInstanteCorto } from "@/lib/periodo";
+import { cn } from "@/lib/utils";
 
 interface SeriesControlsProps {
   interval: string;
@@ -87,13 +89,13 @@ export default function SeriesControls({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-6 px-2">
+    <div className="flex flex-wrap items-center gap-6">
       {interval === "minute" ? (
         <Popover>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              className="w-[240px] justify-between font-normal"
+              className={cn("w-60 justify-between font-normal", CONTROL)}
             >
               {statuses.size === STATUS_MINUTO.length
                 ? "Todos los status"
@@ -138,7 +140,7 @@ export default function SeriesControls({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="w-[240px] justify-between font-normal"
+                  className={cn("w-60 justify-between font-normal", CONTROL)}
                 >
                   {crudasPrendidas === 0
                     ? "Columnas crudas: ninguna"

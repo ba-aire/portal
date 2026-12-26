@@ -8,6 +8,12 @@
  * posiciona en porcentajes sobre el marco que dibuja su chasis; si se mueve el
  * marco en chasis.tsx, hay que mover también estos porcentajes.
  *
+ * Los textos chicos de las pantallas (rótulos, unidades, la barra de arriba
+ * y la de abajo) tienen un piso, `--fs-lcd-min` de `escala.ts`: en una
+ * notebook el frente puede medir ~290 px y, escalados con el dibujo, quedaban de 7 a
+ * 9 px, ilegibles (2026-12-17). Los valores grandes y el dibujo del chasis
+ * siguen escalando sin piso.
+ *
  * Los colores son del equipo, no del tema: un analizador es igual de día y de
  * noche.
  */
@@ -18,25 +24,13 @@
   aspect-ratio: 480 / 200;
   container-type: inline-size;
 }
-/* Vista Frentes: la sombra de las tarjetas de la cabina (CardCabina:
-   shadow-sm shadow-black/20, hover:shadow-md). Con drop-shadow y no
-   box-shadow: sigue la silueta del equipo (el Serinus es redondeado). */
-.fa-equipo--solo {
-  cursor: pointer;
-  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.2))
-    drop-shadow(0 1px 2px rgb(0 0 0 / 0.1));
-  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-.fa-equipo--solo:hover {
-  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.2))
-    drop-shadow(0 2px 4px rgb(0 0 0 / 0.12));
-}
 .fa-equipo > svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  filter: drop-shadow(0 1px 2px rgb(20 49 67 / 0.28));
 }
 .fa-t-thermo {
   font-family: var(--fa-fuente-marca), "Arial Black", Arial, sans-serif;
@@ -58,6 +52,7 @@
   flex-direction: column;
   overflow: hidden;
   font-family: var(--fa-fuente-lcd), ui-monospace, monospace;
+  line-height: 1.5;
 }
 .fa-filas {
   flex: 1;
@@ -74,7 +69,7 @@
   column-gap: 1.6cqi;
 }
 .fa-p {
-  font-size: calc(var(--fz) * 0.55cqi);
+  font-size: max(calc(var(--fz) * 0.55cqi), var(--fs-lcd-min, 0px));
 }
 .fa-v {
   font-size: calc(var(--fz) * 1cqi);
@@ -83,7 +78,7 @@
   line-height: 1.05;
 }
 .fa-u {
-  font-size: calc(var(--fz) * 0.4cqi);
+  font-size: max(calc(var(--fz) * 0.4cqi), var(--fs-lcd-min, 0px));
   min-width: 5.5cqi;
 }
 .fa-sub {
@@ -93,16 +88,6 @@
   letter-spacing: 0;
   margin-left: 0.04em;
   vertical-align: -0.12em;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .fa-titila {
-    animation: fa-parpadeo 1.2s steps(2, start) infinite;
-  }
-}
-@keyframes fa-parpadeo {
-  to {
-    visibility: hidden;
-  }
 }
 
 /* ---- Thermo iSeries ---- */
@@ -122,7 +107,7 @@
   display: flex;
   justify-content: space-between;
   gap: 2cqi;
-  font-size: 2.5cqi;
+  font-size: max(2.5cqi, var(--fs-lcd-min, 0px));
   line-height: 1.2;
   padding: 0.15cqi 1.4cqi;
   background: #cfe5ff;
@@ -162,19 +147,24 @@
   border-bottom: 0.25cqi solid rgb(255 255 255 / 85%);
 }
 .fa-lcd--serinus .fa-lbl {
-  font-size: 3cqi;
+  font-size: max(3cqi, var(--fs-lcd-min, 0px));
 }
 .fa-lcd--serinus .fa-filas {
   gap: 0.15cqi;
 }
-.fa-lcd--serinus .fa-v {
+/* Líneas al ras de la letra: con tres filas (Serinus 40) y los textos chicos en
+   su piso, la de abajo quedaba cortada. */
+.fa-lcd--serinus :is(.fa-lbl, .fa-fila) {
   line-height: 0.92;
+}
+.fa-lcd--serinus .fa-v {
+  line-height: 0.8;
 }
 .fa-lcd--serinus .fa-pie {
   display: flex;
   justify-content: space-between;
-  font-size: 2.9cqi;
-  line-height: 1.15;
+  font-size: max(2.9cqi, var(--fs-lcd-min, 0px));
+  line-height: 0.92;
   padding: 0.2cqi 1.4cqi;
   border-top: 0.25cqi solid rgb(255 255 255 / 85%);
 }
@@ -194,11 +184,17 @@
   justify-content: space-between;
   background: #1e3f8f;
   color: #fff;
-  font-size: 2.9cqi;
+  font-size: max(2.9cqi, var(--fs-lcd-min, 0px));
+  /* Las dos franjas con el alto de línea de las otras pantallas: con el de
+     la fuente y la letra en su piso (--fs-lcd-min), en un frente de 280 px
+     (1024 con el menú abierto) sumaban 36 px de 63 y «Modo: ZERO» quedaba
+     cortado abajo. */
+  line-height: 1.2;
   padding: 0.3cqi 1.4cqi;
 }
 .fa-lcd--teledyne .fa-cuerpo {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -209,7 +205,7 @@
   background: #2f6fd6;
   color: #fff;
   font-weight: 700;
-  font-size: 3.6cqi;
+  font-size: max(3.6cqi, var(--fs-lcd-min, 0px));
   padding: 0.3cqi 1.6cqi;
   border-radius: 0.8cqi;
 }
@@ -220,7 +216,7 @@
   line-height: 1;
 }
 .fa-lcd--teledyne .fa-u {
-  font-size: 3.2cqi;
+  font-size: max(3.2cqi, var(--fs-lcd-min, 0px));
   color: #4b5d7a;
   margin-left: 0.8cqi;
   min-width: 0;
@@ -230,7 +226,8 @@
   justify-content: space-between;
   align-items: center;
   background: #e2e8f4;
-  font-size: 2.8cqi;
+  font-size: max(2.8cqi, var(--fs-lcd-min, 0px));
+  line-height: 1.2;
   padding: 0.3cqi 1.4cqi;
 }
 .fa-lcd--teledyne .fa-dot {
@@ -256,7 +253,7 @@
 .fa-lcd--bam .fa-barra {
   display: flex;
   justify-content: space-between;
-  font-size: 2.8cqi;
+  font-size: max(2.8cqi, var(--fs-lcd-min, 0px));
   line-height: 1.2;
   padding: 0.1cqi 1cqi;
   border-bottom: 0.2cqi solid currentColor;
@@ -271,12 +268,12 @@
 }
 .fa-lcd--iseries.est-alarma .fa-barra,
 .fa-lcd--generico.est-alarma .fa-barra {
-  background: #ef476f;
+  background: #d24b58;
   color: #fff;
 }
 .fa-lcd--iseries.est-calibracion .fa-barra,
 .fa-lcd--generico.est-calibracion .fa-barra {
-  background: #f8bd34;
+  background: #f3c443;
   color: #1d1d1d;
 }
 .fa-lcd--iseries.est-sindatos {
@@ -291,32 +288,252 @@
 }
 .fa-lcd--serinus.est-alarma .fa-pie {
   background: #fff;
-  color: #c3133f;
+  color: #b83646;
 }
 .fa-lcd--serinus.est-calibracion .fa-pie {
-  background: #f8bd34;
+  background: #f3c443;
   color: #1d1d1d;
 }
 .fa-lcd--serinus.est-sindatos {
   background: #17205e;
 }
 .fa-lcd--teledyne.est-alarma .fa-bb {
-  background: #ef476f;
+  background: #d24b58;
   color: #fff;
 }
 .fa-lcd--teledyne.est-calibracion .fa-bb {
-  background: #f8bd34;
+  background: #f3c443;
 }
 .fa-lcd--teledyne.est-sindatos {
   background: #c9ced6;
 }
 .fa-lcd--bam.est-alarma .fa-barra {
-  background: #ef476f;
+  background: #d24b58;
   color: #fff;
 }
 .fa-lcd--bam.est-calibracion .fa-barra {
-  background: #f8bd34;
+  background: #f3c443;
 }
 .fa-lcd--bam.est-sindatos {
   background: #5f6d67;
+}
+
+/* ---- La grilla de la vista Frentes (grilla-frentes.tsx) ----
+ * `estacion` es el marco de la página: 640 y 900 px son `mediana:` y `ancha:`
+ * de globals.css. Angosto, una columna de tarjetas con los datos debajo. */
+.frentes {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+}
+.fr {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-tarjeta);
+  outline: none;
+  transition: border-color var(--fr-t, 0.12s);
+}
+.fr--fila:hover {
+  border-color: #9fc9c2;
+}
+.fr--fila:focus-visible {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px hsl(var(--primary));
+}
+.fr-datos > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid #e8eef1;
+  font-size: 13px;
+}
+.fr-datos dt {
+  color: var(--color-tenue);
+}
+.fr-datos dd {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El borde alrededor del equipo: fijo si está en alarma o en calibración, navy
+   al pasar el mouse. El Serinus es redondeado y el borde lo sigue. */
+.fr .fa-equipo::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: var(--fr-estado, var(--fr-hover, 2px solid transparent));
+  border-radius: 8px;
+  transition: border-color var(--fr-t, 0.12s);
+  pointer-events: none;
+}
+.fa-equipo:has(.fa-lcd--serinus)::after {
+  border-radius: 6.4cqi;
+}
+.fr--dos:is(:hover, :focus-visible) {
+  --fr-hover: 2px solid hsl(var(--primary));
+}
+.fr--alarma {
+  --fr-estado: 3px solid #d24b58;
+}
+.fr--calibracion {
+  --fr-estado: 3px solid #d5a209;
+}
+.fr--dos:is(.fr--alarma, .fr--calibracion):focus-visible .fa-equipo::after {
+  box-shadow: 0 0 0 2px hsl(var(--primary));
+}
+
+@container estacion (min-width: 640px) {
+  /* Hasta tres equipos: el frente a la izquierda y sus datos al lado. */
+  .fr--fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    column-gap: 22px;
+    align-items: start;
+    padding: 12px 18px 12px 12px;
+  }
+  .fr--unico {
+    padding: 16px 22px 16px 16px;
+  }
+  .fr--fila .fr-ficha {
+    padding-top: 3px;
+  }
+
+  /* Desde cuatro: dos columnas, solo el frente; los datos, en un recuadro. */
+  .frentes--dos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--frentes-gap);
+  }
+  .fr--dos {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .fr--dos:is(:hover, :focus-visible) {
+    z-index: 6;
+  }
+  .fr--dos .fr-ficha {
+    left: 50%;
+    width: 350px;
+    max-width: 100%;
+    transform: translateX(-50%);
+  }
+}
+@container estacion (min-width: 900px) {
+  .frentes {
+    flex: 1;
+  }
+  /* Los frentes toman todo el lugar que hay, sin tope: son el contenido de la vista. */
+  .frentes--filas {
+    grid-auto-rows: minmax(min-content, 1fr);
+  }
+  .frentes--uno {
+    grid-auto-rows: auto;
+    align-content: start;
+  }
+  /* Con el alto fijo manda lo que falte, ancho o alto: el frente (480×200) no se
+     deforma. */
+  .fr--fila:where(:not(.fr--unico)) .fr-hueco {
+    align-self: stretch;
+    display: grid;
+    align-items: center;
+    container-type: size;
+  }
+  .fr--fila:where(:not(.fr--unico)) .fa-equipo {
+    width: min(100cqw, 240cqh);
+  }
+  .fr--unico .fr-datos > div {
+    padding: 8px 0;
+    font-size: 14px;
+  }
+  /* Las dos columnas juntas y contra el título: si manda el alto, lo que sobra
+     de ancho queda a la derecha y no entre los frentes. */
+  .frentes--dos {
+    container-type: size;
+    grid-template-columns: auto auto;
+    align-content: start;
+    justify-content: start;
+  }
+  .fr--dos {
+    --alto: min(
+      (100cqh - (var(--filas) - 1) * var(--frentes-gap)) /
+      var(--filas),
+      (50cqw - var(--frentes-gap) / 2) /
+      2.4
+    );
+    width: calc(var(--alto) * 2.4);
+    height: var(--alto);
+  }
+}
+
+/* El recuadro con los datos del equipo, al pasar el mouse o llegar con Tab:
+   también el de la consola meteorológica. No recibe el mouse: tapaba al equipo
+   de abajo y no dejaba llegar a él. */
+@container estacion (min-width: 640px) {
+  .fr--dos .fr-ficha,
+  .davis .fr-ficha {
+    position: absolute;
+    z-index: 7;
+    top: calc(100% + 6px);
+    padding: 12px 14px 6px;
+    color: #f4f6f7;
+    background: #2f363b;
+    border: 1px solid #4a545a;
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgb(16 24 30 / 0.4);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--fr-t, 0.12s),
+      visibility 0s 0.12s;
+  }
+  /* Gris oscuro, para que se despegue de la página y de los equipos. */
+  :is(.fr--dos, .davis) .fr-datos > div {
+    border-top-color: #4a545a;
+  }
+  :is(.fr--dos, .davis) .fr-datos dt,
+  :is(.fr--dos, .davis) .fr-aviso,
+  :is(.fr--dos, .davis) .fr-estado--sindatos {
+    color: #b9c4ca;
+  }
+  .fr--arriba .fr-ficha {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+  :is(.fr--dos, .davis):not(.fr--cerrado):is(:hover, :focus-visible) .fr-ficha {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity var(--fr-t, 0.12s) 0.15s,
+      visibility 0s 0.15s;
+  }
+}
+/* En un frente de menos de 350 px el recuadro se achica con él. */
+@container estacion (min-width: 640px) and (max-width: 1000px) {
+  .fr--dos .fr-ficha {
+    padding: 10px 12px 5px;
+  }
+  .fr--dos .fr-datos > div {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr,
+  .davis {
+    --fr-t: 0s;
+  }
 }
