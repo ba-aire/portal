@@ -453,7 +453,7 @@ function Curva({
             {periodo === "d7" && `${diaMes(serie.tiempos[f])} `}
             {horaMinuto(serie.tiempos[f])}
             {esAnormal(estadoDe(serie.estados[f])) &&
-              ` · ${serie.estados[f] === "alarma" ? "en alarma" : "calibración o mantenimiento"}`}
+              ` · ${serie.estados[f] === "alarma" ? "en alarma" : "calibración, mantenimiento o calentamiento"}`}
           </div>
           {t.lecturas.map((li) => (
             <div

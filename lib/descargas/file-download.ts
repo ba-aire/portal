@@ -102,7 +102,7 @@ const LOW_COVERAGE_LEGEND_FONT: Partial<ExcelJS.Font> = {
 // aparece: silver la toma como K.
 const STATUS_LEGEND =
   "Status: K = OK (dato válido) · A = Alarma equipo · M = Mantenimiento · " +
-  "Z = Zero cal · S = Span cal · C = Sin comunicación · H = Hora cargada a mano · " +
+  "W = Calentamiento · Z = Zero cal · S = Span cal · C = Sin comunicación · H = Hora cargada a mano · " +
   "? = Desconocido · s/d = sin dato";
 
 // Mapa métrica -> grupo (equipo), para ubicar el conteo de minutos válidos y

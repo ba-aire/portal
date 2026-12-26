@@ -54,8 +54,9 @@ export const HORAS = 168;
  * del minuto y esto lo traduce.
  */
 export const PRIORIDAD_STATUS: Record<string, number> = {
-  c: 6,
-  m: 5,
+  c: 7,
+  m: 6,
+  w: 5,
   a: 4,
   s: 3,
   z: 2,
@@ -66,8 +67,8 @@ export const PRIORIDAD_STATUS: Record<string, number> = {
 export function estadoDePrioridad(prioridad: number | null): EstadoMinuto {
   if (prioridad == null) return "nada";
   // c (error de conexión, ya no se emite) y a: alarma.
-  if (prioridad === 6 || prioridad === 4) return "alarma";
-  // m, s, z: el equipo no está midiendo aire.
+  if (prioridad === 7 || prioridad === 4) return "alarma";
+  // m, w, s, z: el equipo no está midiendo aire.
   if (prioridad >= 2) return "calibracion";
   return "ok";
 }

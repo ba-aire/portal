@@ -19,13 +19,15 @@ describe("estadoDePrioridad", () => {
     expect(estadoDePrioridad(PRIORIDAD_STATUS.z)).toBe("calibracion");
     expect(estadoDePrioridad(PRIORIDAD_STATUS.s)).toBe("calibracion");
     expect(estadoDePrioridad(PRIORIDAD_STATUS.m)).toBe("calibracion");
+    expect(estadoDePrioridad(PRIORIDAD_STATUS.w)).toBe("calibracion");
   });
 
   it("usa la misma prioridad que el agregador del colector", () => {
-    // core/status.py: {"c": 6, "m": 5, "a": 4, "s": 3, "z": 2, "v": 1, "k": 0}
+    // core/status.py: {"c": 7, "m": 6, "w": 5, "a": 4, "s": 3, "z": 2, "v": 1, "k": 0}
     expect(PRIORIDAD_STATUS).toEqual({
-      c: 6,
-      m: 5,
+      c: 7,
+      m: 6,
+      w: 5,
       a: 4,
       s: 3,
       z: 2,

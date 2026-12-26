@@ -17,8 +17,8 @@ import {
 // una columna por serie ("centenario", "cordoba NO2", "cifa PM25"...), que es lo
 // que dibujan el grafico y la tabla. Encima de eso agrega:
 //   - por minuto: `<serie>@status`, el status del minuto en silver (ok, alarm,
-//     zero, span, service, no_link, unknown, o invalidado / reincorporado si una
-//     revision manual lo cambio). La UI filtra por status sin volver a consultar.
+//     zero, span, service, warmup, no_link, unknown, o invalidado / reincorporado
+//     si una revision manual lo cambio). La UI filtra por status sin volver a consultar.
 //   - por hora: `<serie> (validados)@cargada` = 1 si la hora viene de una carga
 //     manual (V19) y no de lo medido en linea. La UI la marca.
 //   - por hora: `<serie> (validados)`, lo que publica gold SOLO si la hora es

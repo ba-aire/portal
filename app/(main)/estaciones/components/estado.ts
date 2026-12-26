@@ -93,6 +93,8 @@ export function textoEstado(status: string | null | undefined): string {
       return "Span cal";
     case "m":
       return "Mantenimiento";
+    case "w":
+      return "Calentamiento";
     default:
       return status ? `Status ${status.toUpperCase()}` : "Sin lectura";
   }
@@ -102,6 +104,7 @@ const CORTO: Record<string, string> = {
   "Alarma equipo": "Alarma",
   "Error de conexión": "Conexión",
   Mantenimiento: "Mant.",
+  Calentamiento: "Calent.",
 };
 
 /** Lo mismo donde no hay lugar: «Alarma», «Mant.». */

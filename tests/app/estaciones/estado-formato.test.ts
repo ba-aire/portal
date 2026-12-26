@@ -16,18 +16,20 @@ import type { EstadoMinuto } from "@/lib/location/historia";
 
 describe("estado", () => {
   it("dice el status en palabras; uno desconocido no pasa por OK", () => {
-    expect(["k", "v", "a", "z", "m", null].map(textoEstado)).toEqual([
+    expect(["k", "v", "a", "z", "m", "w", null].map(textoEstado)).toEqual([
       "OK",
       "OK",
       "Alarma equipo",
       "Zero cal",
       "Mantenimiento",
+      "Calentamiento",
       "Sin lectura",
     ]);
     expect(textoEstado("x")).toBe("Status X");
-    expect(["a", "m", "z"].map(textoCorto)).toEqual([
+    expect(["a", "m", "w", "z"].map(textoCorto)).toEqual([
       "Alarma",
       "Mant.",
+      "Calent.",
       "Zero cal",
     ]);
   });

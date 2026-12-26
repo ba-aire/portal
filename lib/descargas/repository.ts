@@ -35,6 +35,7 @@ const LETRA_STATUS = `CASE m.status
     WHEN 'zero'    THEN 'Z'
     WHEN 'span'    THEN 'S'
     WHEN 'service' THEN 'M'
+    WHEN 'warmup'  THEN 'W'
     WHEN 'no_link' THEN 'C'
     ELSE '?'
   END`;
