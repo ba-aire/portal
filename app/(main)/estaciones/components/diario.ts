@@ -32,8 +32,6 @@ export const limiteElegido = (
 export interface Resumen {
   /** Días con datos suficientes. */
   conDato: number;
-  /** El día más alto. */
-  maximo: { i: number; valor: number } | null;
   /** Días estrictamente por encima del límite, como los cuenta data. */
   porEncima: number;
 }
@@ -42,11 +40,10 @@ export function resumenDe(
   valores: Array<number | null>,
   limite: number | null,
 ): Resumen {
-  const r: Resumen = { conDato: 0, maximo: null, porEncima: 0 };
-  valores.forEach((valor, i) => {
+  const r: Resumen = { conDato: 0, porEncima: 0 };
+  valores.forEach((valor) => {
     if (valor == null) return;
     r.conDato++;
-    if (!r.maximo || valor > r.maximo.valor) r.maximo = { i, valor };
     if (limite != null && valor > limite) r.porEncima++;
   });
   return r;

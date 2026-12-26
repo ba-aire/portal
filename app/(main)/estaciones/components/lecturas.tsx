@@ -70,7 +70,7 @@ function Tarjeta({
     SUPERFICIE,
     // Punteada si el equipo no transmite.
     sinDatos && "border-dashed border-[#8fa5b1]",
-    // La elegida, con el borde del color de su estado.
+    // La elegida, con el borde del color de su estado, más claro.
     elegida && TONO[t.estado].borde,
     // Con el mouse encima se levanta: la misma sombra, más alta.
     onElegir &&
@@ -89,10 +89,10 @@ function Tarjeta({
       </span>
       <span
         className={cn(
-          "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums",
+          "my-1 block font-semibold leading-[1.1] tracking-[-0.015em] tabular-nums",
           TEXTO_LECTURA.valor,
         )}
-        style={{ color: TONO[t.estado].valor }}
+        style={{ color: TONO[t.estado][elegida ? "valorElegida" : "valor"] }}
       >
         {l.valor == null ? "—" : formatoValor(l.valor, l.decimales)}
       </span>

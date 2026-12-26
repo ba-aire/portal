@@ -23,6 +23,8 @@
   width: 100%;
   aspect-ratio: 480 / 200;
   container-type: inline-size;
+  /* Las letras son del equipo, no las del portal. */
+  font-family: system-ui, sans-serif;
 }
 .fa-equipo > svg {
   position: absolute;

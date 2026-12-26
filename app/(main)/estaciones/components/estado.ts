@@ -10,21 +10,25 @@ import type { EstadoMinuto } from "@/lib/location/historia";
 
 /**
  * El celeste de la marca (`--secondary`), oscurecido para que una línea fina se vea
- * sobre blanco: el original tiene un contraste de 1,5 y este de 4,1. Es uno solo para
- * las curvas, los valores y el borde de la tarjeta elegida.
+ * sobre blanco: el original tiene un contraste de 1,5 y este de 4,1. Los valores van
+ * más oscuros y el borde de la tarjeta elegida, más claro.
  */
 const CELESTE = "#1f8a8e";
 
 /**
- * Los íconos de Meteorológica y Cabina y la flecha del viento: el mismo tono, más
- * oscuro (5,5 sobre blanco). Son trazos finos de 15 px, y con el celeste de las curvas
- * se veían lavados.
+ * El mismo tono, más oscuro (5,5 sobre blanco): los íconos de Meteorológica y Cabina y
+ * la flecha del viento, que son trazos finos de 15 px y con el celeste de las curvas se
+ * veían lavados, y el valor de una tarjeta de lectura.
  */
-export const CELESTE_ICONO = "#187478";
+export const CELESTE_OSCURO = "#187478";
 
 /**
  * Texto en el gráfico, línea de la curva, relleno bajo ella, valor de una tarjeta de
- * lectura, pastilla del estado y borde de la tarjeta elegida, en ese estado.
+ * lectura, pastilla del estado y borde de la tarjeta elegida, en ese estado. El valor es
+ * más oscuro que la línea (5,5 a 6,1 sobre blanco): es lo que más se lee. La elegida se
+ * aclara, como iluminada: el borde, con el matiz de la línea, hasta un contraste de 1,9
+ * (acompaña; lo que se lee es el valor), y su valor apenas (`valorElegida`, 4,75). Sin
+ * lectura no: las demás ya van con un borde gris, y más claro se vería menos.
  */
 export const TONO: Record<
   EstadoFrente,
@@ -33,6 +37,7 @@ export const TONO: Record<
     linea: string;
     fondo: string;
     valor: string;
+    valorElegida: string;
     pastilla: string;
     borde: string;
   }
@@ -41,36 +46,40 @@ export const TONO: Record<
     texto: "#143043",
     linea: CELESTE,
     fondo: "#e6f7f5",
-    valor: CELESTE,
+    valor: CELESTE_OSCURO,
+    valorElegida: "#1e7f83",
     pastilla:
       "rounded-md border border-[#075a44]/30 bg-[#cdf2e0] px-1.5 py-px text-[#075a44]",
-    borde: "border-[#1f8a8e] ring-1 ring-[#1f8a8e]",
+    borde: "border-[#63cbcf] ring-1 ring-[#63cbcf]",
   },
   calibracion: {
     texto: "#805c00",
     linea: "#9c7400",
     fondo: "#fdf3d6",
-    valor: "#9c7400",
+    valor: "#805c00",
+    valorElegida: "#936c15",
     pastilla:
       "rounded-md border border-[#6d4e02]/30 bg-[#fbeabc] px-1.5 py-px text-[#6d4e02]",
-    borde: "border-[#9c7400] ring-1 ring-[#9c7400]",
+    borde: "border-[#e2b553] ring-1 ring-[#e2b553]",
   },
   alarma: {
     texto: "#b83646",
     linea: "#d24b58",
     fondo: "#ffe4e5",
-    valor: "#d24b58",
+    valor: "#b83646",
+    valorElegida: "#cb4151",
     pastilla:
       "rounded-md border border-[#972334]/30 bg-[#ffced1] px-1.5 py-px text-[#972334]",
-    borde: "border-[#d24b58] ring-1 ring-[#d24b58]",
+    borde: "border-[#ffa3a5] ring-1 ring-[#ffa3a5]",
   },
   sindatos: {
     texto: "#546a78",
     linea: "#546a78",
     fondo: "transparent",
     valor: "#546a78",
+    valorElegida: "#546a78",
     pastilla: "text-[#546a78]",
-    borde: "border-[#546a78] ring-1 ring-[#546a78]",
+    borde: "border-[#7d929e] ring-1 ring-[#7d929e]",
   },
 };
 
