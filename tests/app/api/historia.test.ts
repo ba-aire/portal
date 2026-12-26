@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
-// GET /api/[location]/historia: la última hora y las últimas 24 horas de una
-// estación, para la vista Detallada de /estaciones. Las guardas son las mismas
+// GET /api/[location]/historia: la última hora y los últimos 7 días de una
+// estación, para las curvas de /estaciones. Las guardas son las mismas
 // que la del SSE (sesión y estación válida, porque el segmento baja al
 // repositorio) y, si la consulta falla, un 500 sin el detalle del error.
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +29,11 @@ const HISTORIA = {
   minutos: {
     co: [{ t: "2026-12-02T18:00:00.000Z", valores: { co: 0.5 }, estado: "ok" }],
   },
-  horas: { pm10: [{ t: "2026-12-02T17:00:00.000Z", valor: 25 }] },
+  horas: {
+    desde: "2026-12-02T17:00:00.000Z",
+    valores: { pm10: [25] },
+    enAlarma: {},
+  },
 };
 
 function pedido(location: string) {

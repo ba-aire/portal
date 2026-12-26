@@ -12,7 +12,7 @@ interface TableProps {
 export default function Table({ data, interval }: TableProps) {
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <div className="overflow-x-auto p-2">
+      <div className="overflow-x-auto">
         <span className="text-gray-500">No hay datos para mostrar</span>
       </div>
     );
@@ -31,12 +31,12 @@ export default function Table({ data, interval }: TableProps) {
     nombreSerie(location).replace(/\bPM25\b/, "PM2.5");
 
   return (
-    <div className="overflow-x-auto p-2">
+    <div className="overflow-x-auto">
       {hayCargadas && (
         <p className="mb-2 text-xs text-muted-foreground">
           <span className="mr-1 inline-block h-3 w-3 rounded-sm border border-sky-300 bg-sky-100 align-middle" />
           Hora cargada a mano: un promedio ya validado que no viene de lo medido
-          en línea (ver Carga de datos).
+          en línea (ver Carga manual).
         </p>
       )}
       <table className={TABLA}>

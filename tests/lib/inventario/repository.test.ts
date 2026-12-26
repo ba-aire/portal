@@ -1,9 +1,9 @@
 // @vitest-environment node
 //
-// El repositorio del inventario: lee las vistas de V22 con los filtros como
+// El repositorio del inventario: lee las vistas de V22 y V32 con los filtros como
 // parámetros, y escribe SOLO por las funciones de `inventario`, dentro de una
 // transacción de escritura con la zona de Buenos Aires.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const { queryAiredb, transaccionDeEscritura, consulta, state } = vi.hoisted(
   () => {
@@ -56,6 +56,7 @@ describe("lectura", () => {
         station_code: "catalinas",
         station_name: "La Boca",
         measurement: "nox",
+        rol: "publica",
         instalado_desde: T,
         cadencia_seg: 5,
         rango_operativo: 1000,
@@ -66,7 +67,7 @@ describe("lectura", () => {
         sitio_nombre: "La Boca",
         sitio_tipo: "cabina",
         ubicado_desde: T,
-        estado: "operativo",
+        estado: "midiendo",
         estado_desde: T,
       },
       {
@@ -77,6 +78,7 @@ describe("lectura", () => {
         station_code: null,
         station_name: null,
         measurement: null,
+        rol: null,
         instalado_desde: null,
         cadencia_seg: 5,
         rango_operativo: 1000,
@@ -95,6 +97,10 @@ describe("lectura", () => {
     const sql = plano(queryAiredb.mock.calls[0][0]);
     expect(sql).toContain("FROM inventario.v_instrumentos");
     expect(sql).toContain("u.anulable");
+    // El estado y el rol los deduce la base (data V32): el portal los lee.
+    expect(sql).toContain("v.estado");
+    expect(sql).toContain("v.rol");
+    expect(r[0].rol).toBe("publica");
     expect(r[0].instalado_desde).toBe(T.toISOString());
     expect(r[0].ubicado_desde).toBe(T.toISOString());
     expect(r[0].estado_desde).toBe(T.toISOString());
@@ -118,9 +124,13 @@ describe("lectura", () => {
         origen_measurement: "nox",
         destino_station_code: "catalinas",
         destino_measurement: "nox",
+        origen_rol: "publica",
+        destino_rol: "prueba",
         origen_sitio_code: "cordoba",
         destino_sitio_code: "catalinas",
         estado: null,
+        estado_resultante: "en_prueba",
+        provocado_por: 35,
         cadencia_seg: null,
         rango_operativo: null,
         anula_a: null,
@@ -140,11 +150,15 @@ describe("lectura", () => {
     expect(r[0].origen).toEqual({
       station_code: "cordoba",
       measurement: "nox",
+      rol: "publica",
     });
     expect(r[0].destino).toEqual({
       station_code: "catalinas",
       measurement: "nox",
+      rol: "prueba",
     });
+    expect(r[0].estado_resultante).toBe("en_prueba");
+    expect(r[0].provocado_por).toBe(35);
     expect(r[0].instante).toBe(T.toISOString());
   });
 
@@ -162,9 +176,13 @@ describe("lectura", () => {
         origen_measurement: null,
         destino_station_code: null,
         destino_measurement: null,
+        origen_rol: null,
+        destino_rol: null,
         origen_sitio_code: null,
         destino_sitio_code: null,
         estado: null,
+        estado_resultante: null,
+        provocado_por: null,
         cadencia_seg: null,
         rango_operativo: null,
         anula_a: 36,
@@ -186,8 +204,9 @@ describe("escritura", () => {
   it("cada escritura abre una transacción en hora de Buenos Aires", async () => {
     await registrarMovimiento(
       {
-        tipo: "retiro",
+        tipo: "cambio_estado",
         instrument_id: 3,
+        estado: "en_mantenimiento",
         sitio: "laboratorio",
         instante: INSTANTE,
         motivo: "m".repeat(10),
@@ -200,13 +219,12 @@ describe("escritura", () => {
     );
   });
 
-  it("el alta llama solo a alta_instrumento: no instala", async () => {
+  it("el alta llama solo a alta_instrumento, sin cadencia: no instala", async () => {
     const id = await darDeAlta(
       {
         marca: "THERMO",
         modelo: "42i",
         serie: "X1",
-        cadencia_seg: 5,
         rango_operativo: null,
         instante: INSTANTE,
         motivo: "Llega de fábrica",
@@ -221,7 +239,7 @@ describe("escritura", () => {
       "THERMO",
       "42i",
       "X1",
-      5,
+      null,
       null,
       INSTANTE,
       "Llega de fábrica",
@@ -231,50 +249,234 @@ describe("escritura", () => {
 
   it.each([
     [
-      "instalacion",
-      "inventario.instalar(",
-      { destino: { station_code: "cifa", measurement: "o3" } },
-      [3, "cifa", "o3", INSTANTE, "motivo largo", "a@x"],
+      "midiendo",
+      { estado: "midiendo", sitio: "cifa", measurement: "o3" },
+      [
+        3,
+        "midiendo",
+        "cifa",
+        "o3",
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        null,
+        null,
+        null,
+        null,
+      ],
     ],
     [
-      "mudanza",
-      "inventario.mudar(",
-      { destino: { station_code: "cifa", measurement: "o3" } },
-      [3, "cifa", "o3", INSTANTE, "motivo largo", "a@x"],
+      "un recambio",
+      {
+        estado: "midiendo",
+        sitio: "cifa",
+        measurement: "o3",
+        saliente: {
+          estado: "en_mantenimiento",
+          sitio: "service_externo",
+          proveedor_id: 5,
+        },
+      },
+      [
+        3,
+        "midiendo",
+        "cifa",
+        "o3",
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        "en_mantenimiento",
+        "service_externo",
+        null,
+        5,
+      ],
     ],
     [
-      "retiro",
-      "inventario.retirar(",
-      { sitio: "deposito" },
-      [3, "deposito", INSTANTE, "motivo largo", "a@x"],
+      "al service, con su proveedor",
+      {
+        estado: "en_mantenimiento",
+        sitio: "service_externo",
+        proveedor_id: 4,
+      },
+      [
+        3,
+        "en_mantenimiento",
+        "service_externo",
+        null,
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        null,
+        null,
+        4,
+        null,
+      ],
     ],
     [
-      "ubicacion",
-      "inventario.ubicar(",
-      { sitio: "laboratorio" },
-      [3, "laboratorio", INSTANTE, "motivo largo", "a@x"],
+      "fuera de servicio",
+      { estado: "fuera_de_servicio", sitio: "cordoba" },
+      [
+        3,
+        "fuera_de_servicio",
+        "cordoba",
+        null,
+        INSTANTE,
+        "motivo largo",
+        "a@x",
+        null,
+        null,
+        null,
+        null,
+      ],
     ],
-    [
-      "cambio_estado",
-      "inventario.cambiar_estado(",
-      { estado: "en_mantenimiento" },
-      [3, "en_mantenimiento", INSTANTE, "motivo largo", "a@x"],
-    ],
-    ["baja", "inventario.baja(", {}, [3, INSTANTE, "motivo largo", "a@x"]],
-  ] as const)("%s llama a su función", async (tipo, funcion, extra, params) => {
+  ] as const)(
+    "cambiar el estado (%s) llama a inventario.cambiar_estado",
+    async (_, extra, params) => {
+      const id = await registrarMovimiento(
+        {
+          tipo: "cambio_estado",
+          instrument_id: 3,
+          instante: INSTANTE,
+          motivo: "motivo largo",
+          ...extra,
+        } as Parameters<typeof registrarMovimiento>[0],
+        "a@x",
+      );
+      expect(id).toEqual({ movimiento_id: 42, mantenimiento_id: null });
+      expect(sqls()[1]).toBe(
+        "SELECT inventario.cambiar_estado($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) AS movimiento_id",
+      );
+      expect(consulta.mock.calls[1][1]).toEqual(params);
+    },
+  );
+
+  it("la baja llama a inventario.baja", async () => {
     const id = await registrarMovimiento(
       {
-        tipo,
+        tipo: "baja",
         instrument_id: 3,
         instante: INSTANTE,
         motivo: "motivo largo",
-        ...extra,
+      },
+      "a@x",
+    );
+    expect(id).toEqual({ movimiento_id: 42, mantenimiento_id: null });
+    expect(sqls()[1]).toContain("inventario.baja(");
+    expect(consulta.mock.calls[1][1]).toEqual([
+      3,
+      INSTANTE,
+      "motivo largo",
+      "a@x",
+    ]);
+  });
+
+  it("la salida al service abre su mantenimiento en la misma transacción", async () => {
+    const original = consulta.getMockImplementation();
+    // El id del mantenimiento llega como `id`; el resto, como siempre.
+    consulta.mockImplementation(
+      async (sql: string) =>
+        (sql.includes("registrar_mantenimiento")
+          ? [{ id: "9" }]
+          : [{ movimiento_id: "42" }]) as { movimiento_id: string }[],
+    );
+    onTestFinished(() => {
+      if (original) consulta.mockImplementation(original);
+    });
+    const lineas = [
+      { repuesto_id: 4, cantidad: 2, accion: "llevar" as const, sitio: "cifa" },
+    ];
+    const r = await registrarMovimiento(
+      {
+        tipo: "cambio_estado",
+        instrument_id: 3,
+        estado: "en_mantenimiento",
+        sitio: "service_externo",
+        proveedor_id: 4,
+        mantenimiento: {
+          tipo: "correctivo",
+          descripcion: "No enciende la lámpara",
+          remito: "R-1",
+          repuestos: lineas,
+        },
+        instante: INSTANTE,
+        motivo: "motivo largo",
       } as Parameters<typeof registrarMovimiento>[0],
       "a@x",
     );
-    expect(id).toBe(42);
-    expect(sqls()[1]).toContain(funcion);
-    expect(consulta.mock.calls[1][1]).toEqual(params);
+    expect(r).toEqual({ movimiento_id: 42, mantenimiento_id: 9 });
+    expect(transaccionDeEscritura).toHaveBeenCalledTimes(1);
+    expect(sqls()[2]).toContain("inventario.registrar_mantenimiento(");
+    expect(consulta.mock.calls[2][1]).toEqual([
+      "correctivo",
+      3,
+      "No enciende la lámpara",
+      "R-1",
+      42,
+      JSON.stringify(lineas),
+      "a@x",
+    ]);
+  });
+
+  it("la vuelta cierra el mantenimiento con el mismo instante y el movimiento", async () => {
+    const lineas = [
+      {
+        repuesto_id: 4,
+        cantidad: 2,
+        accion: "consumo" as const,
+        sitio: "service_externo",
+      },
+    ];
+    const r = await registrarMovimiento(
+      {
+        tipo: "cambio_estado",
+        instrument_id: 3,
+        estado: "midiendo",
+        sitio: "cifa",
+        measurement: "o3",
+        cierre: {
+          mantenimiento_id: 9,
+          trabajo: "Se cambió la lámpara",
+          realizado_por: "Service Sur",
+          repuestos: lineas,
+        },
+        instante: INSTANTE,
+        motivo: "motivo largo",
+      } as Parameters<typeof registrarMovimiento>[0],
+      "a@x",
+    );
+    expect(r).toEqual({ movimiento_id: 42, mantenimiento_id: 9 });
+    expect(sqls()[2]).toContain("inventario.cerrar_mantenimiento(");
+    expect(consulta.mock.calls[2][1]).toEqual([
+      9,
+      INSTANTE,
+      "Se cambió la lámpara",
+      "Service Sur",
+      42,
+      JSON.stringify(lineas),
+      "a@x",
+    ]);
+  });
+
+  it("montar una bomba llama a inventario.montar_bomba", async () => {
+    const r = await registrarMovimiento(
+      {
+        tipo: "montar_bomba",
+        instrument_id: 20,
+        equipo_id: 3,
+        instante: INSTANTE,
+        motivo: "motivo largo",
+      },
+      "a@x",
+    );
+    expect(r).toEqual({ movimiento_id: 42, mantenimiento_id: null });
+    expect(sqls()[1]).toContain("inventario.montar_bomba(");
+    expect(consulta.mock.calls[1][1]).toEqual([
+      20,
+      3,
+      INSTANTE,
+      "motivo largo",
+      "a@x",
+    ]);
   });
 
   it("anular llama a inventario.anular con el usuario de la sesión", async () => {
@@ -293,7 +495,6 @@ describe("escritura", () => {
         marca: "THERMO",
         modelo: "42i",
         serie: "X1",
-        cadencia_seg: 5,
         instante: INSTANTE,
         motivo: "Llega de fábrica",
       },

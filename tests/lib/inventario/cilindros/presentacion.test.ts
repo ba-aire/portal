@@ -5,12 +5,19 @@ import type {
   MovimientoCilindro,
 } from "@/lib/inventario/cilindros/models";
 import {
+  cambiosDeEdicion,
+  conMedida,
   detalleMovimientoCilindro,
   filtrarCilindros,
   formatearFecha,
   movimientosPosiblesCilindro,
+  plazoAlVencimiento,
+  textoCertificado,
   textoConcentracion,
+  textoNox,
+  textoPlazo,
   textoVigencia,
+  usoDelCilindro,
   vigencia,
 } from "@/lib/inventario/cilindros/presentacion";
 
@@ -21,6 +28,15 @@ const CILINDRO: Cilindro = {
   gas: "CO",
   concentracion: 39.8,
   unidad: "ppm",
+  incertidumbre: 1,
+  nox_concentracion: null,
+  nox_incertidumbre: null,
+  valvula_cga: "350",
+  presion_llenado_psig: 2000,
+  presion_minima_psig: 150,
+  volumen_ft3: 144,
+  numero_parte: null,
+  fabricante: "Airgas",
   certificado: "CERT-9",
   certificado_el: "2026-11-12",
   vence_el: "2028-11-11",
@@ -65,6 +81,7 @@ const MOVIMIENTO: MovimientoCilindro = {
   procedencia: "portal",
   anulado: false,
   anulable: true,
+  cambios: null,
 };
 const m = (cambios: Partial<MovimientoCilindro>): MovimientoCilindro => ({
   ...MOVIMIENTO,
@@ -87,21 +104,63 @@ describe("formatos", () => {
 });
 
 describe("vigencia del certificado", () => {
-  it("vencido, por vencer dentro de 90 días, o vigente", () => {
+  it("vencido, próximo a vencer dentro de un año, o vigente", () => {
     expect(vigencia({ dias_para_vencer: -1 })).toBe("vencido");
     expect(vigencia({ dias_para_vencer: 0 })).toBe("vence_pronto");
-    expect(vigencia({ dias_para_vencer: 90 })).toBe("vence_pronto");
-    expect(vigencia({ dias_para_vencer: 91 })).toBe("vigente");
+    expect(vigencia({ dias_para_vencer: 365 })).toBe("vence_pronto");
+    expect(vigencia({ dias_para_vencer: 366 })).toBe("vigente");
   });
 
-  it("el texto cuenta los días cuando importan, y si no da la fecha", () => {
-    const t = (dias_para_vencer: number) =>
-      textoVigencia({ dias_para_vencer, vence_el: "2028-11-11" });
-    expect(t(-1)).toBe("Venció hace 1 día");
-    expect(t(-120)).toBe("Venció hace 120 días");
-    expect(t(0)).toBe("Vence hoy");
-    expect(t(45)).toBe("Vence en 45 días");
-    expect(t(700)).toBe("Vence el 11/11/2028");
+  // Hoy es 13/12/2026: dias_para_vencer es la distancia de hoy a vence_el.
+  const HOY = Date.parse("2026-12-13");
+  const en = (vence_el: string) => ({
+    vence_el,
+    dias_para_vencer: Math.round((Date.parse(vence_el) - HOY) / 86_400_000),
+  });
+
+  it("el plazo, en días hasta dos meses y después en meses y años enteros", () => {
+    expect(plazoAlVencimiento(en("2027-01-27"))).toBe("45 días");
+    // 1 mes y 29 días: todavía en días, «1 mes» diría poco.
+    expect(plazoAlVencimiento(en("2027-02-11"))).toBe("60 días");
+    expect(plazoAlVencimiento(en("2027-02-13"))).toBe("2 meses");
+    // Sin redondear para arriba: un día antes del año son 11 meses.
+    expect(plazoAlVencimiento(en("2027-12-12"))).toBe("11 meses");
+    expect(plazoAlVencimiento(en("2027-12-13"))).toBe("1 año");
+    expect(plazoAlVencimiento(en("2028-01-17"))).toBe("1 año y 1 mes");
+    expect(plazoAlVencimiento(en("2028-11-22"))).toBe("1 año y 11 meses");
+    expect(plazoAlVencimiento(en("2026-08-15"))).toBe("3 meses");
+    expect(plazoAlVencimiento(en("2024-10-01"))).toBe("2 años y 2 meses");
+  });
+
+  it("la línea del plazo dice si venció con palabras, no solo con color", () => {
+    expect(textoPlazo(en("2026-12-13"))).toBe("Vence hoy");
+    expect(textoPlazo(en("2026-12-14"))).toBe("Vence mañana");
+    expect(textoPlazo(en("2026-12-12"))).toBe("Venció ayer");
+    expect(textoPlazo(en("2027-01-27"))).toBe("En 45 días");
+    expect(textoPlazo(en("2028-11-22"))).toBe("En 1 año y 11 meses");
+    expect(textoPlazo(en("2026-08-15"))).toBe("Venció hace 3 meses");
+  });
+
+  it("el chip de la ficha: vigente, cuánto falta dentro del año, o vencido", () => {
+    expect(textoVigencia(en("2026-12-12"))).toBe("Vencido");
+    expect(textoVigencia(en("2026-12-13"))).toBe("Vence hoy");
+    expect(textoVigencia(en("2026-12-14"))).toBe("Vence mañana");
+    expect(textoVigencia(en("2027-11-08"))).toBe("Vence en 10 meses");
+    expect(textoVigencia(en("2028-01-17"))).toBe("Vigente");
+  });
+});
+
+describe("uso en su sitio", () => {
+  it("conectado o guardado en una cabina", () => {
+    expect(usoDelCilindro(c({ en_uso: true }))).toBe("conectado");
+    expect(usoDelCilindro(CILINDRO)).toBe("guardado");
+  });
+
+  it("no aplica fuera de una cabina ni de baja", () => {
+    expect(usoDelCilindro(c({ sitio_tipo: "service_externo" }))).toBeNull();
+    expect(
+      usoDelCilindro(c({ de_baja: true, sitio_code: null, sitio_tipo: null })),
+    ).toBeNull();
   });
 });
 
@@ -189,13 +248,19 @@ describe("filtros", () => {
       dias_para_vencer: -3,
       sitio_code: "cifa",
     }),
-    c({ cilindro_id: 3, numero_cilindro: "A-3", dias_para_vencer: 30 }),
+    c({ cilindro_id: 3, numero_cilindro: "A-3", dias_para_vencer: 300 }),
     c({
       cilindro_id: 4,
       numero_cilindro: "A-4",
       de_baja: true,
       sitio_code: null,
       dias_para_vencer: -400,
+    }),
+    c({
+      cilindro_id: 5,
+      numero_cilindro: "A-5",
+      sitio_code: "service_externo",
+      sitio_tipo: "service_externo",
     }),
   ];
   const ids = (f: Partial<Parameters<typeof filtrarCilindros>[1]>) =>
@@ -208,15 +273,21 @@ describe("filtros", () => {
     }).map((x) => x.cilindro_id);
 
   it("por defecto oculta los de baja", () => {
-    expect(ids({})).toEqual([1, 2, 3]);
-    expect(ids({ estado: "todos" })).toEqual([1, 2, 3, 4]);
+    expect(ids({})).toEqual([1, 2, 3, 5]);
+    expect(ids({ estado: "todos" })).toEqual([1, 2, 3, 4, 5]);
     expect(ids({ estado: "de_baja" })).toEqual([4]);
   });
 
-  it("conectados, vencidos y por vencer (los de baja no cuentan como vencidos)", () => {
-    expect(ids({ estado: "conectados" })).toEqual([1]);
-    expect(ids({ estado: "vencidos" })).toEqual([2]);
-    expect(ids({ estado: "vence_pronto" })).toEqual([3]);
+  it("por uso: conectados, o guardados en una cabina", () => {
+    expect(ids({ uso: "conectado" })).toEqual([1]);
+    expect(ids({ uso: "guardado" })).toEqual([2, 3]);
+  });
+
+  it("por vigencia, sumado al estado", () => {
+    expect(ids({ vigencia: "vencido" })).toEqual([2]);
+    expect(ids({ vigencia: "vence_pronto" })).toEqual([3]);
+    expect(ids({ vigencia: "vigente" })).toEqual([1, 5]);
+    expect(ids({ vigencia: "vencido", estado: "todos" })).toEqual([2, 4]);
   });
 
   it("por sitio y por gas", () => {
@@ -226,7 +297,86 @@ describe("filtros", () => {
 
   it("el texto busca en número, certificado y proveedor, sin tildes", () => {
     expect(ids({ texto: "a-3" })).toEqual([3]);
-    expect(ids({ texto: "PATRON" })).toEqual([1, 2, 3]);
-    expect(ids({ texto: "cert-9" })).toEqual([1, 2, 3]);
+    expect(ids({ texto: "PATRON" })).toEqual([1, 2, 3, 5]);
+    expect(ids({ texto: "cert-9" })).toEqual([1, 2, 3, 5]);
+  });
+});
+
+describe("los datos del certificado y del cilindro (data V33)", () => {
+  it("la concentración con su incertidumbre, o sin ella si es anterior a V33", () => {
+    expect(
+      textoCertificado({
+        concentracion: 3998,
+        unidad: "ppm",
+        incertidumbre: 0.5,
+      }),
+    ).toBe("3.998 ppm ± 0,5 %");
+    expect(
+      textoCertificado({
+        concentracion: 39.8,
+        unidad: "ppm",
+        incertidumbre: null,
+      }),
+    ).toBe("39,8 ppm");
+  });
+
+  it("el NOx certificado, de referencia o ninguno", () => {
+    const nox = { unidad: "ppm", nox_concentracion: 80.3 };
+    expect(textoNox({ ...nox, nox_incertidumbre: 1.4 })).toBe(
+      "80,3 ppm ± 1,4 %",
+    );
+    expect(textoNox({ ...nox, nox_incertidumbre: null })).toBe(
+      "80,3 ppm, de referencia",
+    );
+    expect(
+      textoNox({
+        unidad: "ppm",
+        nox_concentracion: null,
+        nox_incertidumbre: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("presiones y volumen con su unidad", () => {
+    expect(conMedida(2215, "psig")).toBe("2.215 psig");
+    expect(conMedida(83.4, "ft³")).toBe("83,4 ft³");
+    expect(conMedida(null, "psig")).toBeNull();
+  });
+});
+
+describe("una edición de datos (data V33)", () => {
+  const edicion = m({
+    tipo: "edicion",
+    instante: null,
+    anulable: false,
+    cambios: {
+      vence_el: ["2027-11-08", "2028-11-08"],
+      concentracion: [4005, 4012],
+      presion_llenado_psig: [null, 2000],
+      valvula_cga: ["350", "660"],
+      fabricante: ["Airgas", null],
+    },
+  });
+
+  it("dice qué cambió, en el orden de la ficha y con el formato de cada dato", () => {
+    expect(cambiosDeEdicion(edicion)).toEqual([
+      { campo: "Concentración", antes: "4.005", despues: "4.012" },
+      { campo: "Vence el", antes: "08/11/2027", despues: "08/11/2028" },
+      { campo: "Fabricante", antes: "Airgas", despues: "—" },
+      { campo: "Válvula", antes: "CGA 350", despues: "CGA 660" },
+      { campo: "Presión de llenado", antes: "—", despues: "2.000 psig" },
+    ]);
+  });
+
+  it("en una línea, para el detalle del movimiento", () => {
+    expect(
+      detalleMovimientoCilindro(
+        m({ tipo: "edicion", cambios: { certificado: ["A-1", "A-2"] } }),
+      ),
+    ).toBe("Certificado: A-1 → A-2");
+  });
+
+  it("los demás movimientos no tienen cambios", () => {
+    expect(cambiosDeEdicion(MOVIMIENTO)).toEqual([]);
   });
 });

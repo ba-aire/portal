@@ -4,10 +4,15 @@ import {
   AltaCilindroSchema,
   ArchivoPdfSchema,
   CertificadoSchema,
+  EdicionCilindroSchema,
   MAX_PDF_BYTES,
   MovimientoCilindroSchema,
 } from "@/lib/inventario/cilindros/models";
-import { ProveedorSchema } from "@/lib/inventario/proveedores/models";
+import {
+  ProveedorSchema,
+  proveedoresDe,
+  type Rubro,
+} from "@/lib/inventario/proveedores/models";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n...");
 const ALTA = {
@@ -15,10 +20,12 @@ const ALTA = {
   gas: "co",
   concentracion: 40.1,
   unidad: "ppm",
+  incertidumbre: 1,
   certificado: "CERT-9",
   certificado_el: "2026-11-01",
   vence_el: "2028-11-01",
   proveedor_id: 3,
+  valvula_cga: "350",
   sitio: "catalinas",
   instante: "2026-12-01T10:00:00-03:00",
   motivo: "Llega del proveedor con su certificado",
@@ -76,6 +83,98 @@ describe("alta de un cilindro", () => {
       AltaCilindroSchema.safeParse({ ...ALTA, certificado_el: "1/11/2026" })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("los datos del certificado y del cilindro (data V33)", () => {
+  it("la incertidumbre es obligatoria, mayor que 0 y menor que 100", () => {
+    const { incertidumbre: _, ...sin } = ALTA;
+    expect(error(AltaCilindroSchema.safeParse(sin))).toBe(
+      "Falta la incertidumbre de la concentración",
+    );
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, incertidumbre: 100 })),
+    ).toBe("La incertidumbre tiene que ser menor que 100 %");
+  });
+
+  it("la válvula es un CGA de tres cifras", () => {
+    expect(
+      AltaCilindroSchema.safeParse({ ...ALTA, valvula_cga: " 660 " }).data
+        ?.valvula_cga,
+    ).toBe("660");
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, valvula_cga: "CGA350" })),
+    ).toBe("La válvula es un número CGA de tres cifras");
+  });
+
+  it("el NOx solo en un cilindro de NO, y su incertidumbre con él", () => {
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, nox_concentracion: 80 })),
+    ).toBe("El NOx solo va en un cilindro de NO");
+    const no = { ...ALTA, gas: "no" };
+    expect(
+      AltaCilindroSchema.safeParse({
+        ...no,
+        nox_concentracion: 80.3,
+        nox_incertidumbre: 1.4,
+      }).success,
+    ).toBe(true);
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...no, nox_incertidumbre: 1.4 })),
+    ).toBe("La incertidumbre del NOx va con su concentración");
+  });
+
+  it("la presión mínima, menor que la de llenado", () => {
+    expect(
+      error(
+        AltaCilindroSchema.safeParse({
+          ...ALTA,
+          presion_llenado_psig: 150,
+          presion_minima_psig: 150,
+        }),
+      ),
+    ).toBe("La presión mínima de uso tiene que ser menor que la de llenado");
+    expect(
+      error(AltaCilindroSchema.safeParse({ ...ALTA, volumen_ft3: 0 })),
+    ).toBe("El volumen tiene que ser mayor que cero");
+  });
+});
+
+describe("la edición de los datos (data V33)", () => {
+  const { gas: _g, sitio: _s, instante: _i, ...EDICION } = ALTA;
+
+  it("acepta los datos sin gas, sitio ni instante, y recorta el fabricante", () => {
+    const r = EdicionCilindroSchema.safeParse({
+      ...EDICION,
+      fabricante: " Airgas ",
+    });
+    expect(r.success).toBe(true);
+    expect(r.data?.fabricante).toBe("Airgas");
+    expect(r.data).not.toHaveProperty("gas");
+  });
+
+  it("deja la incertidumbre y la válvula vacías (un cilindro de antes de V33)", () => {
+    expect(
+      EdicionCilindroSchema.safeParse({
+        ...EDICION,
+        incertidumbre: null,
+        valvula_cga: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("con las mismas reglas que el alta", () => {
+    expect(
+      error(
+        EdicionCilindroSchema.safeParse({
+          ...EDICION,
+          vence_el: "2026-11-01",
+        }),
+      ),
+    ).toMatch(/vencimiento/i);
+    expect(
+      error(EdicionCilindroSchema.safeParse({ ...EDICION, motivo: "corto" })),
+    ).toBeDefined();
   });
 });
 
@@ -153,20 +252,38 @@ describe("movimientos", () => {
 });
 
 describe("proveedores", () => {
-  it("provee cilindros, repuestos o los dos", () => {
+  it("provee cilindros, repuestos o mantenimiento", () => {
     const p = { nombre: "Gases S.A.", provee_cilindros: true };
     expect(
       ProveedorSchema.safeParse({ ...p, provee_repuestos: false }).success,
     ).toBe(true);
+    const nada = { ...p, provee_cilindros: false, provee_repuestos: false };
+    expect(error(ProveedorSchema.safeParse(nada))).toBe(
+      "Un proveedor provee cilindros, repuestos o mantenimiento",
+    );
     expect(
-      error(
-        ProveedorSchema.safeParse({
-          ...p,
-          provee_cilindros: false,
-          provee_repuestos: false,
-        }),
-      ),
-    ).toBe("Un proveedor provee cilindros, repuestos o los dos");
+      ProveedorSchema.safeParse({ ...nada, provee_mantenimiento: true })
+        .success,
+    ).toBe(true);
+  });
+
+  it("los de un rubro, por nombre", () => {
+    const de = (nombre: string, c: boolean, r: boolean, m: boolean) => ({
+      proveedor_id: nombre.length,
+      nombre,
+      provee_cilindros: c,
+      provee_repuestos: r,
+      provee_mantenimiento: m,
+    });
+    const todos = [
+      de("Service Sur", false, false, true),
+      de("Gases", true, false, false),
+      de("Ármica", false, true, true),
+    ];
+    const nombres = (r: Rubro) => proveedoresDe(todos, r).map((p) => p.nombre);
+    expect(nombres("mantenimiento")).toEqual(["Ármica", "Service Sur"]);
+    expect(nombres("cilindros")).toEqual(["Gases"]);
+    expect(nombres("repuestos")).toEqual(["Ármica"]);
   });
 
   it("un nombre de al menos 2 caracteres", () => {

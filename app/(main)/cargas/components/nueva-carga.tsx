@@ -3,6 +3,8 @@
 import { AlertTriangle, Eye, Loader2, Upload } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
+import { BOTON } from "@/components/campos-consulta";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -31,6 +33,7 @@ import {
   leerPlanilla,
   type MarcaDeHora,
 } from "@/lib/carga/parser";
+import { faltante, requisitoMotivo } from "@/lib/faltante";
 import type { Catalogo } from "@/lib/revision/models";
 import { formatearInstante } from "@/lib/revision/presentacion";
 import { abrirArchivo } from "./abrir-archivo";
@@ -82,6 +85,28 @@ export default function NuevaCarga({
   const pisaCargas = (vistaVigente?.solapes.length ?? 0) > 0;
   const pisarConfirmado =
     vistaVigente !== null && confirmadaEn === vistaVigente;
+  // Lo que falta para pedir la vista previa y para cargar: el motivo de los
+  // botones inactivos.
+  const faltaParaVista = faltante([
+    [Boolean(estacion), "Elegí la estación."],
+    [archivo !== null, "Elegí el archivo."],
+    [horas !== null, "El archivo tiene errores: están detallados arriba."],
+    [
+      !demasiadas,
+      `El archivo trae más de ${MAX_HORAS} horas: partilo en archivos más chicos.`,
+    ],
+  ]);
+  const faltaParaCargar = faltante([
+    [
+      vistaVigente !== null,
+      "Primero, la vista previa: tocá «Ver vista previa» con este archivo.",
+    ],
+    requisitoMotivo(motivo, MOTIVO_MIN),
+    [
+      !pisaCargas || pisarConfirmado,
+      "Confirmá que esta carga reemplaza horas de cargas anteriores.",
+    ],
+  ]);
 
   // El nombre del archivo suele decir la estación ("...-nox-cordoba-..."). Si
   // nombra a OTRA que la elegida, se avisa: es el error más fácil de cometer,
@@ -157,7 +182,7 @@ export default function NuevaCarga({
         horas,
       });
       toast.success(
-        `Carga #${carga_id} registrada: ${horas.length} valores horarios. Se publican en la próxima corrida del pipeline.`,
+        `Carga #${carga_id} registrada: ${horas.length} valores horarios. Se publican en el próximo procesamiento, en menos de 5 minutos.`,
       );
       setAbierto(false);
       onCargada();
@@ -171,12 +196,12 @@ export default function NuevaCarga({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button>
+        <Button className={BOTON}>
           <Upload className="h-4 w-4" />
           Nueva carga
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nueva carga</DialogTitle>
           <DialogDescription>
@@ -291,33 +316,23 @@ export default function NuevaCarga({
         </div>
 
         <DialogFooter className="gap-2">
-          <Button
+          <BotonInactivo
             variant="outline"
             onClick={verVistaPrevia}
-            disabled={!horas || demasiadas || !estacion || ocupado}
+            disabled={ocupado}
+            motivoInactivo={faltaParaVista}
           >
             <Eye className="h-4 w-4" />
-            Vista previa
-          </Button>
-          <Button
+            Ver vista previa
+          </BotonInactivo>
+          <BotonInactivo
             onClick={cargar}
-            disabled={
-              !vistaVigente ||
-              ocupado ||
-              motivo.trim().length < MOTIVO_MIN ||
-              (pisaCargas && !pisarConfirmado)
-            }
-            title={
-              !vistaVigente
-                ? "Primero, la vista previa"
-                : pisaCargas && !pisarConfirmado
-                  ? "Confirmá que reemplaza cargas vigentes"
-                  : undefined
-            }
+            disabled={ocupado}
+            motivoInactivo={faltaParaCargar}
           >
             {ocupado && <Loader2 className="h-4 w-4 animate-spin" />}
             Cargar
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

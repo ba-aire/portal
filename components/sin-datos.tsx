@@ -1,4 +1,4 @@
-import { SearchX } from "lucide-react";
+import { type LucideIcon, SearchX } from "lucide-react";
 import { ESCALA_ESTADO } from "@/components/page-header";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,33 @@ export function SinDatos({
         {titulo}
       </p>
       <p className="text-primary/70 max-w-md">{sugerencia}</p>
+    </div>
+  );
+}
+
+/**
+ * Antes de la primera consulta: qué hacer, en vez de una ilustración genérica
+ * (era una imagen de stock de 450 px, con «No hay datos» como texto
+ * alternativo, que además era lo más pesado de la página).
+ */
+export function EmpezarConsulta({
+  icono: Icono,
+  titulo,
+  texto,
+}: {
+  icono: LucideIcon;
+  titulo: string;
+  texto: string;
+}) {
+  return (
+    <div className="flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-primary/25 px-6 py-14 text-center">
+      <div className="mb-4 rounded-full bg-secondary/30 p-4">
+        <Icono className="h-8 w-8 text-primary" aria-hidden />
+      </div>
+      <p className={cn("mb-1 font-semibold text-primary", ESCALA_ESTADO)}>
+        {titulo}
+      </p>
+      <p className="max-w-md text-sm text-primary/70">{texto}</p>
     </div>
   );
 }

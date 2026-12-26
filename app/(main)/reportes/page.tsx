@@ -1,7 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import SonnerToaster from "@/components/sonner-toaster";
 import { pedidoDe, reporteDe } from "@/lib/reportes/catalogo";
 import ReportesPanel from "./components/reportes-panel";
 import VistaPrevia from "./components/vista-previa";
@@ -16,7 +15,7 @@ type Props = {
 };
 
 // Lo que se está mirando vive en la URL (?reporte=mensual-nuevo&estacion=…):
-// el selector y "Vista previa" la cambian, y el reporte se arma en el servidor.
+// el selector y "Ver vista previa" la cambian, y el reporte se arma en el servidor.
 // Así también se puede recargar o compartir el link.
 export default async function ReportesPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -25,8 +24,7 @@ export default async function ReportesPage({ searchParams }: Props) {
   );
   const pedido = pedidoDe(params);
   return (
-    <div className="space-y-8 p-2">
-      <SonnerToaster />
+    <div className="space-y-6 p-4 md:p-6">
       <ReportesPanel reporte={reporte} pedido={pedido} />
       {pedido?.tipo === "mensual" && (
         <Suspense

@@ -39,7 +39,6 @@ export function CampoPdf({
         onChange={(e) => onCambio(e.target.files?.[0] ?? null)}
         aria-invalid={problema ? true : undefined}
         aria-describedby={problema ? `${id}-problema` : undefined}
-        className="cursor-pointer file:mr-3 file:cursor-pointer file:text-primary"
       />
       {problema && (
         <p id={`${id}-problema`} className="text-xs text-red-700">

@@ -9,6 +9,24 @@ interface PageHeaderProps {
    * selector de índice del ICA). La bajada queda debajo de los dos.
    */
   acciones?: ReactNode;
+  /**
+   * Junto al título, en su misma línea: el estado de lo que la página muestra
+   * («Midiendo», «Vencido»), como el estado de un issue en GitHub.
+   */
+  insignia?: ReactNode;
+  /**
+   * `false` para un nombre propio (la ficha de un equipo: «Thermo 49iQ»): en
+   * mayúsculas, un modelo o un número de parte cambian de significado.
+   */
+  mayusculas?: boolean;
+  /**
+   * Las acciones quedan siempre en la fila del título, arriba a la derecha, y
+   * el título se parte en renglones si hace falta. Para botones chicos (el
+   * inventario: Actualizar y «Dar de alta»): en un teléfono, partidos debajo
+   * del título quedaban solos en un renglón, entre el título y su bajada. Sin
+   * esto, como en el ICA, las acciones anchas bajan debajo del título.
+   */
+  accionesAlLado?: boolean;
   className?: string;
 }
 
@@ -46,21 +64,46 @@ export function PageHeader({
   title,
   description = null,
   acciones = null,
+  insignia = null,
+  mayusculas = true,
+  accionesAlLado = false,
   className,
 }: PageHeaderProps) {
-  const titulo = (
+  const h1 = (
     <h1
       className={cn(
-        "font-bold uppercase tracking-wider text-primary",
+        "font-bold text-primary",
+        mayusculas ? "uppercase tracking-wider" : "break-words",
         ESCALA_TITULO,
       )}
     >
       {title}
     </h1>
   );
+  const titulo =
+    insignia || accionesAlLado ? (
+      // min-h-8: el alto de los botones de al lado, para que un título de un
+      // renglón quede centrado con ellos.
+      <div
+        className={cn(
+          "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1",
+          accionesAlLado && "min-h-8 flex-1",
+        )}
+      >
+        {h1}
+        {insignia}
+      </div>
+    ) : (
+      h1
+    );
   return (
     <header className={cn("flex flex-col gap-1", className)}>
-      {acciones ? (
+      {acciones && accionesAlLado ? (
+        <div className="flex items-start justify-between gap-x-3">
+          {titulo}
+          <div className="shrink-0">{acciones}</div>
+        </div>
+      ) : acciones ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {titulo}
           {acciones}

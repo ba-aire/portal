@@ -14,27 +14,10 @@ import type {
   TarjetaAnalizador,
 } from "@/lib/location/frentes";
 import { cn } from "@/lib/utils";
+import { formatoValor, horaDelBam, horaSegundos } from "../formato";
 
-const ZONA = "America/Argentina/Buenos_Aires";
-
-export function formatoValor(v: number | null, decimales: number): string {
-  if (v == null || !Number.isFinite(v)) return "s/d";
-  return v.toLocaleString("es-AR", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  });
-}
-
-export function formatoHora(hora: Date | null): string {
-  if (!hora) return "--:--:--";
-  return hora.toLocaleTimeString("es-AR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-    timeZone: ZONA,
-  });
-}
+/** El reloj de la pantalla: quieto si el equipo dejó de transmitir. */
+const reloj = (hora: Date | null) => (hora ? horaSegundos(hora) : "--:--:--");
 
 // Los subíndices Unicode (NO₂, PM₂.₅) van en una fuente proporcional: en la
 // monoespaciada de la pantalla el punto de PM₂.₅ ocupaba una celda entera.
@@ -93,10 +76,6 @@ function Filas({
   );
 }
 
-function Alarma() {
-  return <span className="fa-titila">ALARMA</span>;
-}
-
 // Tamaño de los valores según cuántas filas haya (índice = cantidad).
 const FZ_ISERIES = [0, 13, 8.4, 5.9];
 const FZ_SERINUS = [0, 9, 6.5, 5.5];
@@ -114,14 +93,9 @@ export function PantallaIseries({
       <div className="fa-barra">
         <span>
           {t.modo}
-          {t.estado === "alarma" && (
-            <>
-              {" · "}
-              <Alarma />
-            </>
-          )}
+          {t.estado === "alarma" && " · ALARMA"}
         </span>
-        <span>{formatoHora(t.hora)}</span>
+        <span>{reloj(t.hora)}</span>
       </div>
       <Filas lecturas={t.lecturas} fz={FZ_ISERIES[t.lecturas.length] ?? 5.9} />
     </div>
@@ -157,8 +131,8 @@ export function PantallaSerinus({ t }: { t: TarjetaAnalizador }) {
         />
       )}
       <div className="fa-pie">
-        <span>{t.estado === "alarma" ? <Alarma /> : t.modo}</span>
-        <span>{formatoHora(t.hora)}</span>
+        <span>{t.estado === "alarma" ? "ALARMA" : t.modo}</span>
+        <span>{reloj(t.hora)}</span>
         <span>{primera.unidad}</span>
       </div>
     </div>
@@ -179,7 +153,7 @@ export function PantallaTeledyne({ t }: { t: TarjetaAnalizador }) {
     <div className={clasePantalla("teledyne", t)}>
       <div className="fa-tb">
         <span>Home</span>
-        <span>{formatoHora(t.hora)}</span>
+        <span>{reloj(t.hora)}</span>
       </div>
       <div className="fa-cuerpo">
         <span className="fa-pill">
@@ -192,13 +166,11 @@ export function PantallaTeledyne({ t }: { t: TarjetaAnalizador }) {
       </div>
       <div className="fa-bb">
         <span>
-          {t.estado === "alarma" ? (
-            <Alarma />
-          ) : t.estado === "sindatos" ? (
-            "Sin datos"
-          ) : (
-            `Modo: ${t.modo}`
-          )}
+          {t.estado === "alarma"
+            ? "ALARMA"
+            : t.estado === "sindatos"
+              ? "Sin datos"
+              : `Modo: ${t.modo}`}
         </span>
         <span className="fa-dot" style={{ background: PUNTO[t.estado] }} />
       </div>
@@ -206,22 +178,22 @@ export function PantallaTeledyne({ t }: { t: TarjetaAnalizador }) {
   );
 }
 
-/** BAM 1020: BAM 1020 y el reloj arriba, el valor horario abajo. */
+/** BAM 1020: BAM 1020 y la hora del dato arriba, el valor horario abajo. */
 export function PantallaBam({ t }: { t: TarjetaAnalizador }) {
   const [l] = t.lecturas;
   return (
     <div className={clasePantalla("bam", t)}>
       <div className="fa-barra">
         <span>
-          {t.estado === "alarma" ? (
-            <Alarma />
-          ) : t.estado === "ok" ? (
-            "BAM 1020"
-          ) : (
-            t.modo
-          )}
+          {t.estado === "alarma"
+            ? "ALARMA"
+            : t.estado === "ok"
+              ? "BAM 1020"
+              : t.modo}
         </span>
-        <span>{formatoHora(t.hora)}</span>
+        {/* Su valor es el promedio de una hora ya cerrada: se dice cuál, y no
+            la hora con segundos, que parecería la de la medición. */}
+        <span>{t.hora ? `${horaDelBam(t.hora)} · 1 h` : "--:--"}</span>
       </div>
       <div className="fa-filas" style={conFz(11)}>
         <div className="fa-fila">

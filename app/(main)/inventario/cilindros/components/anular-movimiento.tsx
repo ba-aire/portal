@@ -3,6 +3,7 @@
 import { Loader2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { faltante, requisitoMotivo } from "@/lib/faltante";
 import type { MovimientoCilindro } from "@/lib/inventario/cilindros/models";
 import {
   detalleMovimientoCilindro,
@@ -84,14 +86,15 @@ export default function AnularMovimientoCilindro({
           />
         </div>
         <DialogFooter>
-          <Button
+          <BotonInactivo
             variant="destructive"
             onClick={anular}
-            disabled={enviando || motivo.trim().length < MOTIVO_MIN}
+            disabled={enviando}
+            motivoInactivo={faltante([requisitoMotivo(motivo, MOTIVO_MIN)])}
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Anular
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

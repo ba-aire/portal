@@ -110,7 +110,7 @@ describe("tarjetasDeEstacion", () => {
     expect(tarjetasDeEstacion([meteo], datos())).toEqual([]);
   });
 
-  it("respeta el orden de la página: co, nox, o3, so2, pm10, pm25", () => {
+  it("respeta el orden de la página: nox, co, so2, o3, pm10, pm25", () => {
     const pm25: InstrumentoVigente = { ...i42, measurement: "pm25" };
     const co: InstrumentoVigente = { ...i42, measurement: "co" };
     const orden = tarjetasDeEstacion([pm25, iT100, co], datos()).map(

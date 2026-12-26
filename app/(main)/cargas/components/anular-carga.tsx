@@ -3,6 +3,7 @@
 import { Loader2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +17,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { withBasePath } from "@/lib/base-path";
 import { type Carga, MOTIVO_MIN } from "@/lib/carga/models";
+import { faltante, requisitoMotivo } from "@/lib/faltante";
 
 // Anular no borra: agrega una fila que deja sin efecto a la carga ENTERA. Sus
 // horas vuelven a lo que midió la red (o a no tener dato) en la próxima corrida.
@@ -81,14 +83,15 @@ export default function AnularCarga({
           />
         </div>
         <DialogFooter>
-          <Button
+          <BotonInactivo
             variant="destructive"
             onClick={anular}
-            disabled={enviando || motivo.trim().length < MOTIVO_MIN}
+            disabled={enviando}
+            motivoInactivo={faltante([requisitoMotivo(motivo, MOTIVO_MIN)])}
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Anular
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

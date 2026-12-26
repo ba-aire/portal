@@ -4,6 +4,49 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* La página de una estación (/estaciones, el contenedor `estacion` de
+   station.tsx) se acomoda por el ancho de su marco, no por el de la ventana: así
+   cuenta si el menú está abierto (BAIRE-164). `ancha:`, dos columnas que llenan
+   la pantalla sin scroll; `mediana:`, los frentes de a dos. Por debajo, una sola
+   columna. Frentes (`data-vista`) pasa a dos columnas en 900 px; Lecturas recién en
+   1070, donde al lado de los paneles entran cuatro tarjetas de su ancho mínimo. */
+@custom-variant mediana {
+  @container estacion (min-width: 640px) {
+    @slot;
+  }
+}
+@custom-variant ancha {
+  @container estacion (min-width: 1070px) {
+    @slot;
+  }
+  @container estacion (min-width: 900px) {
+    &:where([data-vista="frentes"], [data-vista="frentes"] *) {
+      @slot;
+    }
+  }
+}
+
+/* La columna derecha de /estaciones (la meteorológica y la cabina) es el 27 % del
+   ancho en las dos vistas, con el menú abierto o cerrado: así las dos columnas crecen
+   y se achican juntas (BAIRE-164). Nunca baja de 272 px (`--riel` de escala.ts) y
+   tiene dos topes:
+   - que la consola Davis entre en el alto sin scroll: mide 1,4 de alto por cada píxel
+     de ancho, y 313 px son el encabezado, el título, los márgenes y, debajo de la
+     consola, el lugar del recuadro con sus datos;
+   - que a la izquierda sigan entrando cinco tarjetas de lectura (918 px).
+   48 px son los márgenes de la página y 16 la separación. */
+.columna-derecha-proporcional {
+  @container estacion (min-width: 900px) {
+    --en-proporcion: calc((100cqw - 48px) * 0.27);
+    --por-alto: calc((100dvh - 313px) / 1.4);
+    --por-tarjetas: calc(100cqw - 48px - 16px - 918px);
+    --riel: max(
+      272px,
+      min(var(--en-proporcion), var(--por-alto), var(--por-tarjetas))
+    );
+  }
+}
+
 /* Colores de estaciones y de sus parámetros. `static`: Tailwind v4 solo emite
    las variables de @theme que usa alguna clase, y estas se usan casi todas
    desde JS (`colorSerie()` en lib/estaciones.ts devuelve
@@ -50,6 +93,19 @@
 }
 
 @theme {
+  /* La página de una estación (BAIRE-164): el texto secundario y las líneas de
+     sus tarjetas, del mismo azul que `primary` (contraste 6,8:1
+     sobre el gris de la página, 7,1:1 sobre una tarjeta). */
+  --color-tenue: #435b69;
+  --color-linea: #dce5ea;
+  /* El relieve de sus tarjetas y de los frentes: una sombra corta y otra algo más
+     difusa. */
+  --shadow-tarjeta:
+    0 1px 2px rgb(20 49 67 / 0.09), 0 3px 10px -2px rgb(20 49 67 / 0.15);
+  /* Una tarjeta de lectura con el mouse encima: el mismo color, más alta. */
+  --shadow-tarjeta-alta:
+    0 2px 4px rgb(20 49 67 / 0.12), 0 8px 20px -3px rgb(20 49 67 / 0.32);
+
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
@@ -92,6 +148,20 @@
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* El punto de una alarma en /estaciones: una onda lenta que sale de él. */
+  --animate-halo: halo 1.8s ease-out infinite;
+
+  @keyframes halo {
+    from {
+      transform: scale(1);
+      opacity: 0.65;
+    }
+    70%,
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
 
   @keyframes accordion-down {
     from {
@@ -120,6 +190,10 @@
   color utility to any element that depends on these defaults.
 */
 :root {
+  /* El portal es solo claro: que los controles nativos (el slider de hora del
+     ICA, las barras de scroll) no salgan oscuros en un sistema en modo
+     oscuro (BAIRE-167). */
+  color-scheme: light;
   /* Color Estaciones */
   --centenario: #118ab2;
   --cordoba: #ef476f;

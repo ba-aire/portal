@@ -1,0 +1,164 @@
+/*
+ * La consola de la estación meteorológica (Davis Vantage Pro2) en la vista
+ * Frentes: carcasa de grafito, pantalla LCD y teclas negras, como la de las
+ * cabinas. Todo escala con el ancho de la consola (`cqi`); los rótulos no bajan
+ * de `--fs-lcd-min` (escala.ts).
+ */
+.davis {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  outline: none;
+}
+.davis::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  transition: border-color var(--fr-t, 0.12s);
+  pointer-events: none;
+}
+.davis:is(:hover, :focus-visible) {
+  z-index: 6;
+}
+.davis:is(:hover, :focus-visible)::after {
+  border-color: hsl(var(--primary));
+}
+.davis .fr-ficha {
+  display: none;
+}
+@container estacion (min-width: 640px) {
+  .davis .fr-ficha {
+    display: block;
+    right: 0;
+    width: 320px;
+  }
+}
+/* En una ventana baja (una notebook al 150 %) el recuadro tapa las teclas: debajo de
+   la consola no hay lugar y, aun escondido, hacía scrollear la página. */
+@container estacion (min-width: 900px) {
+  @media (max-height: 690px) {
+    .davis .fr-ficha {
+      top: calc(100% - 26px);
+    }
+  }
+}
+
+.dv {
+  padding: 3.6cqi 3.6cqi 3.2cqi;
+  border: 1px solid #3b393a;
+  border-radius: 4.6cqi;
+  background: linear-gradient(180deg, #6b6768, #4b4849);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 1px 2px rgb(20 49 67 / 0.32);
+}
+.dv-marca {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 1cqi 2cqi;
+  font-size: max(3.7cqi, var(--fs-lcd-min));
+  line-height: 1;
+  color: #eceaea;
+}
+.dv-marca b {
+  font-family: var(--fa-fuente-marca), "Arial Black", Arial, sans-serif;
+  font-size: 5cqi;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.dv-lcd {
+  border: 1.4cqi solid #2a2a2c;
+  border-radius: 1.6cqi;
+  background: linear-gradient(180deg, #cbd3bf, #b7c0aa);
+  box-shadow: inset 0 1px 5px rgb(0 0 0 / 0.28);
+  color: #182019;
+  font-family: var(--fa-fuente-lcd), ui-monospace, monospace;
+  line-height: 1;
+}
+.dv-hora {
+  display: flex;
+  justify-content: space-between;
+  padding: 1.5cqi 2.6cqi;
+  border-bottom: 1px solid rgb(24 32 25 / 0.4);
+  font-size: max(4.2cqi, var(--fs-lcd-min));
+}
+.dv-arriba {
+  display: grid;
+  grid-template-columns: 40cqi 1fr;
+  align-items: center;
+  gap: 3cqi;
+  padding: 2cqi 2.6cqi 2cqi 1.6cqi;
+}
+.dv-arriba svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dv-rotulo {
+  display: block;
+  margin-bottom: 1cqi;
+  font-size: max(3.8cqi, var(--fs-lcd-min));
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.dv-valor {
+  display: block;
+  font-size: 7.4cqi;
+  white-space: nowrap;
+}
+.dv-valor--grande {
+  margin-bottom: 3.4cqi;
+  font-size: 11.5cqi;
+}
+.dv-valor small {
+  margin-left: 0.9cqi;
+  font-size: max(4cqi, var(--fs-lcd-min));
+}
+.dv-abajo {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+}
+.dv-abajo > div {
+  padding: 2cqi 2.6cqi 2.2cqi;
+  border-top: 1px solid rgb(24 32 25 / 0.4);
+}
+.dv-abajo > div:nth-child(even) {
+  border-left: 1px solid rgb(24 32 25 / 0.4);
+}
+/* Invertido, como resalta un LCD: tinta de fondo y números claros. */
+.dv-abajo > .dv-invertido {
+  background: #182019;
+  color: #d3dbc7;
+}
+.dv-abajo > .dv-lluvia {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.dv-lluvia .dv-rotulo {
+  margin: 0;
+}
+.dv-teclas {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr) 1.25fr;
+  gap: 2.2cqi;
+  padding: 3cqi 0.6cqi 0;
+}
+.dv-teclas span {
+  display: grid;
+  place-items: center;
+  height: 6.4cqi;
+  border-radius: 2.2cqi;
+  background: linear-gradient(180deg, #2f2f32, #151517);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 1px 1px rgb(0 0 0 / 0.4);
+  font-size: 2.7cqi;
+  font-weight: 600;
+  color: #fff;
+}

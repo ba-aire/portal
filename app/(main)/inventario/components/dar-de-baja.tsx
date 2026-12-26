@@ -3,7 +3,7 @@
 import { Archive, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { BotonInactivo } from "@/components/boton-inactivo";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
   ESTADO_BAJA,
   type Instrumento,
@@ -28,8 +29,10 @@ import { enviarMovimiento } from "./enviar-movimiento";
 
 /**
  * Da de baja un equipo: sale del inventario para siempre (descarte,
- * devolución, robo). Tiene que estar retirado: la baja no cierra puestos de
- * medición. Después no admite movimientos; si fue un error, se anula la baja.
+ * devolución, robo). No tiene que ocupar un puesto (midiendo, a prueba, en
+ * uso): la baja no cierra puestos, antes se lo pasa a fuera de servicio o a
+ * mantenimiento. Después no admite movimientos; si fue un error, se anula la
+ * baja.
  */
 export default function DarDeBaja({
   instrumento,
@@ -44,10 +47,13 @@ export default function DarDeBaja({
   const [enviando, setEnviando] = useState(false);
 
   if (instrumento.estado === ESTADO_BAJA) return null;
-  const midiendo = instrumento.station_code !== null;
+  const conPuesto = instrumento.rol !== null;
 
   const iso = buenosAiresAIso(instante);
-  const completo = iso !== null && motivo.trim().length >= MOTIVO_MIN;
+  const falta = faltante([
+    requisitoInstante(iso),
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const abrir = (v: boolean) => {
     if (v) {
@@ -79,16 +85,21 @@ export default function DarDeBaja({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button
+        {/* Con puesto queda inactivo, no deshabilitado: al tocarlo dice
+            qué falta. */}
+        <BotonInactivo
           variant="ghost"
           size="sm"
           className="text-destructive hover:text-destructive"
-          disabled={midiendo}
-          title={midiendo ? "Para darlo de baja, primero retirarlo" : undefined}
+          motivoInactivo={
+            conPuesto
+              ? "Para darlo de baja, primero pasalo a fuera de servicio o a mantenimiento con «Cambiar ubicación o estado»."
+              : null
+          }
         >
           <Archive className="h-4 w-4" />
           Dar de baja
-        </Button>
+        </BotonInactivo>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
@@ -113,14 +124,15 @@ export default function DarDeBaja({
           />
         </div>
         <DialogFooter>
-          <Button
+          <BotonInactivo
             variant="destructive"
             onClick={registrar}
-            disabled={enviando || !completo}
+            disabled={enviando}
+            motivoInactivo={falta}
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Dar de baja
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>

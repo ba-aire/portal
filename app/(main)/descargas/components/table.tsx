@@ -13,7 +13,7 @@ interface TableProps {
 export default function Table({ data, interval }: TableProps) {
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <div className="overflow-x-auto p-2">
+      <div className="overflow-x-auto">
         <span className="text-gray-500">No hay datos para mostrar</span>
       </div>
     );
@@ -89,7 +89,7 @@ export default function Table({ data, interval }: TableProps) {
   };
 
   return (
-    <div className="overflow-x-auto p-2">
+    <div className="overflow-x-auto">
       <table className={TABLA}>
         <thead>
           <tr className={FILA_ENCABEZADO}>

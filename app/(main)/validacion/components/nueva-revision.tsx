@@ -3,6 +3,8 @@
 import { AlertTriangle, Eye, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BotonInactivo } from "@/components/boton-inactivo";
+import { BOTON } from "@/components/campos-consulta";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { withBasePath } from "@/lib/base-path";
+import { faltante, requisitoMotivo } from "@/lib/faltante";
 import {
   ACCIONES,
   type Accion,
@@ -45,7 +48,7 @@ import TablaValores from "./valores-vista-previa";
 
 const AYUDA: Record<Accion, string> = {
   invalidar:
-    "Los minutos OK o con alarma del período dejan de entrar al promedio horario. Una hora con menos de 45 minutos válidos deja de publicarse en gold.",
+    "Los minutos OK o con alarma del período dejan de entrar al promedio horario. Una hora con menos de 45 minutos válidos deja de publicarse como validada.",
   reincorporar:
     "Las alarmas del equipo en el período vuelven a contar como minutos válidos (por defecto quedan afuera).",
   reincorporar_mantenimiento:
@@ -94,6 +97,21 @@ export default function NuevaRevision({
   // que volver a pedirla antes de registrar.
   const clave = pedido ? JSON.stringify(pedido) : "";
   const vistaVigente = vista && vista.clave === clave ? vista.datos : null;
+  // Lo que falta para pedir la vista previa y para registrar: el motivo de
+  // los botones inactivos.
+  const faltaParaVista = faltante([
+    [Boolean(estacion), "Elegí la estación."],
+    [Boolean(serie), "Elegí la serie."],
+    [localAIso(desde) !== null, "Falta el desde, o no es válido."],
+    [localAIso(hasta) !== null, "Falta el hasta, o no es válido."],
+  ]);
+  const faltaParaRegistrar = faltante([
+    [
+      vistaVigente !== null,
+      "Primero, la vista previa: tocá «Ver vista previa» con estos datos.",
+    ],
+    requisitoMotivo(motivo, MOTIVO_MIN),
+  ]);
 
   const llamar = async (url: string, cuerpo: unknown) => {
     const res = await fetch(withBasePath(url), {
@@ -131,7 +149,7 @@ export default function NuevaRevision({
         motivo,
       });
       toast.success(
-        `Revisión #${revision_id} registrada. Se aplica en la próxima corrida del pipeline.`,
+        `Revisión #${revision_id} registrada. Se aplica en el próximo procesamiento, en menos de 5 minutos.`,
       );
       setAbierto(false);
       setSerie("");
@@ -150,12 +168,12 @@ export default function NuevaRevision({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button>
+        <Button className={BOTON}>
           <Plus className="h-4 w-4" />
           Nueva revisión
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nueva revisión</DialogTitle>
           <DialogDescription>{AYUDA[accion]}</DialogDescription>
@@ -263,25 +281,24 @@ export default function NuevaRevision({
         )}
 
         <DialogFooter className="gap-2">
-          <Button
+          <BotonInactivo
             variant="outline"
             onClick={verVistaPrevia}
-            disabled={!pedido || ocupado}
+            disabled={ocupado}
+            motivoInactivo={faltaParaVista ?? (pedido ? null : "Faltan datos.")}
           >
             <Eye className="h-4 w-4" />
-            Vista previa
-          </Button>
-          <Button
+            Ver vista previa
+          </BotonInactivo>
+          <BotonInactivo
             onClick={registrar}
             variant={accion === "invalidar" ? "destructive" : "default"}
-            disabled={
-              !vistaVigente || ocupado || motivo.trim().length < MOTIVO_MIN
-            }
-            title={vistaVigente ? undefined : "Primero, la vista previa"}
+            disabled={ocupado}
+            motivoInactivo={faltaParaRegistrar}
           >
             {ocupado && <Loader2 className="h-4 w-4 animate-spin" />}
             Registrar
-          </Button>
+          </BotonInactivo>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -314,7 +331,7 @@ function TablaVistaPrevia({
                   {s.label}
                 </th>
               ))}
-              <th className="p-2 text-right">Horas válidas en gold</th>
+              <th className="p-2 text-right">Horas validadas</th>
             </tr>
           </thead>
           <tbody>

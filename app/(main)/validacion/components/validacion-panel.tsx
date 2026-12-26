@@ -2,8 +2,14 @@
 
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import {
+  BOTON,
+  CAMPO,
+  CONTROL,
+  ETIQUETA,
+  FILA_CAMPOS,
+} from "@/components/campos-consulta";
 import { PageHeader } from "@/components/page-header";
-import SonnerToaster from "@/components/sonner-toaster";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -29,6 +35,7 @@ import {
   type Revision,
 } from "@/lib/revision/models";
 import { etiquetaSerie, formatearInstante } from "@/lib/revision/presentacion";
+import { cn } from "@/lib/utils";
 import AnularRevision from "./anular-revision";
 import NuevaRevision from "./nueva-revision";
 
@@ -72,14 +79,13 @@ export default function ValidacionPanel({
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <SonnerToaster />
       {/* El alta va en su propia fila, debajo de la bajada: en la misma fila que
           el título subía a la derecha o bajaba según el largo de la bajada y
           el ancho de la pantalla (BAIRE-143). */}
       <div className="space-y-4">
         <PageHeader
           title="Validación de datos"
-          description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en la próxima corrida del pipeline (cada 5 minutos): la horaria y gold se recalculan sin borrar nada."
+          description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en el próximo procesamiento (cada 5 minutos): los promedios horarios y los datos validados se recalculan sin borrar nada."
         />
         {puedeEditar && catalogo && (
           <NuevaRevision catalogo={catalogo} onRegistrada={cargar} />
@@ -87,17 +93,22 @@ export default function ValidacionPanel({
       </div>
 
       {!catalogo && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           No se pudo leer el catálogo de estaciones y parámetros.
         </p>
       )}
 
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="grid gap-1.5">
-          <Label htmlFor="val-estacion">Estación</Label>
+      <div className={FILA_CAMPOS}>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="val-estacion">
+            Estación
+          </Label>
           <Select value={estacion} onValueChange={setEstacion}>
-            <SelectTrigger id="val-estacion" className="w-48 bg-white">
+            <SelectTrigger id="val-estacion" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -110,13 +121,15 @@ export default function ValidacionPanel({
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="val-estado">Mostrar</Label>
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="val-estado">
+            Mostrar
+          </Label>
           <Select
             value={estado}
             onValueChange={(v) => setEstado(v as "vigentes" | "todas")}
           >
-            <SelectTrigger id="val-estado" className="w-48 bg-white">
+            <SelectTrigger id="val-estado" className={cn("w-48", CONTROL)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -125,7 +138,12 @@ export default function ValidacionPanel({
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" onClick={cargar} disabled={cargando}>
+        <Button
+          variant="outline"
+          className={BOTON}
+          onClick={cargar}
+          disabled={cargando}
+        >
           {cargando ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -136,15 +154,22 @@ export default function ValidacionPanel({
       </div>
 
       {error && (
-        <p className="flex items-center gap-2 text-sm text-red-600">
-          <AlertCircle className="h-4 w-4" />
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-sm text-red-700"
+        >
+          <AlertCircle className="h-4 w-4" aria-hidden />
           {error}
         </p>
       )}
 
       {revisiones && revisiones.length === 0 && !error && (
-        <p className="text-sm text-muted-foreground">
-          No hay revisiones con estos filtros.
+        // Qué no hay, dicho con los filtros puestos: «con estos filtros» no
+        // decía nada cuando eran los de siempre.
+        <p role="status" className="text-sm text-muted-foreground">
+          No hay revisiones{estado === "vigentes" ? " vigentes" : ""}
+          {estacion !== TODAS ? " en esta estación" : ""}.
+          {puedeEditar && " «Nueva revisión» registra una."}
         </p>
       )}
 
