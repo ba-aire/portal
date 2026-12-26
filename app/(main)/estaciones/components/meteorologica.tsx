@@ -175,7 +175,10 @@ function Panel({ data }: { data: FullLocationData }) {
         <div className="whitespace-nowrap">
           <dt className={cn("text-tenue", TEXTO.rotulo)}>Viento</dt>
           <dd
-            className={cn("font-bold tracking-[-0.015em]", TEXTO_LECTURA.valor)}
+            className={cn(
+              "font-semibold tracking-[-0.015em]",
+              TEXTO_LECTURA.valor,
+            )}
           >
             {oRaya(data.vv_mean, 1)}
             {data.vv_mean != null && (
