@@ -89,7 +89,7 @@ function Tarjeta({
       </span>
       <span
         className={cn(
-          "my-1 block font-bold leading-[1.1] tracking-[-0.015em] tabular-nums",
+          "my-1 block font-semibold leading-[1.1] tracking-[-0.015em] tabular-nums",
           TEXTO_LECTURA.valor,
         )}
         style={{ color: TONO[t.estado][elegida ? "valorElegida" : "valor"] }}

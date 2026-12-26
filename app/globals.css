@@ -92,6 +92,12 @@
   --color-cifa-pm25: #a878c4;
 }
 
+/* La letra del portal, IBM Plex Sans (app/layout.tsx). Los reportes y los frentes de
+   los equipos tienen las suyas. */
+@theme inline {
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+}
+
 @theme {
   /* La página de una estación (BAIRE-164): el texto secundario y las líneas de
      sus tarjetas, del mismo azul que `primary` (contraste 6,8:1
@@ -324,6 +330,11 @@
   --sidebar-accent-foreground: var(--secondary);
   --sidebar-border: var(--secondary-20);
   --sidebar-ring: var(--secondary);
+}
+
+/* MapLibre pone Helvetica en el mapa, y con ella en el cuadro de una estación. */
+.maplibregl-map {
+  font-family: inherit;
 }
 
 /* El botón de cerrar del cuadro de una estación en el mapa (MapLibre). Por
