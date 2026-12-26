@@ -51,7 +51,7 @@ export const esAnormal = (e: EstadoFrente) =>
  * dicen el color del valor (celeste si está OK) y, si no lo está, también una pastilla,
  * con un halo en su punto si es una alarma; el OK queda para los lectores de pantalla. La curva es la del gráfico de abajo, que la
  * tarjeta elige. Miden lo mismo en todas las estaciones y pantallas. La única
- * de su estación no elige nada y no es un botón.
+ * de su estación va siempre elegida, con su borde, y no es un botón.
  */
 function Tarjeta({
   t,
@@ -70,7 +70,7 @@ function Tarjeta({
     SUPERFICIE,
     // Punteada si el equipo no transmite.
     sinDatos && "border-dashed border-[#8fa5b1]",
-    // La elegida, con el borde del color de su estado, más claro.
+    // La elegida, con el borde del color de su valor.
     elegida && TONO[t.estado].borde,
     // Con el mouse encima se levanta: la misma sombra, más alta.
     onElegir &&
@@ -199,7 +199,7 @@ export function Lecturas({
                 key={x.l.codigo}
                 {...x}
                 ahora={ahora}
-                elegida={lecturas.length > 1 && x === elegida}
+                elegida={x === elegida}
                 onElegir={
                   lecturas.length > 1 ? () => setCodigo(x.l.codigo) : undefined
                 }
