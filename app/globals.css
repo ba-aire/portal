@@ -92,12 +92,6 @@
   --color-cifa-pm25: #a878c4;
 }
 
-/* La letra del portal, IBM Plex Sans (app/layout.tsx). Los reportes y los frentes de
-   los equipos tienen las suyas. */
-@theme inline {
-  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
-}
-
 @theme {
   /* La página de una estación (BAIRE-164): el texto secundario y las líneas de
      sus tarjetas, del mismo azul que `primary` (contraste 6,8:1
