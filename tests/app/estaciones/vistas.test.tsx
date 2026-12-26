@@ -136,7 +136,7 @@ describe("Lecturas", () => {
     },
   );
 
-  it("una sola lectura lleva su tarjeta, que no elige nada", () => {
+  it("una sola lectura lleva su tarjeta, elegida, que no es un botón", () => {
     const html = lecturas(
       [{ ...nox, measurement: "o3", modelo: "49i" }],
       datos({ timestamps: { o3: AHORA }, o3_mean: 21.7, o3_mean_status: "k" }),
@@ -145,6 +145,8 @@ describe("Lecturas", () => {
     expect(html).toContain("11:20:05");
     expect(html).toMatch(/<div class="[^"]*container:tarjeta/);
     expect(html).not.toMatch(/<button[^>]*container:tarjeta/);
+    expect(html).toContain(TONO.ok.borde);
+    expect(html).toContain(`color:${TONO.ok.valorElegida}`);
   });
 
   it("un equipo que no transmite queda a la vista", () => {
