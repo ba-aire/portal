@@ -65,11 +65,7 @@ describe("límites de un contaminante", () => {
 describe("resumenDe", () => {
   it("igualar el límite no es estar por encima", () => {
     const r = resumenDe(pm10, 45);
-    expect(r).toEqual({
-      conDato: 13,
-      maximo: { i: 3, valor: 50 },
-      porEncima: 1,
-    });
+    expect(r).toEqual({ conDato: 13, porEncima: 1 });
     expect(textoPorEncima(r)).toBe("1 de 13 días por encima del límite");
     expect(textoPorEncima(resumenDe(pm10, 100))).toBe(
       "ningún día por encima del límite",
@@ -81,7 +77,8 @@ describe("Diario", () => {
   it("dibuja el límite con su norma y resalta el día que lo pasa", () => {
     const html = texto(oms);
     expect(html).toContain("OMS 2021: 45 µg/m³");
-    expect(html).toContain("máximo 50 µg/m³ el 14/12");
+    // El máximo no se repite en el texto: está escrito en su barra.
+    expect(html).not.toContain("· máximo");
     expect(html).toContain("1 de 13 días por encima del límite");
     expect(html.match(/<rect[^>]*class="fill-primary"/g)).toHaveLength(1);
     // El día sin datos suficientes se dice, y no tiene barra.

@@ -83,12 +83,18 @@ describe("Lecturas", () => {
     ["k", "ok"],
     ["z", "calibracion"],
     ["a", "alarma"],
-  ] as const)("con status %s, el valor lleva el color de %s", (status, e) => {
-    const html = lecturas([nox], conNox(status));
-    expect(html).toMatch(
-      new RegExp(`style="color:${TONO[e].valor}"[^>]*>17,9<`),
-    );
-  });
+  ] as const)(
+    "con status %s, el valor lleva el color de %s, más claro en la elegida",
+    (status, e) => {
+      const html = lecturas([nox], conNox(status));
+      expect(html).toMatch(
+        new RegExp(`style="color:${TONO[e].valor}"[^>]*>8,4<`),
+      );
+      expect(html).toMatch(
+        new RegExp(`style="color:${TONO[e].valorElegida}"[^>]*>17,9<`),
+      );
+    },
+  );
 
   it("el de NOₓ da tres tarjetas y arranca con NO₂ elegida", () => {
     const html = lecturas([nox], conNox("k"));

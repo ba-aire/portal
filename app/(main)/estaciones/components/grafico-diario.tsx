@@ -132,13 +132,6 @@ export function Diario({
     <>
       <p className={cn("text-tenue", TEXTO.chico)}>
         {VALOR_DEL_DIA[ventana]}, últimos 14 días
-        {resumen.maximo && dias && (
-          <>
-            {" · máximo "}
-            {texto(resumen.maximo.valor)} el{" "}
-            {diaDeFecha(dias.fechas[resumen.maximo.i])}
-          </>
-        )}
         {resumen.conDato > 0 && limite && (
           <>
             {" · "}
