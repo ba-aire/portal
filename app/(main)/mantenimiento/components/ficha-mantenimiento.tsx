@@ -191,7 +191,7 @@ export default function FichaMantenimiento({
                   {m.fin ? (
                     formatearBuenosAires(m.fin)
                   ) : (
-                    <span className="font-normal text-amber-900">
+                    <span className="font-normal text-aviso-fuerte">
                       Sigue abierto
                     </span>
                   )}
@@ -314,7 +314,7 @@ export default function FichaMantenimiento({
                       <TableCell
                         className={
                           r.pendientes > 0
-                            ? "text-right font-medium text-amber-900 tabular-nums"
+                            ? "text-right font-medium text-aviso-fuerte tabular-nums"
                             : "text-right tabular-nums"
                         }
                       >
@@ -328,7 +328,7 @@ export default function FichaMantenimiento({
               </Table>
             )}
             {m.repuestos_pendientes > 0 && (
-              <p className="mt-1 text-sm text-amber-900">
+              <p className="mt-1 text-sm text-aviso-fuerte">
                 Hay repuestos llevados sin resolver: al cerrarlo se indica
                 cuáles se usaron y cuáles volvieron.
               </p>

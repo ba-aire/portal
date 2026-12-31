@@ -26,8 +26,8 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-0.5 font-semibold leading-tight",
         TEXTO.chico,
         cortado
-          ? "border-[#6d4e02]/30 bg-[#fdf3d6] text-[#6d4e02]"
-          : "border-emerald-700/30 bg-emerald-50 text-emerald-800",
+          ? "border-aviso-borde bg-aviso-suave text-aviso-fuerte"
+          : "border-ok-borde bg-ok-suave text-ok-fuerte",
       )}
     >
       <span
@@ -35,8 +35,8 @@ function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
         className={cn(
           "size-2 rounded-full",
           cortado
-            ? "bg-[#9c7400]"
-            : "animate-pulse bg-[#0a8f6c] motion-reduce:animate-none",
+            ? "bg-aviso"
+            : "animate-pulse bg-ok motion-reduce:animate-none",
         )}
       />
       {cortado

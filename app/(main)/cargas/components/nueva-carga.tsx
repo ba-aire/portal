@@ -283,7 +283,7 @@ export default function NuevaCarga({
         )}
 
         {otraEstacion && (
-          <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+          <div className="flex gap-2 rounded-md border border-aviso-borde bg-aviso-suave p-2 text-sm text-aviso-fuerte">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             El nombre del archivo dice «{otraEstacion.station_code}» y la
             estación elegida es otra. Revisá antes de cargar.
@@ -393,7 +393,7 @@ function TablaVistaPrevia({ vista }: { vista: VistaPrevia }) {
         </table>
       </div>
       {(reemplaza > 0 || yaCargadas > 0) && (
-        <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">
+        <div className="flex gap-2 rounded-md border border-aviso-borde bg-aviso-suave p-2 text-aviso-fuerte">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             {reemplaza > 0 &&
@@ -423,7 +423,7 @@ function CargasPisadas({
 }) {
   const total = vista.solapes.reduce((n, s) => n + s.horas, 0);
   return (
-    <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+    <div className="space-y-2 rounded-md border border-aviso-borde bg-aviso-suave p-3 text-sm text-aviso-fuerte">
       <p className="flex gap-2 font-medium">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         {vista.solapes.length === 1
@@ -437,7 +437,7 @@ function CargasPisadas({
             de {s.parametros.map(nombre).join(", ")}, del{" "}
             {formatearHoraArgentina(s.desde)} al{" "}
             {formatearHoraArgentina(s.hasta)}.{" "}
-            <span className="text-amber-800">
+            <span className="text-aviso-fuerte">
               Registrada el {formatearInstante(s.registrado_en)} por{" "}
               {s.registrado_por}
               {s.archivo && ` (${s.archivo})`}: {s.motivo}

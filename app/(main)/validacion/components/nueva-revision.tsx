@@ -355,14 +355,14 @@ function TablaVistaPrevia({
       {sinEfecto && (
         <div
           role="status"
-          className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900"
+          className="flex gap-2 rounded-md border border-aviso-borde bg-aviso-suave p-2 text-aviso-fuerte"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>{sinEfecto} Se puede registrar igual.</div>
         </div>
       )}
       {vista.superpuestas.length > 0 && (
-        <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">
+        <div className="flex gap-2 rounded-md border border-aviso-borde bg-aviso-suave p-2 text-aviso-fuerte">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             Se superpone con revisiones vigentes:{" "}

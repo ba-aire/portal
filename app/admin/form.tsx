@@ -364,7 +364,7 @@ export function RegisterForm() {
       </CardContent>
       <CardFooter role="status" className="flex justify-between">
         {state?.success && (
-          <p className="text-sm font-medium text-emerald-800">
+          <p className="text-sm font-medium text-ok-fuerte">
             Usuario registrado: {state.data?.name}.
           </p>
         )}

@@ -53,7 +53,7 @@ function Avisos({ a }: { a: AvisosEstacion | undefined }) {
       {a.sinLectura > 0 && (
         <span
           aria-hidden
-          className={`${NUMERO} border border-dashed border-sidebar-foreground/65 text-sidebar-foreground`}
+          className={`${NUMERO} border border-dashed border-current`}
         >
           {a.sinLectura}
         </span>
