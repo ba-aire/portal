@@ -7,7 +7,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Anti-clickjacking. Duplica frame-ancestors del CSP para navegadores viejos.
   { key: "X-Frame-Options", value: "DENY" },
-  // No filtrar la URL completa (con query params) a terceros como tile.openstreetmap.org.
+  // No filtrar la URL completa (con query params) a otros sitios.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // La app no usa ninguna de estas APIs.
   {

@@ -47,10 +47,9 @@ function buildCsp(nonce: string) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    // openstreetmap: tiles raster del mapa.
-    "img-src 'self' blob: data: https://tile.openstreetmap.org",
+    "img-src 'self' blob: data:",
     "font-src 'self' data:",
-    "connect-src 'self' https://tile.openstreetmap.org",
+    "connect-src 'self'",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'none'", // el portal no usa <base> (BAIRE-166)
