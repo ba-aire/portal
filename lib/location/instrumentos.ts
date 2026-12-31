@@ -46,13 +46,6 @@ export interface CilindroConectado {
   dias_para_vencer: number;
 }
 
-/** De dónde es la estación, como lo publica el GCBA; null lo que no esté. */
-export interface ZonaEstacion {
-  zona: string | null;
-  transito: string | null;
-  fuentes: string | null;
-}
-
 // La estación viaja como $1. Vigente = la estadía cuyo `periodo`
 // ([installed_on, removed_on)) contiene el instante de la consulta: el mismo
 // rango con que silver atribuye cada minuto. La unidad del rango sale igual que
@@ -103,11 +96,6 @@ const SQL_CILINDROS = `
   WHERE s.station_code = $1 AND c.en_uso AND NOT c.de_baja
   ORDER BY array_position(ARRAY['no', 'co', 'so2'], c.parameter_code)`;
 
-const SQL_ZONA = `
-  SELECT station_zone AS zona, station_traffic AS transito,
-         station_fixed_sources AS fuentes
-  FROM dim.stations WHERE station_code = $1`;
-
 export async function fetchInstrumentosVigentes(
   location: Location,
 ): Promise<InstrumentoVigente[]> {
@@ -118,11 +106,4 @@ export async function fetchCilindrosConectados(
   location: Location,
 ): Promise<CilindroConectado[]> {
   return queryAiredb<CilindroConectado>(SQL_CILINDROS, [location]);
-}
-
-export async function fetchZona(
-  location: Location,
-): Promise<ZonaEstacion | null> {
-  const [fila] = await queryAiredb<ZonaEstacion>(SQL_ZONA, [location]);
-  return fila ?? null;
 }

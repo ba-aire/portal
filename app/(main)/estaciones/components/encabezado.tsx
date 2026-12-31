@@ -1,8 +1,23 @@
 "use client";
 
+import { Check, ChevronDown } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ESCALA_BAJADA, ESCALA_TITULO } from "@/components/page-header";
-import { nombreEstacion } from "@/lib/estaciones";
+import { ESCALA_TITULO } from "@/components/page-header";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import useAvisos from "@/hooks/useAvisos";
+import {
+  CODIGOS_ESTACION,
+  type Estacion,
+  nombreEstacion,
+  urlEstacion,
+} from "@/lib/estaciones";
+import { textoAvisos } from "@/lib/location/avisos";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 import { fechaLarga, horaMinuto, horaSegundos } from "./formato";
@@ -10,48 +25,11 @@ import { Segmentos } from "./seccion";
 import { VISTAS, type Vista } from "./vista";
 
 /**
- * Si lo que se ve es de ahora: «En vivo» mientras llegan lecturas (cada 5 s) o,
- * si se cortó la conexión, de qué hora son las que quedaron en pantalla.
+ * La hora, con segundos, en hora argentina; la fecha, en su `title`. Arranca
+ * vacía y se llena en el navegador: con la hora en el render del servidor, la
+ * hidratación no coincidiría. Sin aria-live: anunciar cada segundo sería ruido.
  */
-function EnVivo({ cortado, recibido }: { cortado: boolean; recibido: number }) {
-  return (
-    <span
-      role="status"
-      title={
-        cortado
-          ? "La página vuelve a conectarse sola"
-          : "Las lecturas se actualizan solas cada 5 segundos"
-      }
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-0.5 font-semibold leading-tight",
-        TEXTO.chico,
-        cortado
-          ? "border-aviso-borde bg-aviso-suave text-aviso-fuerte"
-          : "border-ok-borde bg-ok-suave text-ok-fuerte",
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "size-2 rounded-full",
-          cortado
-            ? "bg-aviso"
-            : "animate-pulse bg-ok motion-reduce:animate-none",
-        )}
-      />
-      {cortado
-        ? `Sin conexión · datos de las ${horaMinuto(recibido)}`
-        : "En vivo"}
-    </span>
-  );
-}
-
-/**
- * La fecha y la hora, con segundos, en hora argentina. Arranca vacía y se llena
- * en el navegador: con la hora en el render del servidor, la hidratación no
- * coincidiría.
- */
-function FechaHora() {
+function Hora() {
   const [ahora, setAhora] = useState<Date | null>(null);
   useEffect(() => {
     setAhora(new Date());
@@ -59,33 +37,106 @@ function FechaHora() {
     return () => clearInterval(id);
   }, []);
   return (
-    <div className="whitespace-nowrap leading-tight tabular-nums mediana:text-right">
-      <div className={cn("uppercase tracking-wide text-tenue", TEXTO.eje)}>
-        {ahora ? fechaLarga(ahora) : " "}
-      </div>
-      {/* Sin aria-live: anunciar cada segundo sería ruido. */}
-      <time className="text-base font-bold text-primary">
-        {ahora ? horaSegundos(ahora) : "--:--:--"}
-      </time>
+    <time
+      title={ahora ? fechaLarga(ahora) : undefined}
+      className="font-semibold tabular-nums text-primary"
+    >
+      {ahora ? horaSegundos(ahora) : "--:--:--"}
+    </time>
+  );
+}
+
+/**
+ * De cuándo es lo que se ve: «En vivo» y la hora mientras llegan lecturas (cada
+ * 5 s) o, si se cortó la conexión, de qué hora son las que quedaron en pantalla.
+ * Ahí no va el reloj: al lado de datos viejos parecería la hora de ellos.
+ */
+export function EnVivo({
+  cortado,
+  recibido,
+}: {
+  cortado: boolean;
+  recibido: number;
+}) {
+  return (
+    <div
+      className={cn(
+        "inline-flex items-center gap-2 whitespace-nowrap text-tenue",
+        TEXTO.rotulo,
+      )}
+    >
+      <span
+        role="status"
+        title={
+          cortado
+            ? "La página vuelve a conectarse sola"
+            : "Las lecturas se actualizan solas cada 5 segundos"
+        }
+        className={cn(
+          "inline-flex items-center gap-2",
+          cortado &&
+            "rounded-md border border-aviso-borde bg-aviso-suave px-2.5 py-0.5 font-semibold text-aviso-fuerte",
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "size-2 shrink-0 rounded-full",
+            cortado
+              ? "bg-aviso"
+              : "animate-pulse bg-ok motion-reduce:animate-none",
+          )}
+        />
+        {cortado
+          ? `Sin conexión · datos de las ${horaMinuto(recibido)}`
+          : "En vivo"}
+      </span>
+      {!cortado && <Hora />}
     </div>
   );
 }
 
 /**
- * El encabezado de la página: la estación, si está en vivo y de qué zona es; a
- * la derecha, el reloj y la vista. Antes de la primera lectura no hay nada que
- * mostrar: queda el título.
+ * Las cuatro estaciones con sus avisos, los mismos del menú lateral. Se monta al
+ * abrir la lista, y recién ahí los pide: en un teléfono el menú está cerrado y
+ * nadie los pidió todavía.
+ */
+function ListaEstaciones({ actual }: { actual: Estacion }) {
+  const avisos = useAvisos();
+  return CODIGOS_ESTACION.map((codigo) => {
+    const esta = codigo === actual;
+    return (
+      <DropdownMenuItem key={codigo} asChild>
+        <Link
+          href={urlEstacion(codigo)}
+          aria-current={esta ? "page" : undefined}
+        >
+          <Check aria-hidden className={cn(!esta && "invisible")} />
+          <span className={cn(esta && "font-semibold")}>
+            {nombreEstacion(codigo)}
+          </span>
+          <span className="ml-auto pl-4 text-xs text-tenue">
+            {textoAvisos(avisos[codigo])}
+          </span>
+        </Link>
+      </DropdownMenuItem>
+    );
+  });
+}
+
+/**
+ * El encabezado de la página, en un renglón (BAIRE-175): la estación, que abre
+ * la lista para pasar a otra, de cuándo es lo que se ve y la vista. Antes de la
+ * primera lectura no hay nada que mostrar: queda el título.
  */
 export function EncabezadoEstacion({
   location,
-  zona,
   recibido,
   cortado,
   vista,
   onVista,
 }: {
-  location: string;
-  zona: string;
+  location: Estacion;
   /** Cuándo llegó la última lectura (ms); null antes de la primera. */
   recibido: number | null;
   cortado: boolean;
@@ -93,28 +144,32 @@ export function EncabezadoEstacion({
   onVista: (v: Vista) => void;
 }) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 border-b border-primary/30 pb-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1
-            className={cn(
-              "font-bold uppercase tracking-wider text-primary",
-              ESCALA_TITULO,
-            )}
+    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
+      <h1
+        className={cn(
+          "font-bold uppercase tracking-wider text-primary",
+          ESCALA_TITULO,
+        )}
+      >
+        <DropdownMenu>
+          {/* El margen negativo deja la letra alineada con las tarjetas. */}
+          <DropdownMenuTrigger
+            title="Cambiar de estación"
+            className="-ml-2 inline-flex h-8 items-center gap-1 rounded-md px-2 uppercase tracking-wider outline-hidden transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 data-[state=open]:bg-primary/10"
           >
             Estación {nombreEstacion(location)}
-          </h1>
-          {recibido != null && <EnVivo cortado={cortado} recibido={recibido} />}
-        </div>
-        {zona && (
-          <p className={cn("font-semibold text-primary/70", ESCALA_BAJADA)}>
-            {zona}
-          </p>
-        )}
-      </div>
+            <ChevronDown aria-hidden className="size-5 shrink-0" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-60">
+            <ListaEstaciones actual={location} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </h1>
       {recibido != null && (
-        <div className="flex w-full items-center justify-between gap-5 mediana:ml-auto mediana:w-auto">
-          <FechaHora />
+        // La vista queda a la derecha aunque el aviso de corte no le deje lugar al
+        // lado (teléfonos) y baje de renglón.
+        <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 mediana:ml-auto mediana:w-auto [&>:last-child]:ml-auto">
+          <EnVivo cortado={cortado} recibido={recibido} />
           <Segmentos
             rotulo="Vista"
             opciones={VISTAS}
