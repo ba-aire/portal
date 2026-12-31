@@ -99,15 +99,9 @@
   --color-tenue: #435b69;
   --color-linea: #dce5ea;
 
-  /* El tema «Amarillo activo»: el amarillo de la marca es la acción principal y el
-     lugar del menú donde se está; lo elegido adentro de una página (la vista, el
-     período, la pestaña) va en navy. */
-  --color-accion: #ffcc00;
-  --color-accion-hover: #f5bf05;
-  --color-accion-borde: #bb8800;
   /* Los estados, cada uno con su fondo suave, su texto (al menos 4,5:1 sobre ese
      fondo) y su borde. Lo que pide atención (calibración, mantenimiento, por vencer)
-     va en naranja: el amarillo ya quiere decir «acción». */
+     va en naranja: el amarillo es el lugar del menú donde se está. */
   --color-ok: #1f8a8e;
   --color-ok-suave: #d6f7f1;
   --color-ok-fuerte: #005956;
@@ -160,7 +154,7 @@
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-activo: var(--color-accion);
+  --color-sidebar-activo: hsl(var(--accent));
   --color-sidebar-activo-foreground: hsl(var(--primary));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
