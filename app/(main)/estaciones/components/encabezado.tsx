@@ -18,9 +18,11 @@ import {
   urlEstacion,
 } from "@/lib/estaciones";
 import { textoAvisos } from "@/lib/location/avisos";
+import type { Posiciones } from "@/lib/location/mapa";
 import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 import { fechaLarga, horaMinuto, horaSegundos } from "./formato";
+import { MapaCiudad } from "./mapa";
 import { Segmentos } from "./seccion";
 import { VISTAS, type Vista } from "./vista";
 
@@ -126,23 +128,27 @@ function ListaEstaciones({ actual }: { actual: Estacion }) {
 
 /**
  * El encabezado de la página, en un renglón (BAIRE-175): la estación, que abre
- * la lista para pasar a otra, de cuándo es lo que se ve y la vista. Antes de la
- * primera lectura no hay nada que mostrar: queda el título.
+ * la lista para pasar a otra (con el mapa de dónde está cada una), de cuándo es
+ * lo que se ve y la vista. Antes de la primera lectura queda solo el título.
  */
 export function EncabezadoEstacion({
   location,
+  posiciones,
   recibido,
   cortado,
   vista,
   onVista,
 }: {
   location: Estacion;
+  /** Dónde está cada cabina; null si no se pudo leer. */
+  posiciones: Posiciones | null;
   /** Cuándo llegó la última lectura (ms); null antes de la primera. */
   recibido: number | null;
   cortado: boolean;
   vista: Vista;
   onVista: (v: Vista) => void;
 }) {
+  const [abierta, setAbierta] = useState(false);
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
       <h1
@@ -151,7 +157,7 @@ export function EncabezadoEstacion({
           ESCALA_TITULO,
         )}
       >
-        <DropdownMenu>
+        <DropdownMenu open={abierta} onOpenChange={setAbierta}>
           {/* El margen negativo deja la letra alineada con las tarjetas. */}
           <DropdownMenuTrigger
             title="Cambiar de estación"
@@ -160,7 +166,18 @@ export function EncabezadoEstacion({
             Estación {nombreEstacion(location)}
             <ChevronDown aria-hidden className="size-5 shrink-0" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-60">
+          {/* Con el mapa es alta: en una ventana baja, scrollea. */}
+          <DropdownMenuContent
+            align="start"
+            className="max-h-(--radix-dropdown-menu-content-available-height) min-w-60 overflow-y-auto"
+          >
+            {posiciones && (
+              <MapaCiudad
+                posiciones={posiciones}
+                actual={location}
+                onIr={() => setAbierta(false)}
+              />
+            )}
             <ListaEstaciones actual={location} />
           </DropdownMenuContent>
         </DropdownMenu>
