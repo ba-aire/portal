@@ -154,11 +154,10 @@
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  /* El ítem del menú donde se está: turquesa al 40 %, con texto blanco (5,0:1; el
-     #f2f2f2 del resto del menú no llega a 4,5:1) y una barra amarilla (3,3:1). Con más
-     turquesa, el texto tampoco llega. El hover va al 12 % para que no se confundan. */
-  --color-sidebar-activo: hsl(var(--secondary) / 0.4);
-  --color-sidebar-activo-foreground: #fff;
+  /* El ítem del menú donde se está: como el hover pero más marcado, el doble de fondo
+     (24 % contra 12 %) y la misma letra turquesa, en negrita (4,9:1; desde el 28 % no
+     llega a 4,5:1). La barra amarilla lo separa de un ítem con el mouse encima. */
+  --color-sidebar-activo: hsl(var(--secondary) / 0.24);
   --color-sidebar-activo-barra: hsl(var(--accent));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
