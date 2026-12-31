@@ -1,4 +1,5 @@
 /** @file Números, horas y textos de /estaciones, en hora argentina. */
+import type { ZonaEstacion } from "@/lib/location/instrumentos";
 
 const ZONA = "America/Argentina/Buenos_Aires";
 
@@ -77,3 +78,18 @@ export const cardinal = (grados: number) =>
 /** Lo mismo en palabras: «este». */
 export const cardinalEntero = (grados: number) =>
   CARDINAL_ENTERO[cardinal(grados)];
+
+/** «Zona mixta · tránsito medio-bajo · con incidencia de fuentes fijas». */
+export function textoZona(z: ZonaEstacion | null): string {
+  if (!z) return "";
+  const bajo = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  const fuentes = z.fuentes && bajo(z.fuentes);
+  return [
+    z.zona && `Zona ${bajo(z.zona)}`,
+    z.transito && `tránsito ${bajo(z.transito)}`,
+    fuentes &&
+      (fuentes.includes("fuentes") ? fuentes : `${fuentes} de fuentes fijas`),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
