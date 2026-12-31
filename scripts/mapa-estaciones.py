@@ -6,9 +6,9 @@
 
     uv run scripts/mapa-estaciones.py [carpeta-para-los-datos]
 
-- calles.svg: calles, trenes, agua y parques. Es el fondo de la página de cada
+- calles.svg: calles, trenes, agua y parques. Va detrás del encabezado de cada
   estación, el mismo para todas: la página lo corre hasta que su cabina cae en
-  el encabezado.
+  el medio.
 - ciudad.svg: el contorno de la Ciudad y sus barrios, para la lista de
   estaciones.
 
@@ -38,20 +38,19 @@ from shapely.ops import linemerge, unary_union
 VERSION = "2026-12-16.0"
 SALIDA = Path(__file__).parent.parent / "public" / "mapa"
 
-# El recorte del fondo: llega a 7 km de cualquiera de las cabinas hacia los
-# costados y hacia abajo, lo que muestra un monitor de 27" a pantalla completa. Los
-# bordes se desvanecen, por si la ventana es más ancha.
-OESTE, ESTE, NORTE, SUR = -58.533, -58.275, -34.58, -34.725
+# El recorte de las calles: a los costados llega a 7 km de cualquiera de las
+# cabinas, lo que muestra un monitor de 27" a pantalla completa. Los bordes se
+# desvanecen, por si la ventana es más ancha. De alto se ven 65 px: hacia arriba y
+# hacia abajo sobra más de 1 km, por si una cabina se muda cerca.
+OESTE, ESTE, NORTE, SUR = -58.533, -58.275, -34.58, -34.675
 DESVANECE = 160
 METROS_POR_PX = 6
 # A esta latitud un grado de longitud mide esto respecto de uno de latitud.
 LATITUD_MEDIA = 34.62
 METROS_POR_GRADO = 111320
 
-# Los colores, suavizados al 50 % contra el fondo de la página: es lo más fuerte
-# que deja la hora con 4,5 de contraste y el borde de alarma de Frentes con 3.
+# El color de la página, hacia el que se desvanecen los bordes.
 FONDO = "#f9fafb"
-SUAVIZADO = 0.5
 COLORES = {
     "agua": "#cfe6ea",
     "verde": "#dbeadd",
@@ -107,7 +106,7 @@ def bajar(tema, tipo, carpeta):
 
 
 def a_px(puntos):
-    """De grados a píxeles del fondo; la misma cuenta que lib/location/mapa.ts."""
+    """De grados a píxeles del mapa de calles; la misma cuenta que lib/location/mapa.ts."""
     lon, lat = puntos[:, 0], puntos[:, 1]
     por_grado = METROS_POR_GRADO / METROS_POR_PX
     x = (lon - OESTE) * por_grado * math.cos(math.radians(LATITUD_MEDIA))
@@ -137,14 +136,6 @@ def trazo(geometria):
         elif g.geom_type == "LineString":
             linea(g.coords)
     return "".join(partes)
-
-
-def suave(color):
-    canales = [
-        round(int(color[i : i + 2], 16) * SUAVIZADO + int(FONDO[i : i + 2], 16) * (1 - SUAVIZADO))
-        for i in (1, 3, 5)
-    ]
-    return "#" + "".join(f"{c:02x}" for c in canales)
 
 
 def guardar(nombre, ancho, alto, contenido, caja=None):
@@ -192,7 +183,7 @@ def calles(segmentos, agua, usos):
     ]
     contenido = ""
     for nombre, geometria in capas:
-        color = suave(COLORES[nombre])
+        color = COLORES[nombre]
         if nombre in ANCHOS:
             guion = ' stroke-dasharray="30 20"' if nombre == "tren" else ""
             contenido += f'<path stroke="{color}" stroke-width="{ANCHOS[nombre] * 10:g}"{guion} d="{trazo(geometria)}"/>'
@@ -221,7 +212,7 @@ def calles(segmentos, agua, usos):
 
 
 def ciudad(divisiones):
-    """En los mismos píxeles que el fondo, achicado: la cuenta es la misma."""
+    """En los mismos píxeles que las calles, achicado: la cuenta es la misma."""
     comunas = [g for s, _, n, g in divisiones if s == "locality" and n.startswith("Comuna ")]
     # El margen que va y viene cierra las rendijas entre comunas.
     contorno = unary_union([g.buffer(1.5) for g in comunas]).buffer(-1.5)

@@ -66,7 +66,7 @@ describe("Dónde cae una cabina", () => {
     expect(y).toBeLessThan(48);
   });
 
-  it("una que quedó afuera del fondo no lo tiene", () => {
+  it("una que quedó afuera del recorte no tiene calles", () => {
     expect(estaEnCalles({ lat: -34.6037, lon: -58.3816 })).toBe(true);
     expect(estaEnCalles({ lat: -34.92, lon: -57.95 })).toBe(false);
     expect(estaEnCalles({ lat: -34.6, lon: -58.6 })).toBe(false);

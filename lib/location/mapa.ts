@@ -12,17 +12,17 @@ export type Posiciones = Partial<Record<Estacion, Posicion>>;
 // Los dos mapas de public/mapa/, dibujados por scripts/mapa-estaciones.py: si allá
 // cambian el recorte o la escala, cambian estos números (los compara el test).
 
-/** El fondo de la página: 6 m por píxel, desde su esquina de arriba a la izquierda. */
+/** Las calles del encabezado: 6 m por píxel, desde su esquina de arriba a la izquierda. */
 export const CALLES = {
   archivo: "/mapa/calles.svg",
   oeste: -58.533,
   norte: -34.58,
   metrosPorPx: 6,
   ancho: 3939,
-  alto: 2690,
+  alto: 1763,
 };
 
-/** La Ciudad entera, en los mismos píxeles que el fondo: su recorte empieza en x, y. */
+/** La Ciudad entera, en los mismos píxeles que las calles: su recorte empieza en x, y. */
 export const CIUDAD = {
   archivo: "/mapa/ciudad.svg",
   x: 3,
@@ -34,7 +34,7 @@ export const CIUDAD = {
 const LATITUD_MEDIA = 34.62;
 const METROS_POR_GRADO = 111320;
 
-/** De grados a píxeles del fondo. */
+/** De grados a píxeles del mapa de calles. */
 export function aPixeles({ lat, lon }: Posicion): { x: number; y: number } {
   const porGrado = METROS_POR_GRADO / CALLES.metrosPorPx;
   const escalaLon = Math.cos((LATITUD_MEDIA * Math.PI) / 180);
@@ -53,7 +53,7 @@ export function enCiudad(posicion: Posicion): { x: number; y: number } {
   };
 }
 
-/** Si el mapa de fondo la tiene: una cabina de otro lado queda sin fondo. */
+/** Si el mapa de calles la tiene: una cabina de otro lado queda sin él. */
 export function estaEnCalles(posicion: Posicion): boolean {
   const { x, y } = aPixeles(posicion);
   return x >= 0 && x <= CALLES.ancho && y >= 0 && y <= CALLES.alto;

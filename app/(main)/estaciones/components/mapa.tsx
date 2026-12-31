@@ -20,9 +20,17 @@ import { TEXTO } from "./escala";
 
 // La cabina cae en el medio del encabezado, entre el título y la hora: a 40 px del
 // borde de arriba, la mitad de su renglón. Por debajo de 900 px de marco ahí no
-// queda lugar (teléfonos, tabletas) y no hay fondo: queda el mapa de la lista.
+// queda lugar (teléfonos, tabletas) y no hay calles: queda el mapa de la lista.
 const ALTURA_CABINA = 40;
 const DESDE_ANCHO = "hidden @min-[900px]/estacion:block";
+
+// Dónde se ven las calles: nada detrás del título, enteras alrededor de la cabina,
+// apenas detrás de la hora y la vista (enteras, la hora queda en 3,6 de contraste), y se
+// desvanecen antes de las tarjetas.
+const MASCARA = [
+  "linear-gradient(to right, transparent 300px, #000 440px, #000 calc(100% - 480px), rgb(0 0 0 / 0.28) calc(100% - 300px))",
+  "linear-gradient(to bottom, #000 72%, transparent)",
+].join(", ");
 
 /** El crédito que pide la licencia de los datos (ODbL). */
 function CreditoMapa({
@@ -51,13 +59,16 @@ function CreditoMapa({
 }
 
 /**
- * El mapa de fondo de la página, con la cabina en el encabezado (BAIRE-177). Va
- * suavizado desde el archivo. El degradé deja limpio el lugar del título.
+ * Las calles de alrededor de la cabina, detrás del encabezado (BAIRE-177).
  *
- * `will-change` le da su propia capa: sin ella, cada valor nuevo de una tarjeta
- * haría dibujar otra vez las calles que tiene atrás.
+ * `will-change` les da su propia capa: sin ella, la hora las haría dibujar otra
+ * vez cada segundo.
  */
-export function MapaFondo({ posicion }: { posicion: Posicion | undefined }) {
+export function MapaEncabezado({
+  posicion,
+}: {
+  posicion: Posicion | undefined;
+}) {
   if (!posicion || !estaEnCalles(posicion)) return null;
   const { x, y } = aPixeles(posicion);
   const corrido = Math.round(CALLES.ancho / 2 - x);
@@ -65,14 +76,16 @@ export function MapaFondo({ posicion }: { posicion: Posicion | undefined }) {
     <>
       <div
         aria-hidden
-        data-mapa-fondo
+        data-mapa-encabezado
         className={cn(
-          "pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-gray-50 bg-no-repeat will-change-transform",
+          "pointer-events-none absolute inset-x-0 top-0 -z-10 h-[65px] overflow-hidden bg-no-repeat will-change-transform",
           DESDE_ANCHO,
         )}
         style={{
-          backgroundImage: `radial-gradient(ellipse 430px 95px at 170px 45px, var(--color-gray-50) 62%, transparent), url("${withBasePath(CALLES.archivo)}")`,
-          backgroundPosition: `0 0, calc(50% + ${corrido}px) ${Math.round(ALTURA_CABINA - y)}px`,
+          backgroundImage: `url("${withBasePath(CALLES.archivo)}")`,
+          backgroundPosition: `calc(50% + ${corrido}px) ${Math.round(ALTURA_CABINA - y)}px`,
+          maskImage: MASCARA,
+          maskComposite: "intersect",
         }}
       >
         <span

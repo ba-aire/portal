@@ -22,7 +22,7 @@ import { ESCALA_ESTACION } from "./escala";
 import { FUENTES_FRENTE } from "./frentes/fuentes";
 import { GrillaFrentes } from "./grilla-frentes";
 import { Lecturas } from "./lecturas";
-import { MapaFondo } from "./mapa";
+import { MapaEncabezado } from "./mapa";
 import { Meteorologica, tieneMeteo } from "./meteorologica";
 import { useVista } from "./vista";
 
@@ -72,14 +72,14 @@ export default function Station({
       <div
         data-vista={vista}
         className={cn(
-          // `isolate`: el mapa va por debajo de todo, pero no del fondo del marco.
+          // `isolate`: las calles van por debajo de todo, pero no del fondo del marco.
           "relative isolate flex flex-1 flex-col gap-3 p-4 md:p-6",
           // Si el contenido no entra, scrollea la página y no la Cabina.
           data &&
             "ancha:min-h-[max(640px,calc(100dvh-1.5rem))] ancha:flex-none",
         )}
       >
-        <MapaFondo posicion={posiciones?.[location]} />
+        <MapaEncabezado posicion={posiciones?.[location]} />
         <EncabezadoEstacion
           location={location}
           posiciones={posiciones}
