@@ -96,7 +96,7 @@ export default function TablaMovimientosStock({
                   <div
                     key={e.sitio}
                     className={cn(
-                      e.delta > 0 ? "text-emerald-800" : "text-red-800",
+                      e.delta > 0 ? "text-ok-fuerte" : "text-red-800",
                     )}
                   >
                     {e.delta > 0 ? "+" : "−"}

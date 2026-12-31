@@ -25,7 +25,7 @@ const ESCALA = { min: 15, max: 35 };
 const enBarra = (t: number) =>
   `${Math.min(100, Math.max(0, ((t - ESCALA.min) / (ESCALA.max - ESCALA.min)) * 100))}%`;
 
-/** Dónde cae la temperatura, con la banda que se busca en verde. */
+/** Dónde cae la temperatura, con la banda que se busca en celeste. */
 function BarraTemperatura({ t }: { t: number | null }) {
   const banda = `Se busca de ${TEMPERATURA_CABINA.min} a ${TEMPERATURA_CABINA.max} °C`;
   return (
@@ -36,7 +36,7 @@ function BarraTemperatura({ t }: { t: number | null }) {
       className="relative h-[5px] w-16 rounded-full bg-primary/12"
     >
       <span
-        className="absolute inset-y-0 rounded-full bg-[#0a8f6c]"
+        className="absolute inset-y-0 rounded-full bg-ok"
         style={{
           left: enBarra(TEMPERATURA_CABINA.min),
           right: `calc(100% - ${enBarra(TEMPERATURA_CABINA.max)})`,
@@ -136,15 +136,12 @@ function Estado({ tarjeta }: { tarjeta: TarjetaAnalizador }) {
         "font-semibold leading-tight",
         TEXTO.chico,
         ok
-          ? "flex items-center gap-1.5 text-[#08765a]"
+          ? "flex items-center gap-1.5 text-ok-fuerte"
           : TONO[tarjeta.estado].pastilla,
       )}
     >
       {ok && (
-        <span
-          aria-hidden="true"
-          className="size-[7px] rounded-full bg-[#0a8f6c]"
-        />
+        <span aria-hidden="true" className="size-[7px] rounded-full bg-ok" />
       )}
       {textoCorto(tarjeta.status)}
     </span>
@@ -256,7 +253,7 @@ export function Cabina({
                     v === "vencido"
                       ? "font-bold text-[#b83646]"
                       : v === "vence_pronto"
-                        ? "font-bold text-[#805c00]"
+                        ? "font-bold text-aviso-fuerte"
                         : "text-tenue",
                   )}
                 >

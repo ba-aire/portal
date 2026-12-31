@@ -55,10 +55,10 @@
    las líneas de PM10 + PM2.5 y de NOx no se dibujaban (BAIRE-100). */
 @theme static {
   /* Color Estaciones */
-  --color-catalinas: #008ebd;
-  --color-cordoba: #d03156;
-  --color-centenario: #006449;
-  --color-cifa: #7b30b5;
+  --color-catalinas: #017db4;
+  --color-cordoba: #cc3143;
+  --color-centenario: #03a578;
+  --color-cifa: #773ac1;
   --color-otra: #ffd166;
 
   /* Color Status */
@@ -71,24 +71,24 @@
 
   /* Color Estaciones Contaminantes */
   --color-catalinas-no: #777777;
-  --color-catalinas-no2: #008ebd;
+  --color-catalinas-no2: #017db4;
   --color-catalinas-nox: #5e35bd;
   --color-cordoba-no: #777777;
-  --color-cordoba-no2: #d03156;
+  --color-cordoba-no2: #cc3143;
   --color-cordoba-nox: #5e35bd;
   --color-centenario-no: #777777;
-  --color-centenario-no2: #006449;
+  --color-centenario-no2: #03a578;
   --color-centenario-nox: #5e35bd;
   --color-cifa-no: #777777;
   --color-cifa-no2: #611585;
   --color-cifa-nox: #ff3434;
-  --color-catalinas-pm10: #008ebd;
+  --color-catalinas-pm10: #017db4;
   --color-catalinas-pm25: #4db8d9;
-  --color-cordoba-pm10: #d03156;
+  --color-cordoba-pm10: #cc3143;
   --color-cordoba-pm25: #e27a8f;
-  --color-centenario-pm10: #006449;
-  --color-centenario-pm25: #4a9477;
-  --color-cifa-pm10: #7b30b5;
+  --color-centenario-pm10: #03a578;
+  --color-centenario-pm25: #58bf9b;
+  --color-cifa-pm10: #773ac1;
   --color-cifa-pm25: #a878c4;
 }
 
@@ -98,6 +98,27 @@
      sobre el gris de la página, 7,1:1 sobre una tarjeta). */
   --color-tenue: #435b69;
   --color-linea: #dce5ea;
+
+  /* El tema «Amarillo activo»: el amarillo de la marca es la acción principal y el
+     lugar del menú donde se está; lo elegido adentro de una página (la vista, el
+     período, la pestaña) va en navy. */
+  --color-accion: #ffcc00;
+  --color-accion-hover: #f5bf05;
+  --color-accion-borde: #bb8800;
+  /* Los estados, cada uno con su fondo suave, su texto (al menos 4,5:1 sobre ese
+     fondo) y su borde. Lo que pide atención (calibración, mantenimiento, por vencer)
+     va en naranja: el amarillo ya quiere decir «acción». */
+  --color-ok: #1f8a8e;
+  --color-ok-suave: #d6f7f1;
+  --color-ok-fuerte: #005956;
+  --color-ok-borde: #91cbc5;
+  --color-aviso: #c3610d;
+  --color-aviso-suave: #ffe6d2;
+  --color-aviso-fuerte: #863e07;
+  --color-aviso-borde: #eab084;
+  --color-uso-suave: #e8f0f6;
+  --color-uso-fuerte: #3c505e;
+  --color-uso-borde: #b0c0cd;
   /* El relieve de sus tarjetas y de los frentes: una sombra corta y otra algo más
      difusa. */
   --shadow-tarjeta:
@@ -139,6 +160,8 @@
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-activo: var(--color-accion);
+  --color-sidebar-activo-foreground: hsl(var(--primary));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
@@ -231,7 +254,7 @@
   --secondary-50: 172 58% 72% / 0.5;
   --secondary-75: 172 58% 72% / 0.75;
   --secondary-foreground: 222.2 47.4% 11.2%;
-  --secondary-bg-1: #f0f8f6;
+  --secondary-bg-1: #ecf1f4;
 
   /* Accent (Amarillo) */
   --accent: 48 100% 50%;
@@ -251,13 +274,14 @@
   --popover-foreground: 222.2 84% 4.9%;
 
   --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
+  --muted-foreground: 206 15% 36%;
 
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
 
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
+  --border: 207 14% 88%;
+  /* El borde de un campo: 3,6:1 sobre blanco (WCAG 1.4.11 pide 3). */
+  --input: 206 10% 53%;
   --ring: 222.2 84% 4.9%;
 
   --radius: 0.5rem;

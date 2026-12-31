@@ -174,7 +174,7 @@ export default function MarcoInventario({
                   className={cn(
                     "inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-2 text-sm font-medium transition-colors @min-[640px]/marco:px-3",
                     activa(v.url, v.subrutas)
-                      ? "border-secondary text-primary"
+                      ? "border-primary text-primary"
                       : "border-transparent text-muted-foreground hover:text-primary",
                   )}
                 >

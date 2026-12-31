@@ -10,11 +10,11 @@ import {
 } from "@/lib/inventario/cilindros/presentacion";
 
 // Mismos colores que el estado de los equipos (badge-estado.tsx): vencido en
-// rojo, próximo a vencer (un año o menos) en amarillo, vigente en verde.
+// rojo, próximo a vencer (un año o menos) en naranja, vigente en turquesa.
 const ESTILO = {
   vencido: "border-red-700/30 bg-red-50 text-red-800",
-  vence_pronto: "border-yellow-600/40 bg-yellow-100 text-yellow-900",
-  vigente: "border-emerald-700/30 bg-emerald-50 text-emerald-800",
+  vence_pronto: "border-aviso-borde bg-aviso-suave text-aviso-fuerte",
+  vigente: "border-ok-borde bg-ok-suave text-ok-fuerte",
 } as const;
 
 /** El chip de la ficha, al lado del título: «Vigente», «Vence en 3 meses», «Vencido». */
@@ -39,7 +39,7 @@ export function BadgeVigencia({
 // Contraste de texto (≥ 4,5:1) sobre blanco y sobre la fila cebra.
 const COLOR_PLAZO = {
   vigente: "text-muted-foreground",
-  vence_pronto: "font-medium text-amber-800",
+  vence_pronto: "font-medium text-aviso-fuerte",
   vencido: "font-medium text-red-700",
 } as const;
 
@@ -47,7 +47,7 @@ const COLOR_PLAZO = {
  * El vencimiento de un certificado en dos líneas: la fecha, que es el dato
  * (Primer: una fecha futura precisa va absoluta), y debajo cuánto falta o
  * cuánto hace que venció, «En 1 año y 2 meses», «Venció hace 3 meses», en
- * ámbar dentro del año y en rojo vencido. Sin íconos: con la fecha y el texto
+ * naranja dentro del año y en rojo vencido. Sin íconos: con la fecha y el texto
  * eran ruido (BAIRE-152). De baja, solo la fecha en gris: ya no se usa.
  */
 export function Vencimiento({

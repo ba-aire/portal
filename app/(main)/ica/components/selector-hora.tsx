@@ -84,6 +84,7 @@ export function SelectorHora({
           <BotonInactivo
             type="button"
             size="icon"
+            variant="navy"
             className="size-8"
             aria-label="Hora anterior"
             motivoInactivo={
@@ -98,6 +99,7 @@ export function SelectorHora({
           <Button
             type="button"
             size="icon"
+            variant="navy"
             className="size-8"
             aria-label={
               reproduciendo ? "Pausar" : "Reproducir las últimas horas"
@@ -114,6 +116,7 @@ export function SelectorHora({
           <BotonInactivo
             type="button"
             size="icon"
+            variant="navy"
             className="size-8"
             aria-label="Hora siguiente"
             motivoInactivo={

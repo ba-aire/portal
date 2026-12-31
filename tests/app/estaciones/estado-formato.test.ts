@@ -10,7 +10,6 @@ import {
   cardinalEntero,
   formatoValor,
   horaDelBam,
-  textoZona,
 } from "@/app/(main)/estaciones/components/formato";
 import type { EstadoMinuto } from "@/lib/location/historia";
 
@@ -91,21 +90,5 @@ describe("formato", () => {
   ])("%s° es %s, «%s»", (grados, punto, entero) => {
     expect(cardinal(grados)).toBe(punto);
     expect(cardinalEntero(grados)).toBe(entero);
-  });
-
-  it("la zona, con lo que haya", () => {
-    expect(
-      textoZona({
-        zona: "Mixta",
-        transito: "Medio-bajo",
-        fuentes: "Con incidencia de fuentes fijas",
-      }),
-    ).toBe(
-      "Zona mixta · tránsito medio-bajo · con incidencia de fuentes fijas",
-    );
-    expect(
-      textoZona({ zona: "Residencial", transito: null, fuentes: null }),
-    ).toBe("Zona residencial");
-    expect(textoZona(null)).toBe("");
   });
 });

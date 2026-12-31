@@ -28,7 +28,7 @@ export const TEXTO = {
   suelto: "text-[16px]",
   seccion: "text-[14px]",
   equipo: "text-[15px]",
-  /** Los números y las horas de los ejes, y la fecha. */
+  /** Los números y las horas de los ejes. */
   eje: "text-[12px]",
   /** Los paneles: rótulo, dato y sus aclaraciones. */
   rotulo: "text-[13px]",

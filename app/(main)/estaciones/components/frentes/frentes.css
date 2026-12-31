@@ -389,7 +389,7 @@
   --fr-estado: 3px solid #d24b58;
 }
 .fr--calibracion {
-  --fr-estado: 3px solid #d5a209;
+  --fr-estado: 3px solid #c3610d;
 }
 .fr--dos:is(.fr--alarma, .fr--calibracion):focus-visible .fa-equipo::after {
   box-shadow: 0 0 0 2px hsl(var(--primary));

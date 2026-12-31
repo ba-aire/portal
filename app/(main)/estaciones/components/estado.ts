@@ -1,9 +1,11 @@
 /**
  * @file El estado de un equipo en /estaciones: sus colores y cómo se dice. El
  * color es siempre del estado, nunca del contaminante, y lo repite un texto. Lo
- * normal, OK, va en el celeste de la marca; solo resalta lo que no lo está. El
- * amarillo y el rojo son de su familia: la misma luminosidad (OKLCH, 0,58 a 0,60),
- * un amarillo dorado y un rojo coral, el complementario del celeste.
+ * normal, OK, va en el celeste de la marca; solo resalta lo que no lo está. La
+ * calibración va en naranja, porque el amarillo del portal quiere decir «acción», y la
+ * alarma en un rojo coral, el complementario del celeste; los tres tienen la misma
+ * luminosidad (OKLCH, 0,58 a 0,60). El naranja y el rojo se parecen, sobre todo para
+ * una persona daltónica: el texto del estado no se puede sacar.
  */
 import type { EstadoFrente } from "@/lib/location/frentes";
 import type { EstadoMinuto } from "@/lib/location/historia";
@@ -47,18 +49,18 @@ export const TONO: Record<
     valor: CELESTE_OSCURO,
     valorElegida: "#1e7f83",
     pastilla:
-      "rounded-md border border-[#075a44]/30 bg-[#cdf2e0] px-1.5 py-px text-[#075a44]",
+      "rounded-md border border-ok-borde bg-ok-suave px-1.5 py-px text-ok-fuerte",
     borde: "border-[#1e7f83] ring-1 ring-[#1e7f83]",
   },
   calibracion: {
-    texto: "#805c00",
-    linea: "#9c7400",
-    fondo: "#fdf3d6",
-    valor: "#805c00",
-    valorElegida: "#936c15",
+    texto: "#a14f09",
+    linea: "#c3610d",
+    fondo: "#ffeee2",
+    valor: "#a14f09",
+    valorElegida: "#b45a0c",
     pastilla:
-      "rounded-md border border-[#6d4e02]/30 bg-[#fbeabc] px-1.5 py-px text-[#6d4e02]",
-    borde: "border-[#936c15] ring-1 ring-[#936c15]",
+      "rounded-md border border-aviso-borde bg-aviso-suave px-1.5 py-px text-aviso-fuerte",
+    borde: "border-[#b45a0c] ring-1 ring-[#b45a0c]",
   },
   alarma: {
     texto: "#b83646",

@@ -8,11 +8,16 @@ const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     // Colores de marca (ver la skill sirca-design): primary azul oscuro,
-    // secondary turquesa, accent amarillo. Sobre turquesa/amarillo, texto azul.
+    // secondary turquesa, accent amarillo. El botón principal va en amarillo con un
+    // borde más oscuro (el amarillo solo tiene 1,5 sobre blanco). Sobre
+    // turquesa/amarillo, texto azul.
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+          "border border-accion-borde bg-accion text-primary shadow-sm hover:bg-accion-hover",
+        // Lo elegido (el índice del ICA) y los controles que no son la acción
+        // principal de la pantalla (su reproductor de horas).
+        navy: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90",
         outline:

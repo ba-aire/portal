@@ -564,9 +564,9 @@ export default function CambiarEstado({
           )}
 
           {ocupante && (
-            <fieldset className="grid gap-3 rounded-md border border-amber-700/30 bg-amber-50 p-3 sm:col-span-2 sm:grid-cols-2">
+            <fieldset className="grid gap-3 rounded-md border border-aviso-borde bg-aviso-suave p-3 sm:col-span-2 sm:grid-cols-2">
               <legend className="sr-only">Recambio</legend>
-              <p className="flex gap-2 text-sm text-amber-950 sm:col-span-2">
+              <p className="flex gap-2 text-sm text-aviso-fuerte sm:col-span-2">
                 <Replace className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <span>
                   Ahí ya mide el <strong>{nombreAparato(ocupante)}</strong>

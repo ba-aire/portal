@@ -52,7 +52,7 @@ function Pendientes({ m }: { m: Mantenimiento }) {
   return (
     <ul className="space-y-0.5">
       {p.map((r) => (
-        <li key={r.repuesto_id} className="text-amber-900">
+        <li key={r.repuesto_id} className="text-aviso-fuerte">
           {conUnidad(r.pendientes, r.unidad)} de {r.descripcion}
         </li>
       ))}
@@ -145,7 +145,7 @@ export default function EnService({
                   }
                   insignia={
                     dias !== null && (
-                      <span className="whitespace-nowrap rounded-md border border-amber-700/30 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                      <span className="whitespace-nowrap rounded-md border border-aviso-borde bg-aviso-suave px-2 py-0.5 text-xs font-medium text-aviso-fuerte">
                         {textoLleva(dias)}
                       </span>
                     )
@@ -175,7 +175,7 @@ export default function EnService({
                       ) : (
                         <span
                           key="m"
-                          className="flex items-center gap-1.5 text-amber-900"
+                          className="flex items-center gap-1.5 text-aviso-fuerte"
                         >
                           <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                           Sin mantenimiento registrado
@@ -254,7 +254,7 @@ export default function EnService({
                 titulo={`${m.tipo_nombre} #${m.mantenimiento_id}`}
                 subtitulo={queSeMantuvo(m)}
                 insignia={
-                  <span className="whitespace-nowrap rounded-md border border-amber-700/30 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                  <span className="whitespace-nowrap rounded-md border border-aviso-borde bg-aviso-suave px-2 py-0.5 text-xs font-medium text-aviso-fuerte">
                     {textoLleva(m.dias)}
                   </span>
                 }
