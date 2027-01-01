@@ -2,7 +2,12 @@
 import { AlertCircle, ChartLine, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FiltrosType } from "@/app/(main)/datos/contaminante/components/filters";
-import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
+import {
+  ESCALA_ESTADO,
+  ESCALA_ESTADO_MENSAJE,
+  PageHeader,
+} from "@/components/page-header";
+import { Pagina } from "@/components/pagina";
 import { EmpezarConsulta, SinDatos } from "@/components/sin-datos";
 import useFetchDatos from "@/hooks/useFetchDatos";
 import {
@@ -53,7 +58,14 @@ export default function CrudosPage() {
   };
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <Pagina
+      encabezado={
+        <PageHeader
+          title="Explorador de datos"
+          description="Seleccioná el contaminante, el tipo de integración y el rango de fechas para consultar los datos. Los datos minutales se consultan de a un día, con la franja horaria que elijas."
+        />
+      }
+    >
       <Filtros
         currentFilters={filters}
         isLoading={isLoading}
@@ -123,6 +135,6 @@ export default function CrudosPage() {
           texto="Con el contaminante, la integración, las estaciones y las fechas, «Buscar» los muestra en un gráfico y una tabla."
         />
       )}
-    </div>
+    </Pagina>
   );
 }

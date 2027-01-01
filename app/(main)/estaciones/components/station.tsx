@@ -2,6 +2,7 @@
 
 import { AlertCircle, Loader2 } from "lucide-react";
 import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
+import { HOJA, MARGEN_ENCABEZADO } from "@/components/pagina";
 import { usePublicarAvisos } from "@/hooks/useAvisos";
 import useHistoria, { useDias } from "@/hooks/useHistoria";
 import useSSE from "@/hooks/useSSE";
@@ -77,7 +78,7 @@ export default function Station({
             "ancha:min-h-[max(640px,calc(100dvh-1.5rem))] ancha:flex-none",
         )}
       >
-        <div className="shrink-0 px-4 pb-3 pt-4 md:px-6 md:pt-6">
+        <div className={cn(MARGEN_ENCABEZADO, "pb-3")}>
           <EncabezadoEstacion
             location={location}
             posiciones={posiciones}
@@ -88,9 +89,8 @@ export default function Station({
           />
         </div>
 
-        {/* Todo lo demás, en una hoja punteada de borde a borde: sus márgenes
-            son los de la página y las tarjetas quedan alineadas con el título. */}
-        <div className="hoja-punteada flex min-h-0 flex-1 flex-col rounded-t-2xl border-t border-border p-4 md:px-6 md:pb-6 md:pt-5">
+        {/* Todo lo demás, en la hoja de las demás páginas. */}
+        <div className={cn(HOJA, "flex min-h-0 flex-1 flex-col")}>
           {!data && (
             <div
               role="status"

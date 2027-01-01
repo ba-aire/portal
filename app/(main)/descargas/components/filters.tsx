@@ -13,7 +13,6 @@ import {
   FILA_CAMPOS,
 } from "@/components/campos-consulta";
 import HourRangeSelect from "@/components/hour-range-select";
-import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
@@ -152,79 +151,120 @@ export default function Filtros({
     router.replace(`${pathname}?${filtrosAUrl(filtersToSend).toString()}`);
   };
 
+  // Dos grupos, qué y cuándo, que bajan enteros cuando no entran en una
+  // fila: el botón queda siempre al lado de las fechas (BAIRE-151).
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Descargas de datos"
-        description="Seleccioná estación, integración y rango de fechas para descargar los datos. Los datos minutales se descargan de a un día, con la franja horaria que elijas."
-      />
-      {/* Dos grupos, qué y cuándo, que bajan enteros cuando no entran en una
-          fila: el botón queda siempre al lado de las fechas (BAIRE-151). */}
+    <div className={FILA_CAMPOS}>
       <div className={FILA_CAMPOS}>
-        <div className={FILA_CAMPOS}>
-          {/* Select location */}
-          <div className={CAMPO}>
-            <Label className={ETIQUETA} htmlFor="location">
-              Estación
-            </Label>
-            <Select
-              name="location"
-              value={localFilters.location ?? "centenario"}
-              onValueChange={(value) => handleChange("location", value)}
-              disabled={isLoading}
-            >
-              <SelectTrigger id="location" className={cn("w-40", CONTROL)}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {OPCIONES_ESTACION.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Select promedio (minutal, horario) */}
-          <div className={CAMPO}>
-            <Label className={ETIQUETA} htmlFor="integration">
-              Integración
-            </Label>
-            <Select
-              name="integration"
-              value={localFilters.integration ?? ""}
-              onValueChange={(value) => handleChange("integration", value)}
-              disabled={isLoading}
-            >
-              <SelectTrigger id="integration" className={cn("w-36", CONTROL)}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {promedioOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        {/* Select location */}
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="location">
+            Estación
+          </Label>
+          <Select
+            name="location"
+            value={localFilters.location ?? "centenario"}
+            onValueChange={(value) => handleChange("location", value)}
+            disabled={isLoading}
+          >
+            <SelectTrigger id="location" className={cn("w-40", CONTROL)}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {OPCIONES_ESTACION.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <div className={FILA_CAMPOS}>
-          {/* start date date picker */}
+
+        {/* Select promedio (minutal, horario) */}
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="integration">
+            Integración
+          </Label>
+          <Select
+            name="integration"
+            value={localFilters.integration ?? ""}
+            onValueChange={(value) => handleChange("integration", value)}
+            disabled={isLoading}
+          >
+            <SelectTrigger id="integration" className={cn("w-36", CONTROL)}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {promedioOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className={FILA_CAMPOS}>
+        {/* start date date picker */}
+        <div className={CAMPO}>
+          <Label className={ETIQUETA} htmlFor="startDate">
+            {esMinutal ? "Día" : "Desde"}
+          </Label>
+          <Popover open={openStartDate} onOpenChange={setOpenStartDate}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="campo"
+                name="startDate"
+                id="startDate"
+                className={cn("w-44 justify-between", CONTROL)}
+              >
+                {formatDateUI(localFilters.startDate)}
+                <ChevronDownIcon />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              className="w-auto overflow-hidden p-0"
+              align="start"
+            >
+              <Calendar
+                mode="single"
+                selected={
+                  localFilters.startDate
+                    ? new Date(localFilters.startDate)
+                    : undefined
+                }
+                captionLayout="dropdown"
+                onSelect={(date) => {
+                  handleChange("startDate", date);
+                  setOpenStartDate(false);
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Minutales: franja horaria del día. Resto: fecha "hasta". */}
+        {esMinutal ? (
+          <HourRangeSelect
+            startHour={localFilters.startHour ?? HORA_DESDE_DEFECTO}
+            endHour={localFilters.endHour ?? HORA_HASTA_DEFECTO}
+            disabled={isLoading}
+            onChange={handleChange}
+          />
+        ) : (
           <div className={CAMPO}>
-            <Label className={ETIQUETA} htmlFor="startDate">
-              {esMinutal ? "Día" : "Desde"}
+            <Label className={ETIQUETA} htmlFor="endDate">
+              Hasta
             </Label>
-            <Popover open={openStartDate} onOpenChange={setOpenStartDate}>
+            <Popover open={openEndDate} onOpenChange={setOpenEndDate}>
               <PopoverTrigger asChild>
                 <Button
                   variant="campo"
-                  name="startDate"
-                  id="startDate"
+                  name="endDate"
+                  id="endDate"
                   className={cn("w-44 justify-between", CONTROL)}
                 >
-                  {formatDateUI(localFilters.startDate)}
+                  {formatDateUI(localFilters.endDate)}
                   <ChevronDownIcon />
                 </Button>
               </PopoverTrigger>
@@ -235,78 +275,31 @@ export default function Filtros({
                 <Calendar
                   mode="single"
                   selected={
-                    localFilters.startDate
-                      ? new Date(localFilters.startDate)
+                    localFilters.endDate
+                      ? new Date(localFilters.endDate)
                       : undefined
                   }
                   captionLayout="dropdown"
                   onSelect={(date) => {
-                    handleChange("startDate", date);
-                    setOpenStartDate(false);
+                    handleChange("endDate", date);
+                    setOpenEndDate(false);
                   }}
                 />
               </PopoverContent>
             </Popover>
           </div>
-
-          {/* Minutales: franja horaria del día. Resto: fecha "hasta". */}
-          {esMinutal ? (
-            <HourRangeSelect
-              startHour={localFilters.startHour ?? HORA_DESDE_DEFECTO}
-              endHour={localFilters.endHour ?? HORA_HASTA_DEFECTO}
-              disabled={isLoading}
-              onChange={handleChange}
-            />
-          ) : (
-            <div className={CAMPO}>
-              <Label className={ETIQUETA} htmlFor="endDate">
-                Hasta
-              </Label>
-              <Popover open={openEndDate} onOpenChange={setOpenEndDate}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="campo"
-                    name="endDate"
-                    id="endDate"
-                    className={cn("w-44 justify-between", CONTROL)}
-                  >
-                    {formatDateUI(localFilters.endDate)}
-                    <ChevronDownIcon />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-auto overflow-hidden p-0"
-                  align="start"
-                >
-                  <Calendar
-                    mode="single"
-                    selected={
-                      localFilters.endDate
-                        ? new Date(localFilters.endDate)
-                        : undefined
-                    }
-                    captionLayout="dropdown"
-                    onSelect={(date) => {
-                      handleChange("endDate", date);
-                      setOpenEndDate(false);
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-          )}
-          <Button className={BOTON} onClick={handleApply} disabled={isLoading}>
-            {/* «Buscar», con la lupa, el mismo botón en Explorador y Descargas
+        )}
+        <Button className={BOTON} onClick={handleApply} disabled={isLoading}>
+          {/* «Buscar», con la lupa, el mismo botón en Explorador y Descargas
                 (fue «Ver datos», con un ícono distinto en cada pantalla, y
                 «Consultar»). Mientras busca, el spinner. */}
-            {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Search className="h-4 w-4" aria-hidden />
-            )}
-            Buscar
-          </Button>
-        </div>
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Search className="h-4 w-4" aria-hidden />
+          )}
+          Buscar
+        </Button>
       </div>
     </div>
   );

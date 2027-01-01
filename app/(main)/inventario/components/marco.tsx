@@ -14,6 +14,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
+import { HOJA, MARGEN_ENCABEZADO } from "@/components/pagina";
 import { Button } from "@/components/ui/button";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { cn } from "@/lib/utils";
@@ -109,104 +110,122 @@ export default function MarcoInventario({
 
   return (
     <div
-      className={cn(
-        // Contenedor: las pantallas se acomodan a su ancho, no al de la
-        // ventana (con la barra lateral abierta o cerrada).
-        "@container/marco flex flex-col gap-5 p-4 md:p-6",
-        llenarAlto && "md:min-h-0 md:flex-1",
-      )}
+      // El layout lo busca para no dejar crecer a #contenido con la tabla.
+      data-llenar-alto={llenarAlto || undefined}
+      className={cn("flex flex-1 flex-col", llenarAlto && "md:min-h-0")}
     >
-      <div className="space-y-1.5">
-        {volver && (
-          <Link
-            href={volver.href}
-            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-accion hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            {volver.texto}
-          </Link>
+      {/* Dos contenedores `marco` del mismo ancho, el encabezado y la hoja: las
+          pantallas se acomodan a él, no al de la ventana (con la barra lateral
+          abierta o cerrada). `z-1`: la pestaña marcada tapa el borde de la hoja. */}
+      <div
+        className={cn(
+          "@container/marco relative z-1 flex flex-col gap-5",
+          MARGEN_ENCABEZADO,
+          vistas.length > 1 ? "-mb-px" : "pb-4",
         )}
-        <PageHeader
-          title={titulo}
-          description={descripcion}
-          insignia={insignia}
-          mayusculas={!nombrePropio}
-          accionesAlLado
-          acciones={
-            <div className="flex items-center gap-2">
-              {onRecargar && (
-                // En un marco angosto, solo el ícono (cuadrado, como los demás
-                // botones de 32 px); el texto queda para el lector de pantalla.
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={onRecargar}
-                  disabled={cargando}
-                  title="Volver a leer el inventario"
-                  className="w-8 px-0 @min-[640px]/marco:w-auto @min-[640px]/marco:px-3"
-                >
-                  {cargando ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" />
-                  )}
-                  <span className="sr-only @min-[640px]/marco:not-sr-only">
-                    Actualizar
-                  </span>
-                </Button>
-              )}
-              {acciones}
-            </div>
-          }
-        />
+      >
+        <div className="space-y-1.5">
+          {volver && (
+            <Link
+              href={volver.href}
+              className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-accion hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              {volver.texto}
+            </Link>
+          )}
+          <PageHeader
+            title={titulo}
+            description={descripcion}
+            insignia={insignia}
+            mayusculas={!nombrePropio}
+            accionesAlLado
+            acciones={
+              <div className="flex items-center gap-2">
+                {onRecargar && (
+                  // En un marco angosto, solo el ícono (cuadrado, como los demás
+                  // botones de 32 px); el texto queda para el lector de pantalla.
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onRecargar}
+                    disabled={cargando}
+                    title="Volver a leer el inventario"
+                    className="w-8 px-0 @min-[640px]/marco:w-auto @min-[640px]/marco:px-3"
+                  >
+                    {cargando ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4" />
+                    )}
+                    <span className="sr-only @min-[640px]/marco:not-sr-only">
+                      Actualizar
+                    </span>
+                  </Button>
+                )}
+                {acciones}
+              </div>
+            }
+          />
+        </div>
+
+        {vistas.length > 1 && (
+          <nav aria-label={etiquetaVistas}>
+            {/* En una fila siempre: partidas en dos, en un teléfono, la pestaña de
+              abajo parecía de otro nivel. Si un día no entran, se desplazan. */}
+            <ul className="flex gap-1 overflow-x-auto">
+              {vistas.map((v) => (
+                <li key={v.url}>
+                  <Link
+                    href={v.url}
+                    aria-current={
+                      activa(v.url, v.subrutas) ? "page" : undefined
+                    }
+                    className={cn(
+                      "inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-2 text-sm font-medium transition-colors @min-[640px]/marco:px-3",
+                      activa(v.url, v.subrutas)
+                        ? "border-primary text-primary"
+                        : "border-transparent text-muted-foreground hover:text-primary",
+                    )}
+                  >
+                    <v.icon className="h-4 w-4" aria-hidden />
+                    {v.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </div>
 
-      {vistas.length > 1 && (
-        <nav aria-label={etiquetaVistas} className="border-b border-border">
-          {/* En una fila siempre: partidas en dos, en un teléfono, la pestaña de
-              abajo parecía de otro nivel. Si un día no entran, se desplazan. */}
-          <ul className="-mb-px flex gap-1 overflow-x-auto">
-            {vistas.map((v) => (
-              <li key={v.url}>
-                <Link
-                  href={v.url}
-                  aria-current={activa(v.url, v.subrutas) ? "page" : undefined}
-                  className={cn(
-                    "inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-2 text-sm font-medium transition-colors @min-[640px]/marco:px-3",
-                    activa(v.url, v.subrutas)
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted-foreground hover:text-primary",
-                  )}
-                >
-                  <v.icon className="h-4 w-4" aria-hidden />
-                  {v.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <div
+        className={cn(
+          "@container/marco flex flex-1 flex-col gap-5",
+          HOJA,
+          llenarAlto && "md:min-h-0",
+        )}
+      >
+        {catalogo === null && (
+          <p
+            role="alert"
+            className="flex items-center gap-2 text-sm text-red-700"
+          >
+            <AlertCircle className="h-4 w-4" aria-hidden />
+            No se pudo leer el catálogo de estaciones y modelos.
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="flex items-center gap-2 text-sm text-red-700"
+          >
+            <AlertCircle className="h-4 w-4" aria-hidden />
+            {error}
+          </p>
+        )}
 
-      {catalogo === null && (
-        <p
-          role="alert"
-          className="flex items-center gap-2 text-sm text-red-700"
-        >
-          <AlertCircle className="h-4 w-4" aria-hidden />
-          No se pudo leer el catálogo de estaciones y modelos.
-        </p>
-      )}
-      {error && (
-        <p
-          role="alert"
-          className="flex items-center gap-2 text-sm text-red-700"
-        >
-          <AlertCircle className="h-4 w-4" aria-hidden />
-          {error}
-        </p>
-      )}
-
-      {children}
+        {children}
+      </div>
     </div>
   );
 }

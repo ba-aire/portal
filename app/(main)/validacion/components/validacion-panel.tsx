@@ -10,6 +10,7 @@ import {
   FILA_CAMPOS,
 } from "@/components/campos-consulta";
 import { PageHeader } from "@/components/page-header";
+import { Pagina } from "@/components/pagina";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -78,20 +79,22 @@ export default function ValidacionPanel({
   const parametros = catalogo?.parametros ?? [];
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      {/* El alta va en su propia fila, debajo de la bajada: en la misma fila que
-          el título subía a la derecha o bajaba según el largo de la bajada y
-          el ancho de la pantalla (BAIRE-143). */}
-      <div className="space-y-4">
-        <PageHeader
-          title="Validación de datos"
-          description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en el próximo procesamiento (cada 5 minutos): los promedios horarios y los datos validados se recalculan sin borrar nada."
-        />
-        {puedeEditar && catalogo && (
-          <NuevaRevision catalogo={catalogo} onRegistrada={cargar} />
-        )}
-      </div>
-
+    // El alta va en su propia fila, debajo de la bajada: en la misma fila que
+    // el título subía a la derecha o bajaba según el largo de la bajada y
+    // el ancho de la pantalla (BAIRE-143).
+    <Pagina
+      encabezado={
+        <div className="space-y-4">
+          <PageHeader
+            title="Validación de datos"
+            description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en el próximo procesamiento (cada 5 minutos): los promedios horarios y los datos validados se recalculan sin borrar nada."
+          />
+          {puedeEditar && catalogo && (
+            <NuevaRevision catalogo={catalogo} onRegistrada={cargar} />
+          )}
+        </div>
+      }
+    >
       {!catalogo && (
         <p
           role="alert"
@@ -250,6 +253,6 @@ export default function ValidacionPanel({
           </Table>
         </div>
       )}
-    </div>
+    </Pagina>
   );
 }

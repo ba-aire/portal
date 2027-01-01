@@ -51,10 +51,14 @@ export default async function InicioLayout({
               Red de Calidad del Aire
             </span>
           </div>
+          {/* Crece con su contenido, salvo en las listas que scrollean dentro de
+              su caja (`llenarAlto` del marco del inventario): ahí mide lo que
+              queda de pantalla. En una ventana muy baja no baja de 30 rem, para
+              que la tabla no desaparezca, y scrollea la página. */}
           <div
             id="contenido"
             tabIndex={-1}
-            className="flex flex-1 flex-col focus:outline-hidden"
+            className="flex flex-1 flex-col focus:outline-hidden md:has-[[data-llenar-alto]]:min-h-[30rem]"
           >
             <Suspense fallback={<Loading />}>{children}</Suspense>
           </div>

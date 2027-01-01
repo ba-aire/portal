@@ -1,6 +1,8 @@
 import { Loader2 } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageHeader } from "@/components/page-header";
+import { Pagina } from "@/components/pagina";
 import { pedidoDe, reporteDe } from "@/lib/reportes/catalogo";
 import ReportesPanel from "./components/reportes-panel";
 import VistaPrevia from "./components/vista-previa";
@@ -24,7 +26,14 @@ export default async function ReportesPage({ searchParams }: Props) {
   );
   const pedido = pedidoDe(params);
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <Pagina
+      encabezado={
+        <PageHeader
+          title="Reportes"
+          description="Elegí la plantilla del reporte y completá sus filtros. Se arma con los datos validados; la vista previa es igual al PDF que se descarga."
+        />
+      }
+    >
       <ReportesPanel reporte={reporte} pedido={pedido} />
       {pedido?.tipo === "mensual" && (
         <Suspense
@@ -40,6 +49,6 @@ export default async function ReportesPage({ searchParams }: Props) {
           />
         </Suspense>
       )}
-    </div>
+    </Pagina>
   );
 }

@@ -8,7 +8,6 @@ import {
   ETIQUETA,
   FILA_CAMPOS,
 } from "@/components/campos-consulta";
-import { PageHeader } from "@/components/page-header";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -64,11 +63,6 @@ export default function ReportesPanel({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Reportes"
-        description="Elegí la plantilla del reporte y completá sus filtros. Se arma con los datos validados; la vista previa es igual al PDF que se descarga."
-      />
-
       <div className={cn(FILA_CAMPOS, "text-primary")}>
         <div className={CAMPO}>
           <Label htmlFor="reporte" className={ETIQUETA}>

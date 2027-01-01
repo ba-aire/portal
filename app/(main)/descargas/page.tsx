@@ -9,7 +9,12 @@ import {
   ETIQUETA,
   FILA_CAMPOS,
 } from "@/components/campos-consulta";
-import { ESCALA_ESTADO, ESCALA_ESTADO_MENSAJE } from "@/components/page-header";
+import {
+  ESCALA_ESTADO,
+  ESCALA_ESTADO_MENSAJE,
+  PageHeader,
+} from "@/components/page-header";
+import { Pagina } from "@/components/pagina";
 import { EmpezarConsulta, SinDatos } from "@/components/sin-datos";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -67,7 +72,14 @@ export default function DescargasPage() {
     }
   };
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <Pagina
+      encabezado={
+        <PageHeader
+          title="Descargas de datos"
+          description="Seleccioná estación, integración y rango de fechas para descargar los datos. Los datos minutales se descargan de a un día, con la franja horaria que elijas."
+        />
+      }
+    >
       <Filtros
         currentFilters={filters}
         isLoading={isLoading}
@@ -146,6 +158,6 @@ export default function DescargasPage() {
           texto="Con la estación, la integración y las fechas, «Buscar» los muestra en una tabla. Desde ahí se guardan en Excel o CSV."
         />
       )}
-    </div>
+    </Pagina>
   );
 }
