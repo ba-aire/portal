@@ -16,7 +16,13 @@ import { cn } from "@/lib/utils";
 
 function SubmitButton({ isPending }: { isPending: boolean }) {
   return (
-    <Button disabled={isPending} type="submit" className="w-full">
+    <Button
+      disabled={isPending}
+      type="submit"
+      className={cn(
+        "font-bold w-full bg-(--button-bkg) hover:bg-(--button-hover) hover:border-(--button-hover-border) border border-secondary text-primary",
+      )}
+    >
       {isPending ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

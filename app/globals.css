@@ -273,6 +273,11 @@
   --card-foreground: hsl(0 0% 95%);
   --card-border: #c4d9d4;
 
+  /* El «Ingresar» del login, el único botón amarillo (BAIRE-187). */
+  --button-bkg: #ffcb00;
+  --button-hover: #f2c500;
+  --button-hover-border: #7cc7bf;
+
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
 
