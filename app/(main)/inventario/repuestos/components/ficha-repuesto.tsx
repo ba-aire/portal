@@ -33,8 +33,15 @@ export default function FichaRepuesto({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { repuestos, proveedores, movimientos, error, cargando, recargar } =
-    useRepuestos({ repuesto_id: id });
+  const {
+    repuestos,
+    proveedores,
+    movimientos,
+    error,
+    cargando,
+    reintentar,
+    recargar,
+  } = useRepuestos({ repuesto_id: id });
   const repuesto = repuestos?.find((r) => r.repuesto_id === id) ?? null;
   const conNombre: NombreRepuesto | null = repuesto ?? nombre;
 
@@ -60,7 +67,7 @@ export default function FichaRepuesto({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
       {repuestos && !repuesto && !error && (

@@ -47,6 +47,7 @@ export default function FichaEquipo({
     repuestos,
     error,
     cargando,
+    reintentar,
     recargar,
   } = useInventario({ instrument_id: id });
   const equipo = instrumentos?.find((i) => i.instrument_id === id) ?? null;
@@ -81,7 +82,7 @@ export default function FichaEquipo({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
       {instrumentos && !equipo && !error && (

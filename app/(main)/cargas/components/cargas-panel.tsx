@@ -1,18 +1,17 @@
 "use client";
 
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { useCallback, useState } from "react";
 import {
-  BOTON,
   CAMPO,
   CONTROL,
   ETIQUETA,
   FILA_CAMPOS,
 } from "@/components/campos-consulta";
+import { Cargando, ErrorLectura } from "@/components/lectura";
 import { PageHeader } from "@/components/page-header";
 import { Pagina } from "@/components/pagina";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -29,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { withBasePath } from "@/lib/base-path";
+import { leer, useLectura } from "@/hooks/useLectura";
 import type { Carga } from "@/lib/carga/models";
 import { formatearHoraArgentina } from "@/lib/carga/parser";
 import type { Catalogo } from "@/lib/revision/models";
@@ -49,30 +48,19 @@ export default function CargasPanel({
 }) {
   const [estacion, setEstacion] = useState(TODAS);
   const [estado, setEstado] = useState<"vigentes" | "todas">("vigentes");
-  const [cargas, setCargas] = useState<Carga[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(true);
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
+  const pedido = useCallback(() => {
     const q = new URLSearchParams({ estado });
     if (estacion !== TODAS) q.set("station_code", estacion);
-    try {
-      const res = await fetch(withBasePath(`/api/cargas?${q}`));
-      const cuerpo = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(cuerpo?.error ?? "Error al listar");
-      setCargas(cuerpo);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error inesperado");
-    } finally {
-      setCargando(false);
-    }
+    return leer<Carga[]>(`/api/cargas?${q}`);
   }, [estacion, estado]);
-
-  useEffect(() => {
-    cargar();
-  }, [cargar]);
+  const {
+    datos: cargas,
+    error,
+    cargando,
+    recargar,
+    reintentar,
+  } = useLectura(pedido);
 
   const nombre = (codigo: string) =>
     catalogo?.parametros.find((p) => p.parameter_code === codigo)
@@ -90,7 +78,7 @@ export default function CargasPanel({
             description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como validada en el próximo procesamiento (cada 5 minutos)."
           />
           {puedeEditar && catalogo && (
-            <NuevaCarga catalogo={catalogo} onCargada={cargar} />
+            <NuevaCarga catalogo={catalogo} onCargada={recargar} />
           )}
         </div>
       }
@@ -141,29 +129,15 @@ export default function CargasPanel({
             </SelectContent>
           </Select>
         </div>
-        <Button
-          variant="outline"
-          className={BOTON}
-          onClick={cargar}
-          disabled={cargando}
-        >
-          {cargando ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
-          Actualizar
-        </Button>
+        {cargando && !error && <Cargando />}
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="flex items-center gap-2 text-sm text-red-700"
-        >
-          <AlertCircle className="h-4 w-4" aria-hidden />
-          {error}
-        </p>
+        <ErrorLectura
+          error={error}
+          cargando={cargando}
+          onReintentar={reintentar}
+        />
       )}
 
       {cargas && cargas.length === 0 && !error && (
@@ -241,7 +215,7 @@ export default function CargasPanel({
                   {puedeEditar && (
                     <TableCell>
                       {!c.anulacion && (
-                        <AnularCarga carga={c} onAnulada={cargar} />
+                        <AnularCarga carga={c} onAnulada={recargar} />
                       )}
                     </TableCell>
                   )}

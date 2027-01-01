@@ -137,6 +137,7 @@ export default function FichaMantenimiento({
     repuestos,
     error,
     cargando,
+    reintentar,
     recargar,
   } = useMantenimiento(id);
   const estado = m ? estadoDe(m) : null;
@@ -153,7 +154,7 @@ export default function FichaMantenimiento({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
     >
       {m && (
         <div className="grid gap-4 lg:grid-cols-2">

@@ -81,8 +81,14 @@ export default function Registro({
   puedeEditar: boolean;
 }) {
   const router = useRouter();
-  const { mantenimientos, instrumentos, repuestos, error, cargando, recargar } =
-    useMantenimientos();
+  const {
+    mantenimientos,
+    instrumentos,
+    repuestos,
+    error,
+    cargando,
+    reintentar,
+  } = useMantenimientos();
   const [texto, setTexto] = useState("");
   const [tipo, setTipo] = useState(TODAS);
   const [sitio, setSitio] = useState(TODAS);
@@ -117,7 +123,7 @@ export default function Registro({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       llenarAlto
       acciones={
         puedeEditar &&

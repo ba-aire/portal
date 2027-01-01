@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { leer } from "@/hooks/useLectura";
 import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
   type CambioEstadoPedido,
@@ -78,7 +79,6 @@ import {
   type Vuelta,
 } from "./mantenimiento-del-movimiento";
 import { CampoProveedor } from "./proveedores";
-import { leer } from "./use-inventario";
 
 /**
  * En mantenimiento, quién lo atiende (data V32): en el service externo hay que

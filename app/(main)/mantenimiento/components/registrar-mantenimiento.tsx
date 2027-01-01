@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { leer } from "@/hooks/useLectura";
 import { faltante, requisitoInstante } from "@/lib/faltante";
 import type { Cilindro } from "@/lib/inventario/cilindros/models";
 import {
@@ -47,7 +48,6 @@ import type { RegistrarPedido } from "@/lib/mantenimiento/models";
 import { CampoInstante } from "../../inventario/components/campos";
 import { enviar } from "../../inventario/components/enviar-movimiento";
 import { CampoProveedor } from "../../inventario/components/proveedores";
-import { leer } from "../../inventario/components/use-inventario";
 import {
   aLineas,
   type FilaRepuesto,

@@ -156,7 +156,8 @@ export default function Equipos({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { instrumentos, error, cargando, recargar } = useInventario();
+  const { instrumentos, error, cargando, reintentar, recargar } =
+    useInventario();
   const [texto, setTexto] = useState("");
   const [ubicacion, setUbicacion] = useState(TODAS);
   const [estado, setEstado] = useState(TODAS);
@@ -223,7 +224,7 @@ export default function Equipos({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       acciones={
         puedeEditar && catalogo && <NuevoInstrumento catalogo={catalogo} />
       }

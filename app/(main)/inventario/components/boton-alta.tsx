@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * «Dar de alta» de cada lista del inventario, al lado del título. De 32 px,
- * como Actualizar (los botones de una fila no se mezclan de tamaño). En un
+ * como los demás botones de las listas (no se mezclan de tamaño). En un
  * marco de menos de 300 px (un teléfono de 320) no entra junto al título:
  * queda el «+», con el nombre en `aria-label` y `title`. Va con forwardRef:
  * es el disparador (asChild) del diálogo del alta.

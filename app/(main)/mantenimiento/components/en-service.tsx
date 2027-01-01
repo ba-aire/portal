@@ -76,8 +76,15 @@ export default function EnService({
   puedeEditar: boolean;
 }) {
   const router = useRouter();
-  const { mantenimientos, instrumentos, repuestos, error, cargando, recargar } =
-    useMantenimientos();
+  const {
+    mantenimientos,
+    instrumentos,
+    repuestos,
+    error,
+    cargando,
+    reintentar,
+    recargar,
+  } = useMantenimientos();
   const nombres = catalogo ?? {};
 
   const afuera = (instrumentos ?? [])
@@ -102,7 +109,7 @@ export default function EnService({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       acciones={
         puedeEditar &&
         catalogo &&

@@ -22,7 +22,7 @@ interface PageHeaderProps {
   /**
    * Las acciones quedan siempre en la fila del título, arriba a la derecha, y
    * el título se parte en renglones si hace falta. Para botones chicos (el
-   * inventario: Actualizar y «Dar de alta»): en un teléfono, partidos debajo
+   * inventario: «Dar de alta»): en un teléfono, partidos debajo
    * del título quedaban solos en un renglón, entre el título y su bajada. Sin
    * esto, como en el ICA, las acciones anchas bajan debajo del título.
    */

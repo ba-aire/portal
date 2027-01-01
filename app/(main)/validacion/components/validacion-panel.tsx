@@ -1,18 +1,17 @@
 "use client";
 
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { useCallback, useState } from "react";
 import {
-  BOTON,
   CAMPO,
   CONTROL,
   ETIQUETA,
   FILA_CAMPOS,
 } from "@/components/campos-consulta";
+import { Cargando, ErrorLectura } from "@/components/lectura";
 import { PageHeader } from "@/components/page-header";
 import { Pagina } from "@/components/pagina";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -29,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { withBasePath } from "@/lib/base-path";
+import { leer, useLectura } from "@/hooks/useLectura";
 import {
   type Catalogo,
   ETIQUETA_ACCION,
@@ -51,30 +50,19 @@ export default function ValidacionPanel({
 }) {
   const [estacion, setEstacion] = useState(TODAS);
   const [estado, setEstado] = useState<"vigentes" | "todas">("vigentes");
-  const [revisiones, setRevisiones] = useState<Revision[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(true);
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
+  const pedido = useCallback(() => {
     const q = new URLSearchParams({ estado });
     if (estacion !== TODAS) q.set("station_code", estacion);
-    try {
-      const res = await fetch(withBasePath(`/api/revisiones?${q}`));
-      const cuerpo = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(cuerpo?.error ?? "Error al listar");
-      setRevisiones(cuerpo);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error inesperado");
-    } finally {
-      setCargando(false);
-    }
+    return leer<Revision[]>(`/api/revisiones?${q}`);
   }, [estacion, estado]);
-
-  useEffect(() => {
-    cargar();
-  }, [cargar]);
+  const {
+    datos: revisiones,
+    error,
+    cargando,
+    recargar,
+    reintentar,
+  } = useLectura(pedido);
 
   const parametros = catalogo?.parametros ?? [];
 
@@ -90,7 +78,7 @@ export default function ValidacionPanel({
             description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en el próximo procesamiento (cada 5 minutos): los promedios horarios y los datos validados se recalculan sin borrar nada."
           />
           {puedeEditar && catalogo && (
-            <NuevaRevision catalogo={catalogo} onRegistrada={cargar} />
+            <NuevaRevision catalogo={catalogo} onRegistrada={recargar} />
           )}
         </div>
       }
@@ -141,29 +129,15 @@ export default function ValidacionPanel({
             </SelectContent>
           </Select>
         </div>
-        <Button
-          variant="outline"
-          className={BOTON}
-          onClick={cargar}
-          disabled={cargando}
-        >
-          {cargando ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
-          Actualizar
-        </Button>
+        {cargando && !error && <Cargando />}
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="flex items-center gap-2 text-sm text-red-700"
-        >
-          <AlertCircle className="h-4 w-4" aria-hidden />
-          {error}
-        </p>
+        <ErrorLectura
+          error={error}
+          cargando={cargando}
+          onReintentar={reintentar}
+        />
       )}
 
       {revisiones && revisiones.length === 0 && !error && (
@@ -242,7 +216,7 @@ export default function ValidacionPanel({
                         <AnularRevision
                           revision={r}
                           serie={etiquetaSerie(r, parametros)}
-                          onAnulada={cargar}
+                          onAnulada={recargar}
                         />
                       )}
                     </TableCell>

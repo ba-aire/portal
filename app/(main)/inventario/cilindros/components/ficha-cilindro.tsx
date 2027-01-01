@@ -48,8 +48,15 @@ export default function FichaCilindro({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { cilindros, proveedores, movimientos, error, cargando, recargar } =
-    useCilindros({ cilindro_id: id });
+  const {
+    cilindros,
+    proveedores,
+    movimientos,
+    error,
+    cargando,
+    reintentar,
+    recargar,
+  } = useCilindros({ cilindro_id: id });
   const cilindro = cilindros?.find((c) => c.cilindro_id === id) ?? null;
   const conNombre: NombreCilindro | null = cilindro ?? nombre;
 
@@ -91,7 +98,7 @@ export default function FichaCilindro({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
     >
       {cilindros && !cilindro && !error && (

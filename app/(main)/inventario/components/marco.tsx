@@ -6,16 +6,14 @@ import {
   ArrowLeft,
   Cylinder,
   HardDrive,
-  Loader2,
   Package,
-  RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Cargando, ErrorLectura } from "@/components/lectura";
 import { PageHeader } from "@/components/page-header";
 import { HOJA, MARGEN_ENCABEZADO } from "@/components/pagina";
-import { Button } from "@/components/ui/button";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +53,7 @@ const VISTAS: Vista[] = [
 
 /**
  * Lo común a todas las pantallas del inventario: el título, las pestañas de
- * las vistas y el error. Cada pantalla pasa `onRecargar` (Actualizar) y sus
+ * las vistas y el error. Cada pantalla pasa lo de su lectura y sus
  * `acciones` (el alta de lo que lista), a la derecha del título.
  */
 export default function MarcoInventario({
@@ -64,7 +62,7 @@ export default function MarcoInventario({
   catalogo,
   cargando,
   error,
-  onRecargar,
+  onReintentar,
   llenarAlto = false,
   acciones,
   volver,
@@ -90,9 +88,11 @@ export default function MarcoInventario({
   nombrePropio?: boolean;
   /** `null`: no se pudo leer, y se avisa. */
   catalogo?: CatalogoInventario | null;
+  /** El usuario espera la lista: al entrar y al reintentar. */
   cargando?: boolean;
   error?: string | null;
-  onRecargar?: () => void;
+  /** Va con el error. No hay «Actualizar»: la lista se recarga sola (useLectura). */
+  onReintentar?: () => void;
   /**
    * Ocupa el alto que queda en la pantalla, para que scrollee solo el hijo que
    * lleve `min-h-0 overflow-auto` (la tabla de Equipos) y no toda la página.
@@ -100,7 +100,7 @@ export default function MarcoInventario({
    * quedaría muy poco alto.
    */
   llenarAlto?: boolean;
-  /** Los botones de la vista (el alta), después de Actualizar. */
+  /** Los botones de la vista (el alta). */
   acciones?: ReactNode;
   children: ReactNode;
 }) {
@@ -142,26 +142,10 @@ export default function MarcoInventario({
             accionesAlLado
             acciones={
               <div className="flex items-center gap-2">
-                {onRecargar && (
-                  // En un marco angosto, solo el ícono (cuadrado, como los demás
-                  // botones de 32 px); el texto queda para el lector de pantalla.
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={onRecargar}
-                    disabled={cargando}
-                    title="Volver a leer el inventario"
-                    className="w-8 px-0 @min-[640px]/marco:w-auto @min-[640px]/marco:px-3"
-                  >
-                    {cargando ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <RefreshCw className="h-4 w-4" />
-                    )}
-                    <span className="sr-only @min-[640px]/marco:not-sr-only">
-                      Actualizar
-                    </span>
-                  </Button>
+                {/* En un marco angosto, solo el ícono; el texto queda para el
+                    lector de pantalla. Va acá para no correr la lista. */}
+                {cargando && !error && (
+                  <Cargando textoClassName="sr-only @min-[640px]/marco:not-sr-only" />
                 )}
                 {acciones}
               </div>
@@ -215,13 +199,11 @@ export default function MarcoInventario({
           </p>
         )}
         {error && (
-          <p
-            role="alert"
-            className="flex items-center gap-2 text-sm text-red-700"
-          >
-            <AlertCircle className="h-4 w-4" aria-hidden />
-            {error}
-          </p>
+          <ErrorLectura
+            error={error}
+            cargando={cargando}
+            onReintentar={onReintentar}
+          />
         )}
 
         {children}

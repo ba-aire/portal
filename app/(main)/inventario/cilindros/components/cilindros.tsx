@@ -134,7 +134,8 @@ export default function Cilindros({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { cilindros, proveedores, error, cargando, recargar } = useCilindros();
+  const { cilindros, proveedores, error, cargando, reintentar, recargar } =
+    useCilindros();
   const [texto, setTexto] = useState("");
   const [sitio, setSitio] = useState(TODAS);
   const [gas, setGas] = useState(TODAS);
@@ -163,7 +164,7 @@ export default function Cilindros({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       llenarAlto
       acciones={
         puedeEditar &&
