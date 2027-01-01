@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
+import { BotonPrincipal } from "@/components/boton-principal";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -21,7 +22,6 @@ import { Label } from "@/components/ui/label";
 import { faltante } from "@/lib/faltante";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import type { Repuesto } from "@/lib/inventario/repuestos/models";
-import { BotonDarDeAlta } from "../../components/boton-alta";
 import { enviar } from "../../components/enviar-movimiento";
 
 // Las unidades más comunes, para sugerir; se puede escribir otra.
@@ -138,7 +138,7 @@ export default function EditarRepuesto({
             Editar
           </Button>
         ) : (
-          <BotonDarDeAlta />
+          <BotonPrincipal texto="Dar de alta" />
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">

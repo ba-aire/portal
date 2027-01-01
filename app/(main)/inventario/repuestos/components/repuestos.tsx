@@ -72,7 +72,8 @@ export default function Repuestos({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { repuestos, proveedores, error, cargando, recargar } = useRepuestos();
+  const { repuestos, proveedores, error, cargando, reintentar, recargar } =
+    useRepuestos();
   const [texto, setTexto] = useState("");
   const [modelo, setModelo] = useState(TODAS);
   const [sitio, setSitio] = useState(TODAS);
@@ -110,7 +111,7 @@ export default function Repuestos({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       llenarAlto
       acciones={
         puedeEditar &&

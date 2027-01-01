@@ -2,6 +2,7 @@ import { queryAiredb, transaccionDeEscritura } from "@/db/airedb";
 import type {
   AltaPedido,
   CatalogoInventario,
+  HechoPedido,
   Instrumento,
   ListarMovimientosFiltros,
   Movimiento,
@@ -323,7 +324,8 @@ export async function darDeAlta(
  * Cambia de estado (y de lugar), da de baja o monta una bomba. Devuelve el id
  * del movimiento; en un recambio, el del que entra (el del que sale queda
  * `provocado_por` ese). Con `mantenimiento`, la salida abre uno en la misma
- * transacción; con `cierre`, la vuelta cierra el abierto (data V34): si la
+ * transacción; con `cierre`, la vuelta cierra el abierto (data V34); con
+ * `hecho`, va con un mantenimiento hecho donde está el equipo (BAIRE-190). Si la
  * base rechaza el mantenimiento, el movimiento tampoco queda.
  */
 export async function registrarMovimiento(
@@ -331,12 +333,33 @@ export async function registrarMovimiento(
   usuario: string,
 ): Promise<{ movimiento_id: number; mantenimiento_id: number | null }> {
   return escribir(async (consulta) => {
+    const hecho = pedido.tipo === "baja" ? null : pedido.hecho;
+    // El hecho en el lugar se registra ANTES de mover: la base lo ubica donde
+    // estaba el equipo al empezar, y si empieza con el movimiento ya sería el
+    // sitio nuevo.
+    let mantenimiento_id: number | null = hecho
+      ? await registrarHecho(consulta, pedido.instrument_id, hecho, usuario)
+      : null;
     const [fila] = await consulta<{ movimiento_id: string }>(
       ...llamada(pedido, usuario),
     );
     // bigint llega como string desde pg.
     const movimiento_id = Number(fila.movimiento_id);
-    let mantenimiento_id: number | null = null;
+    if (hecho && cierraConElMovimiento(hecho)) {
+      // El movimiento lo cierra: así quedan vinculados, y anularlo lo reabre.
+      await consulta(
+        `SELECT inventario.cerrar_mantenimiento(
+           $1, $2, NULL, $3, $4, NULL, NULL, $5, $6)`,
+        [
+          mantenimiento_id,
+          pedido.instante,
+          hecho.realizado_por,
+          movimiento_id,
+          JSON.stringify(hecho.repuestos),
+          usuario,
+        ],
+      );
+    }
     if (pedido.tipo === "cambio_estado" && pedido.mantenimiento) {
       const m = pedido.mantenimiento;
       const [abierto] = await consulta<{ id: string }>(
@@ -354,7 +377,7 @@ export async function registrarMovimiento(
       );
       mantenimiento_id = Number(abierto.id);
     }
-    if (pedido.tipo === "cambio_estado" && pedido.cierre) {
+    if (pedido.tipo !== "baja" && pedido.cierre) {
       const c = pedido.cierre;
       await consulta(
         `SELECT inventario.cerrar_mantenimiento(
@@ -373,6 +396,42 @@ export async function registrarMovimiento(
     }
     return { movimiento_id, mantenimiento_id };
   });
+}
+
+/** Una configuración es un instante: la base la cierra sola al registrarla. */
+const esInstante = (h: HechoPedido) => h.tipo === "configuracion";
+const cierraConElMovimiento = (h: HechoPedido) => h.terminado && !esInstante(h);
+
+/**
+ * El mantenimiento hecho en el lugar. Terminado, se registra abierto y lo
+ * cierra el movimiento, con sus repuestos: es la forma que tiene la base de
+ * vincular un mantenimiento que no es una salida.
+ */
+async function registrarHecho(
+  consulta: Consulta,
+  instrument_id: number,
+  h: HechoPedido,
+  usuario: string,
+): Promise<number> {
+  const [fila] = await consulta<{ id: string }>(
+    `SELECT inventario.registrar_mantenimiento(
+       $1, $2, NULL, $3, $4, $5, $6, $7, $8, NULL, $9, $10, $11, $12) AS id`,
+    [
+      h.tipo,
+      instrument_id,
+      h.inicio,
+      esInstante(h) ? h.inicio : null,
+      h.descripcion,
+      h.realizado_por,
+      h.proveedor_id ?? null,
+      h.remito,
+      h.equipos.length > 0 ? h.equipos : null,
+      h.cilindros.length > 0 ? h.cilindros : null,
+      cierraConElMovimiento(h) ? null : JSON.stringify(h.repuestos),
+      usuario,
+    ],
+  );
+  return Number(fila.id);
 }
 
 function llamada(

@@ -134,7 +134,8 @@ export default function Cilindros({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { cilindros, proveedores, error, cargando, recargar } = useCilindros();
+  const { cilindros, proveedores, error, cargando, reintentar, recargar } =
+    useCilindros();
   const [texto, setTexto] = useState("");
   const [sitio, setSitio] = useState(TODAS);
   const [gas, setGas] = useState(TODAS);
@@ -159,11 +160,11 @@ export default function Cilindros({
   return (
     <MarcoInventario
       titulo="Cilindros"
-      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. Debajo de cada vencimiento dice cuánto falta: en naranja si vence en ${PLAZO_PRONTO}, en rojo si ya venció.`}
+      descripcion="Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado."
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       llenarAlto
       acciones={
         puedeEditar &&

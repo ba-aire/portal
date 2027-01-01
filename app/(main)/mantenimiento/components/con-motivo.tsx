@@ -77,7 +77,7 @@ export default function ConMotivo({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant={accion === "anular" ? "ghost" : "outline"} size="sm">
           <t.icono className="h-4 w-4" />
           {t.boton}
         </Button>

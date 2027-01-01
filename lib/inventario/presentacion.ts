@@ -312,81 +312,6 @@ export function textoRango(
   return conUnidad(i.rango_operativo, i.rango_unidad);
 }
 
-/** Dónde quedó y en qué estado un equipo después de un movimiento. */
-export type TrasMovimiento = {
-  /** El sitio: "La Boca", "Laboratorio", o null si quedó sin ubicar. */
-  sitio: string | null;
-  /** El estado como se lee («Midiendo NOx»), o null si no tenía. */
-  estado: string | null;
-  /** El código del estado (de_baja, midiendo...), o null. */
-  estadoCodigo: string | null;
-  /** Si este movimiento cambió el sitio o el estado (los demás se arrastran). */
-  cambiaSitio: boolean;
-  cambiaEstado: boolean;
-};
-
-/**
- * El recorrido de un equipo: para cada movimiento vigente, en qué sitio quedó y
- * en qué estado. El estado es el que deduce la base (`estado_resultante` de
- * v_movimiento, data V32); el sitio sale de aplicar el log en orden, con la misma regla con la que data
- * arma v_ubicacion. Las anulaciones y los movimientos anulados no cuentan y no
- * tienen entrada. Un cambio de estado de antes de V32 no mueve al equipo: su
- * fila muestra el estado deducido, y el declarado queda en el detalle.
- */
-export function recorridoDelEquipo(
-  movimientos: Movimiento[],
-  nombres: Nombres = {},
-): Map<number, TrasMovimiento> {
-  const deSitio = (codigo: string | null) =>
-    codigo ? nombreSitio(codigo, nombres) : null;
-  // Un movimiento de V22 no tiene sitio: el de un puesto es la cabina de su
-  // estación.
-  const dePuesto = (p: Puesto) =>
-    nombres.sitios?.find((s) => s.station_code === p.station_code)?.nombre ??
-    nombreEstacion(p.station_code, nombres.estaciones);
-  const vigentes = movimientos
-    .filter((m) => m.tipo !== "anulacion" && !m.anulado && m.instante)
-    .sort(
-      (a, b) =>
-        Date.parse(a.instante as string) - Date.parse(b.instante as string) ||
-        a.movimiento_id - b.movimiento_id,
-    );
-  const recorrido = new Map<number, TrasMovimiento>();
-  let sitio: string | null = null;
-  let estado: string | null = null;
-  for (const m of vigentes) {
-    const antes = { sitio, estado };
-    switch (m.tipo) {
-      case "instalacion":
-      case "mudanza":
-        sitio = m.destino_sitio
-          ? deSitio(m.destino_sitio)
-          : m.destino
-            ? dePuesto(m.destino)
-            : null;
-        break;
-      case "retiro":
-      case "ubicacion":
-        sitio = deSitio(m.destino_sitio);
-        break;
-      case "baja":
-        sitio = null;
-        break;
-    }
-    const codigo =
-      m.estado_resultante ?? (m.tipo === "baja" ? ESTADO_BAJA : null);
-    estado = textoEstado({ estado: codigo }, nombres);
-    recorrido.set(m.movimiento_id, {
-      sitio,
-      estado,
-      estadoCodigo: codigo,
-      cambiaSitio: sitio !== antes.sitio,
-      cambiaEstado: estado !== antes.estado,
-    });
-  }
-  return recorrido;
-}
-
 // ---- Vistas ------------------------------------------------------------------------
 
 /** Valor del filtro de ubicación para los equipos que no están en ningún sitio. */
@@ -498,7 +423,7 @@ export function filtrarInstrumentos<T extends Instrumento>(
 }
 
 /**
- * A qué estados puede pasar un equipo hoy con «Cambiar ubicación o estado» (BAIRE-155):
+ * A qué estados puede pasar un equipo hoy con `ACCION_EQUIPO`:
  * midiendo y a prueba si su clase mide, en uso si no (calibradores,
  * generadores de aire cero); fuera de servicio y en mantenimiento, todos. El
  * mismo estado también se ofrece: cambia el lugar (midiendo en otra cabina, del

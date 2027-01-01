@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
+import { BotonPrincipal } from "@/components/boton-principal";
 import {
   Dialog,
   DialogContent,
@@ -25,12 +26,15 @@ import {
 } from "@/components/ui/select";
 import { withBasePath } from "@/lib/base-path";
 import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
-import { type CatalogoInventario, MOTIVO_MIN } from "@/lib/inventario/models";
+import {
+  ACCION_EQUIPO,
+  type CatalogoInventario,
+  MOTIVO_MIN,
+} from "@/lib/inventario/models";
 import {
   ahoraBuenosAires,
   buenosAiresAIso,
 } from "@/lib/inventario/presentacion";
-import { BotonDarDeAlta } from "./boton-alta";
 import { CampoInstante, CampoMotivo } from "./campos";
 
 // marca y modelo viajan juntos en el valor del select: "THERMO|42i".
@@ -104,7 +108,7 @@ export default function NuevoInstrumento({
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok) throw new Error(cuerpo?.error ?? "Error al dar de alta");
       toast.success(
-        "Equipo dado de alta. Para ponerlo a medir, «Cambiar ubicación o estado».",
+        `Equipo dado de alta. Para ponerlo a medir, «${ACCION_EQUIPO}».`,
       );
       setAbierto(false);
       if (onRegistrado) onRegistrado(cuerpo.instrument_id);
@@ -119,7 +123,7 @@ export default function NuevoInstrumento({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <BotonDarDeAlta />
+        <BotonPrincipal texto="Dar de alta" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>

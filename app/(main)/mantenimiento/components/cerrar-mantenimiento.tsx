@@ -48,7 +48,7 @@ import { ResolucionPendientes } from "./resolucion-pendientes";
  * Cerrar un mantenimiento abierto sin mover el equipo (uno en la estación, o
  * uno de un sitio): cuándo terminó, qué se hizo, quién, y qué pasó con lo que
  * se llevó. El de un equipo que está en el laboratorio o el service se cierra
- * con su vuelta, desde «Cambiar ubicación o estado»; este botón lo cierra sin
+ * con su vuelta, desde «Registrar mantenimiento»; este botón lo cierra sin
  * vuelta (el equipo sigue donde está).
  */
 export default function CerrarMantenimiento({
@@ -133,7 +133,7 @@ export default function CerrarMantenimiento({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="outline" size="sm">
           <CheckCircle2 className="h-4 w-4" />
           Cerrar
         </Button>
@@ -150,7 +150,7 @@ export default function CerrarMantenimiento({
         <div className="grid gap-4 sm:grid-cols-2">
           <CampoInstante
             id="cerrar-fin"
-            etiqueta="Terminó (Buenos Aires)"
+            etiqueta="Fin"
             valor={fin}
             onCambio={setFin}
           />

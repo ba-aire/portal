@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 // Las piezas de las fichas del inventario (equipos y cilindros): tarjetas con
 // título e ícono, y pares término/valor.
 
+/** Un link dentro de una ficha: a otra ficha. */
+export const LINK_FICHA = "text-accion underline-offset-4 hover:underline";
+
 /**
  * Una tarjeta de la ficha: título con su ícono sobre una línea suave, y el
  * contenido debajo. Los bordes llevan `border-border`: sin color explícito,

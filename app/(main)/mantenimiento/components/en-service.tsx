@@ -20,7 +20,7 @@ import {
   queSeMantuvo,
   textoLleva,
 } from "@/lib/mantenimiento/presentacion";
-import CambiarEstado from "../../inventario/components/cambiar-estado";
+import RegistrarIntervencion from "../../inventario/components/registrar-intervencion";
 import {
   BotonVerFicha,
   TarjetaInventario,
@@ -65,7 +65,7 @@ function Pendientes({ m }: { m: Mantenimiento }) {
  * antiguo primero, con su proveedor, hace cuánto, la falla y los repuestos que
  * se llevó; y debajo, los mantenimientos abiertos en las estaciones. Un equipo
  * que salió sin su mantenimiento lo dice, con el botón para registrarlo. La
- * vuelta se registra con «Cambiar ubicación o estado», que cierra el
+ * vuelta se registra con «Registrar vuelta», que cierra el
  * mantenimiento.
  */
 export default function EnService({
@@ -76,8 +76,15 @@ export default function EnService({
   puedeEditar: boolean;
 }) {
   const router = useRouter();
-  const { mantenimientos, instrumentos, repuestos, error, cargando, recargar } =
-    useMantenimientos();
+  const {
+    mantenimientos,
+    instrumentos,
+    repuestos,
+    error,
+    cargando,
+    reintentar,
+    recargar,
+  } = useMantenimientos();
   const nombres = catalogo ?? {};
 
   const afuera = (instrumentos ?? [])
@@ -98,11 +105,11 @@ export default function EnService({
   return (
     <MarcoMantenimiento
       titulo="Mantenimiento"
-      descripcion="Los equipos que están en el laboratorio o en el service, desde cuándo y por qué, y los mantenimientos que siguen abiertos. La vuelta de un equipo se registra con «Cambiar ubicación o estado», que cierra su mantenimiento."
+      descripcion="Los equipos en el laboratorio o en el service y los mantenimientos abiertos. La vuelta de un equipo se registra con «Registrar vuelta»."
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       acciones={
         puedeEditar &&
         catalogo &&
@@ -210,12 +217,13 @@ export default function EnService({
                           />
                         )}
                       {puedeEditar && catalogo && instrumentos && (
-                        <CambiarEstado
+                        <RegistrarIntervencion
                           instrumento={i}
                           instrumentos={instrumentos}
                           catalogo={catalogo}
                           onRegistrado={recargar}
                           compacto
+                          vuelta
                         />
                       )}
                       <BotonVerFicha

@@ -6,7 +6,6 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
 import {
-  BOTON,
   CAMPO,
   CONTROL,
   ETIQUETA,
@@ -48,12 +47,6 @@ function archivoDe(res: Response, porDefecto: string): string {
   const cd = res.headers.get("Content-Disposition") ?? "";
   return /filename="([^"]+)"/.exec(cd)?.[1] ?? porDefecto;
 }
-
-// Los mismos estilos que los filtros de Explorar Datos (skill sirca-design).
-export const BOTON_PRINCIPAL =
-  "btn btn-primary text-primary bg-secondary hover:bg-secondary/90 hover:shadow-primary active:shadow-none active:scale-99 mt-auto cursor-pointer select-none transition-all";
-export const BOTON_SECUNDARIO =
-  "hover:shadow-primary active:shadow-none active:scale-99 mt-auto cursor-pointer select-none transition-all";
 
 /**
  * Los filtros de los reportes de tipo "mensual" (todas sus plantillas): mes,
@@ -190,11 +183,7 @@ export default function FiltrosMensualPanel({
         </Select>
       </div>
 
-      <Button
-        className={cn(BOTON_PRINCIPAL, BOTON)}
-        onClick={verVistaPrevia}
-        disabled={ocupado}
-      >
+      <Button size="sm" onClick={verVistaPrevia} disabled={ocupado}>
         {armando ? (
           <Loader2 className="w-4 h-4 animate-spin" />
         ) : (
@@ -206,7 +195,7 @@ export default function FiltrosMensualPanel({
           qué falta. Mientras arma o descarga, sí deshabilitado. */}
       <BotonInactivo
         variant="outline"
-        className={cn(BOTON_SECUNDARIO, BOTON)}
+        size="sm"
         onClick={descargar}
         disabled={ocupado}
         motivoInactivo={

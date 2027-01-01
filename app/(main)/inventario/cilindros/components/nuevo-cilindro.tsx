@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
+import { BotonPrincipal } from "@/components/boton-principal";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +36,6 @@ import {
   sitiosActivos,
 } from "@/lib/inventario/presentacion";
 import type { Proveedor } from "@/lib/inventario/proveedores/models";
-import { BotonDarDeAlta } from "../../components/boton-alta";
 import {
   CampoInstante,
   CampoMotivo,
@@ -130,7 +130,7 @@ export default function NuevoCilindro({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <BotonDarDeAlta />
+        <BotonPrincipal texto="Dar de alta" />
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
@@ -182,7 +182,7 @@ export default function NuevoCilindro({
             id="cilindro-instante"
             valor={instante}
             onCambio={setInstante}
-            etiqueta="Fecha y hora de llegada (Buenos Aires)"
+            etiqueta="Fecha y hora de llegada"
           />
           <CampoPdf
             id="cilindro-pdf"

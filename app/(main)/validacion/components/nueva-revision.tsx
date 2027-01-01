@@ -1,11 +1,10 @@
 "use client";
 
-import { AlertTriangle, Eye, Loader2, Plus } from "lucide-react";
+import { AlertTriangle, Eye, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
-import { BOTON } from "@/components/campos-consulta";
-import { Button } from "@/components/ui/button";
+import { BotonPrincipal } from "@/components/boton-principal";
 import {
   Dialog,
   DialogContent,
@@ -168,10 +167,7 @@ export default function NuevaRevision({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button className={BOTON}>
-          <Plus className="h-4 w-4" />
-          Nueva revisión
-        </Button>
+        <BotonPrincipal texto="Nueva revisión" />
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>

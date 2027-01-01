@@ -1,3 +1,4 @@
+import { ACCION_EQUIPO } from "./models";
 // Lo que la base rechaza por una razón que quien registra puede corregir: un
 // 400 con un mensaje para mostrar. Cualquier otro error sigue siendo un 500.
 export class InventarioRechazado extends Error {}
@@ -60,10 +61,9 @@ const CHECKS: Record<string, string> = {
 // un botón.
 const ACCIONES: Record<string, string> = {
   // data V34: una bomba en uso se monta en un equipo, con el mismo botón.
-  "se registra con inventario.montar_bomba":
-    "se registra con «Cambiar ubicación o estado», eligiendo «En uso» y el equipo",
-  "se mueve con cambiar_estado": "se mueve con «Cambiar ubicación o estado»",
-  "inventario.cambiar_estado": "«Cambiar ubicación o estado»",
+  "se registra con inventario.montar_bomba": `se registra con «${ACCION_EQUIPO}», eligiendo «En uso» y el equipo`,
+  "se mueve con cambiar_estado": `se mueve con «${ACCION_EQUIPO}»`,
+  "inventario.cambiar_estado": `«${ACCION_EQUIPO}»`,
   "inventario.baja": "«Dar de baja»",
   "inventario.anular": "«Anular»",
 };

@@ -27,10 +27,10 @@ import {
   sitioDelEquipo,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
-import CambiarEstado from "./cambiar-estado";
 import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
 import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
+import RegistrarIntervencion from "./registrar-intervencion";
 import { useInventario } from "./use-inventario";
 
 /**
@@ -78,7 +78,7 @@ function BotonFicha({
   claseTexto?: string;
 }) {
   return (
-    <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2" asChild>
+    <Button variant="outline" size="xs" asChild>
       <Link
         href={`/inventario/equipos/${i.instrument_id}`}
         title="Ver ficha"
@@ -156,7 +156,8 @@ export default function Equipos({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { instrumentos, error, cargando, recargar } = useInventario();
+  const { instrumentos, error, cargando, reintentar, recargar } =
+    useInventario();
   const [texto, setTexto] = useState("");
   const [ubicacion, setUbicacion] = useState(TODAS);
   const [estado, setEstado] = useState(TODAS);
@@ -223,7 +224,7 @@ export default function Equipos({
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
+      onReintentar={reintentar}
       acciones={
         puedeEditar && catalogo && <NuevoInstrumento catalogo={catalogo} />
       }
@@ -318,7 +319,7 @@ export default function Equipos({
                 acciones={
                   <>
                     {puedeEditar && catalogo && instrumentos && (
-                      <CambiarEstado
+                      <RegistrarIntervencion
                         instrumento={i}
                         instrumentos={instrumentos}
                         catalogo={catalogo}
@@ -383,7 +384,7 @@ export default function Equipos({
                   <TableCell className={ACCIONES}>
                     <div className="flex items-center justify-end gap-1.5">
                       {puedeEditar && catalogo && instrumentos && (
-                        <CambiarEstado
+                        <RegistrarIntervencion
                           instrumento={i}
                           instrumentos={instrumentos}
                           catalogo={catalogo}

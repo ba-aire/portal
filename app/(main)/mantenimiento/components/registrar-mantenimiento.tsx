@@ -1,11 +1,11 @@
 "use client";
 
-import { Loader2, Plus, Wrench } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
+import { BotonPrincipal } from "@/components/boton-principal";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { leer } from "@/hooks/useLectura";
 import { faltante, requisitoInstante } from "@/lib/faltante";
 import type { Cilindro } from "@/lib/inventario/cilindros/models";
 import {
@@ -44,10 +45,10 @@ import {
 import type { Proveedor } from "@/lib/inventario/proveedores/models";
 import type { Repuesto } from "@/lib/inventario/repuestos/models";
 import type { RegistrarPedido } from "@/lib/mantenimiento/models";
-import { CampoInstante } from "../../inventario/components/campos";
+import { CampoFin, CampoInstante } from "../../inventario/components/campos";
 import { enviar } from "../../inventario/components/enviar-movimiento";
 import { CampoProveedor } from "../../inventario/components/proveedores";
-import { leer } from "../../inventario/components/use-inventario";
+import { CampoPatrones, type Patrones, SIN_PATRONES } from "./campo-patrones";
 import {
   aLineas,
   type FilaRepuesto,
@@ -78,13 +79,13 @@ export default function RegistrarMantenimiento({
   catalogo: CatalogoInventario;
   instrumentos: Instrumento[];
   repuestos: Repuesto[];
-  /** El equipo, fijo (desde su ficha o desde En service). */
+  /** El equipo, fijo (desde En service). */
   instrumento?: Instrumento | null;
   /** La salida que lo abre: un equipo que ya está afuera. */
   salida?: { movimiento_id: number; instante: string } | null;
   onRegistrado: (id: number) => void;
-  /** «lista»: el alta de la lista; «ficha»: en la ficha de un equipo; «salida»: en la fila de En service. */
-  boton?: "lista" | "ficha" | "salida";
+  /** «lista»: el alta de la lista; «salida»: en la fila de En service. */
+  boton?: "lista" | "salida";
 }) {
   const [abierto, setAbierto] = useState(false);
   const [de, setDe] = useState<"equipo" | "sitio">("equipo");
@@ -98,8 +99,7 @@ export default function RegistrarMantenimiento({
   const [realizadoPor, setRealizadoPor] = useState("");
   const [proveedor, setProveedor] = useState<number | null>(null);
   const [remito, setRemito] = useState("");
-  const [patrones, setPatrones] = useState<number[]>([]);
-  const [cilindrosElegidos, setCilindrosElegidos] = useState<number[]>([]);
+  const [patrones, setPatrones] = useState<Patrones>(SIN_PATRONES);
   const [filas, setFilas] = useState<FilaRepuesto[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [cilindros, setCilindros] = useState<Cilindro[]>([]);
@@ -144,12 +144,6 @@ export default function RegistrarMantenimiento({
   const equiposVivos = instrumentos.filter(
     (i) => i.estado !== ESTADO_BAJA && i.sitio_code,
   );
-  const calibradores = instrumentos.filter(
-    (i) =>
-      (i.clase === "calibrador" || i.clase === "generador_cero") &&
-      i.estado !== ESTADO_BAJA,
-  );
-  const cilindrosVivos = cilindros.filter((c) => !c.de_baja);
   const sitiosDeMant = sitiosActivos(catalogo.sitios).filter((s) =>
     DE_SITIO.includes(s.tipo),
   );
@@ -163,7 +157,7 @@ export default function RegistrarMantenimiento({
     salida ? [true, ""] : requisitoInstante(isoInicio),
     [
       !conFin || instantaneo || isoFin !== null,
-      "Escribí cuándo terminó, o desmarcá «Ya terminó».",
+      "Escribí cuándo terminó, o marcá «Todavía no terminó».",
     ],
     [
       !conFin ||
@@ -195,8 +189,7 @@ export default function RegistrarMantenimiento({
         fijo?.estado === "en_mantenimiento" ? fijo.proveedor_id : null,
       );
       setRemito("");
-      setPatrones([]);
-      setCilindrosElegidos([]);
+      setPatrones(SIN_PATRONES);
       setFilas([]);
       leerProveedores();
       leerCilindros();
@@ -219,8 +212,7 @@ export default function RegistrarMantenimiento({
         proveedor_id: proveedor,
         remito,
         movimiento_id: salida?.movimiento_id ?? null,
-        equipos: elegido?.con_patron ? patrones : [],
-        cilindros: elegido?.con_patron ? cilindrosElegidos : [],
+        ...(elegido?.con_patron ? patrones : SIN_PATRONES),
         repuestos: aLineas(filas),
       };
       const { mantenimiento_id } = await enviar<{ mantenimiento_id: number }>(
@@ -237,34 +229,16 @@ export default function RegistrarMantenimiento({
     }
   };
 
-  const alternar = (lista: number[], id: number, si: boolean) =>
-    si ? [...lista, id] : lista.filter((x) => x !== id);
-
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
         {boton === "salida" ? (
-          <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2">
+          <Button variant="outline" size="xs">
             <Plus />
             Registrar el mantenimiento
           </Button>
-        ) : boton === "ficha" ? (
-          <Button variant="ghost" size="sm">
-            <Wrench className="h-4 w-4" />
-            Registrar mantenimiento
-          </Button>
         ) : (
-          // Como «Dar de alta» en el inventario: 32 px, y solo el «+» si no entra.
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label="Registrar mantenimiento"
-            title="Registrar mantenimiento"
-            className="w-8 px-0 @min-[300px]/marco:w-auto @min-[300px]/marco:px-3"
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            <span className="hidden @min-[300px]/marco:inline">Registrar</span>
-          </Button>
+          <BotonPrincipal texto="Registrar" nombre="Registrar mantenimiento" />
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
@@ -398,40 +372,19 @@ export default function RegistrarMantenimiento({
           {!salida && (
             <CampoInstante
               id="mant-inicio"
-              etiqueta={
-                instantaneo ? "Cuándo (Buenos Aires)" : "Empezó (Buenos Aires)"
-              }
+              etiqueta={instantaneo ? "Fecha y hora" : "Inicio"}
               valor={inicio}
               onCambio={setInicio}
             />
           )}
           {!salida && !instantaneo && (
-            <div className="grid gap-1.5">
-              <label
-                htmlFor="mantenimiento-termino"
-                className="flex items-center gap-2 text-sm font-medium"
-              >
-                <Checkbox
-                  id="mantenimiento-termino"
-                  checked={termino}
-                  onCheckedChange={(v) => setTermino(v === true)}
-                />
-                Ya terminó
-              </label>
-              {termino ? (
-                <Input
-                  aria-label="Terminó (Buenos Aires)"
-                  type="datetime-local"
-                  step={60}
-                  value={fin}
-                  onChange={(e) => setFin(e.target.value)}
-                />
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Queda abierto: se cierra cuando termine.
-                </p>
-              )}
-            </div>
+            <CampoFin
+              id="mant-fin"
+              valor={fin}
+              onCambio={setFin}
+              terminado={termino}
+              onTerminado={setTermino}
+            />
           )}
 
           <div className="grid gap-1.5 sm:col-span-2">
@@ -477,60 +430,12 @@ export default function RegistrarMantenimiento({
           )}
 
           {elegido?.con_patron && deEquipo && (
-            <fieldset className="grid gap-2 rounded-md border border-border p-3 sm:col-span-2">
-              <legend className="px-1 text-sm font-medium">
-                Con qué se hizo
-              </legend>
-              <p className="text-xs text-muted-foreground">
-                El calibrador o el generador de aire cero, y los cilindros de
-                gas patrón.
-              </p>
-              <div className="grid gap-1 sm:grid-cols-2">
-                {calibradores.map((c) => (
-                  <label
-                    key={c.instrument_id}
-                    htmlFor={`patron-equipo-${c.instrument_id}`}
-                    className="flex items-center gap-2 text-sm"
-                  >
-                    <Checkbox
-                      id={`patron-equipo-${c.instrument_id}`}
-                      checked={patrones.includes(c.instrument_id)}
-                      onCheckedChange={(v) =>
-                        setPatrones(
-                          alternar(patrones, c.instrument_id, v === true),
-                        )
-                      }
-                    />
-                    {nombreAparato(c)}
-                  </label>
-                ))}
-                {cilindrosVivos.map((c) => (
-                  <label
-                    key={c.cilindro_id}
-                    htmlFor={`patron-cilindro-${c.cilindro_id}`}
-                    className="flex items-center gap-2 text-sm"
-                  >
-                    <Checkbox
-                      id={`patron-cilindro-${c.cilindro_id}`}
-                      checked={cilindrosElegidos.includes(c.cilindro_id)}
-                      onCheckedChange={(v) =>
-                        setCilindrosElegidos(
-                          alternar(
-                            cilindrosElegidos,
-                            c.cilindro_id,
-                            v === true,
-                          ),
-                        )
-                      }
-                    />
-                    Cilindro {c.numero_cilindro} · {c.gas}
-                    {c.vencido && (
-                      <span className="text-xs text-red-700">(vencido)</span>
-                    )}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <CampoPatrones
+              instrumentos={instrumentos}
+              cilindros={cilindros}
+              valor={patrones}
+              onCambio={setPatrones}
+            />
           )}
 
           {(deEquipo ? equipo !== null : sitio !== "") && (

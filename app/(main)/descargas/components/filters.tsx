@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
-  BOTON,
   CAMPO,
   CONTROL,
   ETIQUETA,
@@ -289,7 +288,7 @@ export default function Filtros({
             </Popover>
           </div>
         )}
-        <Button className={BOTON} onClick={handleApply} disabled={isLoading}>
+        <Button size="sm" onClick={handleApply} disabled={isLoading}>
           {/* «Buscar», con la lupa, el mismo botón en Explorador y Descargas
                 (fue «Ver datos», con un ícono distinto en cada pantalla, y
                 «Consultar»). Mientras busca, el spinner. */}

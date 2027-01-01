@@ -9,6 +9,11 @@ const buttonVariants = cva(
   {
     // Colores de marca (ver la skill sirca-design): primary azul oscuro,
     // secondary turquesa, accent amarillo. Sobre turquesa/amarillo, texto azul oscuro.
+    // Cuál va en cada caso (BAIRE-187), de más a menos peso:
+    //   default      la acción principal de la pantalla o del diálogo: una sola.
+    //   outline      las demás acciones, las que no se repiten en cada fila.
+    //   ghost        las que se repiten (las de una fila) y las menores (Limpiar, Editar).
+    //   destructive  solo el botón que confirma algo que saca o anula.
     // Los secundarios (outline, ghost, link) van en `accion`, el azul de lo que se toca.
     variants: {
       variant: {
@@ -31,7 +36,10 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
+        // 36 px: los botones de un diálogo. 32 px (sm): los de una página, a la
+        // altura de los campos. 28 px (xs): los que se repiten en cada fila.
+        sm: "h-8 rounded-md px-3 text-[13px]",
+        xs: "h-7 gap-1.5 rounded-md px-2 text-xs",
         lg: "h-10 rounded-md px-8",
         icon: "h-9 w-9",
       },

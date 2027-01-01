@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
 import {
+  ACCION_EQUIPO,
   ESTADO_BAJA,
   type Instrumento,
   MOTIVO_MIN,
@@ -93,7 +94,7 @@ export default function DarDeBaja({
           className="text-destructive hover:text-destructive"
           motivoInactivo={
             conPuesto
-              ? "Para darlo de baja, primero pasalo a fuera de servicio o a mantenimiento con «Cambiar ubicación o estado»."
+              ? `Para darlo de baja, primero pasalo a fuera de servicio o a mantenimiento con «${ACCION_EQUIPO}».`
               : null
           }
         >

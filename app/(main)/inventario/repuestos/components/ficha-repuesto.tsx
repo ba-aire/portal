@@ -33,8 +33,15 @@ export default function FichaRepuesto({
   catalogo: CatalogoInventario | null;
   puedeEditar: boolean;
 }) {
-  const { repuestos, proveedores, movimientos, error, cargando, recargar } =
-    useRepuestos({ repuesto_id: id });
+  const {
+    repuestos,
+    proveedores,
+    movimientos,
+    error,
+    cargando,
+    reintentar,
+    recargar,
+  } = useRepuestos({ repuesto_id: id });
   const repuesto = repuestos?.find((r) => r.repuesto_id === id) ?? null;
   const conNombre: NombreRepuesto | null = repuesto ?? nombre;
 
@@ -56,12 +63,24 @@ export default function FichaRepuesto({
           <BadgeSinStock />
         ))
       }
-      volver={{ href: "/inventario/repuestos", texto: "Repuestos" }}
+      volver={{ href: "/inventario/repuestos", texto: "Volver a repuestos" }}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
-      onRecargar={recargar}
-      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
+      onReintentar={reintentar}
+      acciones={
+        repuesto &&
+        puedeEditar &&
+        catalogo && (
+          <RegistrarMovimientoRepuesto
+            repuesto={repuesto}
+            catalogo={catalogo}
+            proveedores={proveedores}
+            onProveedores={recargar}
+            onRegistrado={recargar}
+          />
+        )
+      }
     >
       {repuestos && !repuesto && !error && (
         <p className="text-sm text-muted-foreground">
@@ -92,17 +111,6 @@ export default function FichaRepuesto({
               <p className="py-2 text-sm text-muted-foreground">
                 No hay en ningún sitio. Lo que llega se registra con un ingreso.
               </p>
-            )}
-            {puedeEditar && catalogo && (
-              <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
-                <RegistrarMovimientoRepuesto
-                  repuesto={repuesto}
-                  catalogo={catalogo}
-                  proveedores={proveedores}
-                  onProveedores={recargar}
-                  onRegistrado={recargar}
-                />
-              </div>
             )}
           </Tarjeta>
 
@@ -137,9 +145,6 @@ export default function FichaRepuesto({
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
             <BookOpen className="h-4 w-4 text-primary/60" aria-hidden />
             Libro
-            <span className="text-xs font-normal text-muted-foreground">
-              Horas de Buenos Aires
-            </span>
           </h2>
           <TablaMovimientosStock
             movimientos={movimientos}

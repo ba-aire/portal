@@ -1,3 +1,4 @@
+import { plazoAlVencimiento } from "@/lib/inventario/cilindros/presentacion";
 import type { LineaRepuesto, Movimiento } from "@/lib/inventario/models";
 import { nombreDeSitio } from "@/lib/inventario/repuestos/presentacion";
 import { tituloEquipo } from "@/lib/inventario/titulos";
@@ -244,6 +245,19 @@ export function historiaDelEquipo(
   return historia;
 }
 
+/**
+ * El mantenimiento que muestra la ficha de un equipo: el abierto, si hay uno; si
+ * no, el que empezó último. Los anulados no cuentan.
+ */
+export function ultimoMantenimiento(
+  mantenimientos: Mantenimiento[],
+): Mantenimiento | null {
+  const vigentes = mantenimientos
+    .filter((m) => !m.anulado)
+    .sort((a, b) => Date.parse(b.inicio) - Date.parse(a.inicio));
+  return vigentes.find((m) => m.abierto) ?? vigentes[0] ?? null;
+}
+
 // ---- Lo que está afuera ------------------------------------------------------------
 
 const diaBuenosAires = (d: Date) =>
@@ -258,6 +272,22 @@ export function diasDesde(iso: string, ahora = new Date()): number {
       Date.parse(diaBuenosAires(new Date(iso)))) /
       86_400_000,
   );
+}
+
+/**
+ * Hace cuánto fue: «hoy», «ayer», «hace 12 días», «hace 1 año y 2 meses». Con
+ * la misma cuenta que el vencimiento de un cilindro: en días hasta los dos
+ * meses, después en meses y años enteros, sin redondear para arriba.
+ */
+export function textoHace(iso: string, ahora = new Date()): string {
+  const n = diasDesde(iso, ahora);
+  if (n === 0) return "hoy";
+  if (n === 1) return "ayer";
+  const lapso = plazoAlVencimiento({
+    dias_para_vencer: -n,
+    vence_el: diaBuenosAires(new Date(iso)),
+  });
+  return `hace ${lapso}`;
 }
 
 /** «Desde hoy», «Lleva 1 día», «Lleva 40 días». */

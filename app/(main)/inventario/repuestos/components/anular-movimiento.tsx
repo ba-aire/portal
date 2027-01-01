@@ -62,7 +62,7 @@ export default function AnularMovimientoStock({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost" size="xs">
           <Undo2 className="h-4 w-4" />
           Anular
         </Button>

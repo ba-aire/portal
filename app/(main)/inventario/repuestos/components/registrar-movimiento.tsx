@@ -192,13 +192,12 @@ export default function RegistrarMovimientoRepuesto({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        {/* Un verbo y un sustantivo, como «Cambiar ubicación o estado» de
+        {/* Un verbo y un sustantivo, como «Registrar mantenimiento» de
             los equipos; en la fila de la tabla, el verbo solo (`compacto`). */}
         {compacto ? (
           <Button
             variant="ghost"
-            size="sm"
-            className="h-7 gap-1.5 px-2"
+            size="xs"
             title="Registrar movimiento"
             aria-label={`Registrar movimiento del repuesto ${repuesto.marca} ${repuesto.numero_parte}`}
           >
@@ -206,7 +205,7 @@ export default function RegistrarMovimientoRepuesto({
             <span className={claseTexto}>Registrar</span>
           </Button>
         ) : (
-          <Button variant="ghost" size="sm">
+          <Button variant="outline" size="sm">
             <ArrowRightLeft className="h-4 w-4" />
             Registrar movimiento
           </Button>

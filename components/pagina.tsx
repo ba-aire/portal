@@ -29,7 +29,9 @@ export function Pagina({
 }) {
   return (
     <div className="flex flex-1 flex-col">
-      <div className={cn(MARGEN_ENCABEZADO, "pb-4")}>{encabezado}</div>
+      <div className={cn("@container/marco", MARGEN_ENCABEZADO, "pb-4")}>
+        {encabezado}
+      </div>
       <div className={cn(HOJA, "flex-1 space-y-6")}>{children}</div>
     </div>
   );

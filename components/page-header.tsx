@@ -5,8 +5,9 @@ interface PageHeaderProps {
   title: string;
   description?: ReactNode;
   /**
-   * Controles que van en la fila del título, contra el margen derecho (el
-   * selector de índice del ICA). La bajada queda debajo de los dos.
+   * Los botones de la página, arriba a la derecha, en la fila del título
+   * (BAIRE-188). El principal va último, contra el borde; los demás, a su
+   * izquierda. Los que usan los filtros van con ellos, no acá.
    */
   acciones?: ReactNode;
   /**
@@ -20,13 +21,16 @@ interface PageHeaderProps {
    */
   mayusculas?: boolean;
   /**
-   * Las acciones quedan siempre en la fila del título, arriba a la derecha, y
-   * el título se parte en renglones si hace falta. Para botones chicos (el
-   * inventario: Actualizar y «Dar de alta»): en un teléfono, partidos debajo
-   * del título quedaban solos en un renglón, entre el título y su bajada. Sin
-   * esto, como en el ICA, las acciones anchas bajan debajo del título.
+   * `false` solo en el ICA: sus controles son anchos y, si no entran, bajan
+   * debajo del título. En las demás páginas el botón no cambia de lugar: el
+   * título se parte en renglones.
    */
   accionesAlLado?: boolean;
+  /**
+   * Las fichas tienen varios botones: en un marco de menos de 860 px no entran
+   * junto al título y van debajo de la bajada, el principal primero.
+   */
+  variasAcciones?: boolean;
   className?: string;
 }
 
@@ -67,7 +71,8 @@ export function PageHeader({
   acciones = null,
   insignia = null,
   mayusculas = true,
-  accionesAlLado = false,
+  accionesAlLado = true,
+  variasAcciones = false,
   className,
 }: PageHeaderProps) {
   const h1 = (
@@ -81,40 +86,60 @@ export function PageHeader({
       {title}
     </h1>
   );
-  const titulo =
-    insignia || accionesAlLado ? (
-      // min-h-8: el alto de los botones de al lado, para que un título de un
-      // renglón quede centrado con ellos.
+  const bajada = description && (
+    // Hasta 80 letras por renglón: de borde a borde, en un monitor grande, no
+    // se lee y pasa por debajo de los botones.
+    <p
+      className={cn(
+        "col-span-2 max-w-[80ch] text-pretty text-primary/70",
+        ESCALA_BAJADA,
+      )}
+    >
+      {description}
+    </p>
+  );
+  if (!accionesAlLado) {
+    return (
+      <header className={cn("flex flex-col gap-1", className)}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          {h1}
+          {acciones}
+        </div>
+        {bajada}
+      </header>
+    );
+  }
+  return (
+    <header
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1",
+        className,
+      )}
+    >
+      {/* min-h-8: el alto de los botones, también sin botones: el título queda a
+          la misma altura en todas las páginas. */}
       <div
         className={cn(
-          "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1",
-          accionesAlLado && "min-h-8 flex-1",
+          "flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1",
+          (!acciones || variasAcciones) && "col-span-2",
+          variasAcciones && acciones && "@min-[860px]/marco:col-span-1",
         )}
       >
         {h1}
         {insignia}
       </div>
-    ) : (
-      h1
-    );
-  return (
-    <header className={cn("flex flex-col gap-1", className)}>
-      {acciones && accionesAlLado ? (
-        <div className="flex items-start justify-between gap-x-3">
-          {titulo}
-          <div className="shrink-0">{acciones}</div>
-        </div>
-      ) : acciones ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          {titulo}
+      {acciones && (
+        <div
+          className={cn(
+            "flex items-center gap-2",
+            variasAcciones &&
+              "order-last col-span-2 mt-2 flex-row-reverse flex-wrap-reverse justify-end @min-[860px]/marco:order-none @min-[860px]/marco:col-span-1 @min-[860px]/marco:mt-0 @min-[860px]/marco:flex-row @min-[860px]/marco:flex-nowrap",
+          )}
+        >
           {acciones}
         </div>
-      ) : (
-        titulo
       )}
-      {description && (
-        <p className={cn("text-primary/70", ESCALA_BAJADA)}>{description}</p>
-      )}
+      {bajada}
     </header>
   );
 }

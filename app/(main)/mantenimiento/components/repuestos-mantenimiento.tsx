@@ -99,7 +99,7 @@ export default function RepuestosMantenimiento({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="outline" size="sm">
           <Package className="h-4 w-4" />
           Repuestos
         </Button>
