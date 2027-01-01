@@ -71,93 +71,101 @@ export default function Station({
       <div
         data-vista={vista}
         className={cn(
-          "flex flex-1 flex-col gap-3 p-4 md:p-6",
+          "flex flex-1 flex-col",
           // Si el contenido no entra, scrollea la página y no la Cabina.
           data &&
             "ancha:min-h-[max(640px,calc(100dvh-1.5rem))] ancha:flex-none",
         )}
       >
-        <EncabezadoEstacion
-          location={location}
-          posiciones={posiciones}
-          recibido={recibido}
-          cortado={cortado}
-          vista={vista}
-          onVista={setVista}
-        />
+        <div className="shrink-0 px-4 pb-3 pt-4 md:px-6 md:pt-6">
+          <EncabezadoEstacion
+            location={location}
+            posiciones={posiciones}
+            recibido={recibido}
+            cortado={cortado}
+            vista={vista}
+            onVista={setVista}
+          />
+        </div>
 
-        {!data && (
-          <div
-            role="status"
-            className="flex flex-1 flex-col items-center justify-center gap-3 text-center"
-          >
-            {cortado ? (
-              <AlertCircle aria-hidden className="size-12 text-destructive" />
-            ) : (
-              <Loader2
-                aria-hidden
-                className="size-12 animate-spin text-primary"
-              />
-            )}
-            <h2
-              className={cn(
-                "font-bold",
-                ESCALA_ESTADO,
-                cortado ? "text-destructive" : "text-primary",
-              )}
+        {/* Todo lo demás, en una hoja punteada de borde a borde: sus márgenes
+            son los de la página y las tarjetas quedan alineadas con el título. */}
+        <div className="hoja-punteada flex min-h-0 flex-1 flex-col rounded-t-2xl border-t border-border p-4 md:px-6 md:pb-6 md:pt-5">
+          {!data && (
+            <div
+              role="status"
+              className="flex flex-1 flex-col items-center justify-center gap-3 text-center"
             >
-              {cortado ? "No llegan las lecturas" : "Conectando…"}
-            </h2>
-            {cortado && (
-              <p className={cn("text-tenue", ESCALA_ESTADO_MENSAJE)}>
-                La página sigue intentando conectarse.
-              </p>
-            )}
-          </div>
-        )}
-
-        {data && recibido != null && (
-          <div
-            className={cn(
-              "flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4",
-              proporcional && "columna-derecha-proporcional",
-            )}
-          >
-            {frentes ? (
-              <GrillaFrentes tarjetas={tarjetas} historia={historia} />
-            ) : (
-              <Lecturas
-                tarjetas={tarjetas}
-                historia={historia}
-                dias={dias}
-                ahora={recibido}
-              />
-            )}
-            <aside
-              aria-label={frentes ? "Meteorológica" : "Meteorológica y cabina"}
-              className={cn(
-                "grid min-h-0 min-w-0 content-start gap-4 mediana:grid-cols-2 ancha:flex ancha:flex-col",
-                !frentes && "ancha:gap-3",
-              )}
-            >
-              <Meteorologica
-                data={data}
-                instrumentos={instrumentos}
-                ahora={recibido}
-                frente={frentes}
-              />
-              {/* En Frentes van solo los equipos: la cabina se lee en la consola. */}
-              {!frentes && (
-                <Cabina
-                  data={data}
-                  instrumentos={instrumentos}
-                  tarjetas={tarjetas}
-                  cilindros={cilindros}
+              {cortado ? (
+                <AlertCircle aria-hidden className="size-12 text-destructive" />
+              ) : (
+                <Loader2
+                  aria-hidden
+                  className="size-12 animate-spin text-primary"
                 />
               )}
-            </aside>
-          </div>
-        )}
+              <h2
+                className={cn(
+                  "font-bold",
+                  ESCALA_ESTADO,
+                  cortado ? "text-destructive" : "text-primary",
+                )}
+              >
+                {cortado ? "No llegan las lecturas" : "Conectando…"}
+              </h2>
+              {cortado && (
+                <p className={cn("text-tenue", ESCALA_ESTADO_MENSAJE)}>
+                  La página sigue intentando conectarse.
+                </p>
+              )}
+            </div>
+          )}
+
+          {data && recibido != null && (
+            <div
+              className={cn(
+                "flex min-h-0 flex-1 flex-col gap-5 ancha:grid ancha:grid-cols-[minmax(0,1fr)_var(--riel)] ancha:gap-4",
+                proporcional && "columna-derecha-proporcional",
+              )}
+            >
+              {frentes ? (
+                <GrillaFrentes tarjetas={tarjetas} historia={historia} />
+              ) : (
+                <Lecturas
+                  tarjetas={tarjetas}
+                  historia={historia}
+                  dias={dias}
+                  ahora={recibido}
+                />
+              )}
+              <aside
+                aria-label={
+                  frentes ? "Meteorológica" : "Meteorológica y cabina"
+                }
+                className={cn(
+                  "grid min-h-0 min-w-0 content-start gap-4 mediana:grid-cols-2 ancha:flex ancha:flex-col",
+                  !frentes && "ancha:gap-3",
+                )}
+              >
+                <Meteorologica
+                  data={data}
+                  instrumentos={instrumentos}
+                  ahora={recibido}
+                  frente={frentes}
+                />
+                {/* En Frentes van solo los equipos: la cabina se lee en la consola. */}
+                {!frentes && (
+                  <Cabina
+                    data={data}
+                    instrumentos={instrumentos}
+                    tarjetas={tarjetas}
+                    cilindros={cilindros}
+                  />
+                )}
+              </aside>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
