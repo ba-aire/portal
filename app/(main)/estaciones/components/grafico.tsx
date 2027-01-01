@@ -2,6 +2,7 @@
 
 import { type PointerEvent, useState } from "react";
 import { ConSubindices, partesFormula } from "@/components/con-subindices";
+import { SUPERFICIE } from "@/components/pagina";
 import useTamano from "@/hooks/useTamano";
 import type { Dias } from "@/lib/location/dias";
 import type { Historia } from "@/lib/location/historia";
@@ -27,7 +28,7 @@ import { desdeCuando, TONO, textoEstado } from "./estado";
 import { diaMes, formatoValor, horaMinuto } from "./formato";
 import { Diario, SelectLimite } from "./grafico-diario";
 import { esAnormal, type LecturaDeEquipo, NOMBRE_LECTURA } from "./lecturas";
-import { Segmentos, SUPERFICIE } from "./seccion";
+import { Segmentos } from "./seccion";
 
 /**
  * El trazo de cada línea cuando hay tres: el color ya dice el estado del equipo,

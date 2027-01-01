@@ -3,13 +3,6 @@ import { cn } from "@/lib/utils";
 import { TEXTO } from "./escala";
 
 /**
- * Las tarjetas, el gráfico, Meteorológica y Cabina: blancas, con un borde gris muy
- * claro y una sombra, sin color. El estado lo dicen el valor y su texto.
- */
-export const SUPERFICIE =
-  "rounded-lg border border-border bg-white shadow-tarjeta";
-
-/**
  * El título de una sección, como en el resto del portal: en minúsculas y seminegrita,
  * 16 px si va suelto (Frentes) y 14 px dentro de una tarjeta, como los de las fichas
  * del inventario.
