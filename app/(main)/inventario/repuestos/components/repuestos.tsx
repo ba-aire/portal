@@ -35,13 +35,12 @@ import RegistrarMovimientoRepuesto from "./registrar-movimiento";
 import { SirvePara, StockResumido } from "./stock";
 import { useRepuestos } from "./use-repuestos";
 
-const ACCIONES = "w-px whitespace-nowrap pr-3";
-// Anchos del marco (`@container/marco`), como en Equipos: la tabla con el texto
-// de los botones pide ~855 px; sin él, ~740 (la descripción y «Sirve para» se
-// parten en líneas). Debajo, una tarjeta por repuesto.
-const SOLO_TABLA = "hidden @min-[760px]/marco:block";
-const SOLO_TARJETAS = "@min-[760px]/marco:hidden";
-const TEXTO_BOTON = "hidden @min-[870px]/marco:inline";
+// Anchos del marco (`@container/marco`), como en Equipos: la tabla pide
+// ~845 px; sin los íconos de los botones, ~805 (la descripción y «Sirve para»
+// se parten en líneas). Debajo, una tarjeta por repuesto.
+const SOLO_TABLA = "hidden @min-[810px]/marco:block";
+const SOLO_TARJETAS = "@min-[810px]/marco:hidden";
+const ACCIONES = "w-px whitespace-nowrap @max-[850px]/marco:[&_svg]:hidden";
 
 /** «12 repuestos: 3 sin stock». */
 function resumen(visibles: Repuesto[], total: number) {
@@ -272,13 +271,11 @@ export default function Repuestos({
                           onProveedores={recargar}
                           onRegistrado={recargar}
                           compacto
-                          claseTexto={TEXTO_BOTON}
                         />
                       )}
                       <BotonVerFicha
                         href={`/inventario/repuestos/${r.repuesto_id}`}
                         de={`del repuesto ${r.marca} ${r.numero_parte}`}
-                        claseTexto={TEXTO_BOTON}
                       />
                     </div>
                   </TableCell>

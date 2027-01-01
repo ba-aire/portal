@@ -24,7 +24,7 @@ export function Content() {
     CODIGOS_ESTACION.map((c) => [urlEstacion(c), avisos[c]]),
   );
   return (
-    <SidebarContent>
+    <SidebarContent className="scroll-menu">
       <SidebarGroup>
         <Menu items={ica} />
         <MenuSub

@@ -69,23 +69,15 @@ function UbicacionCelda({
  * estado y los botones. Si no entra, la tabla se desplaza de costado.
  */
 /** «Ver ficha», al final de la fila o de la tarjeta. */
-function BotonFicha({
-  instrumento: i,
-  claseTexto,
-}: {
-  instrumento: Instrumento;
-  /** La tabla esconde el texto si no entra: queda el ícono, con su título. */
-  claseTexto?: string;
-}) {
+function BotonFicha({ instrumento: i }: { instrumento: Instrumento }) {
   return (
     <Button variant="outline" size="xs" asChild>
       <Link
         href={`/inventario/equipos/${i.instrument_id}`}
-        title="Ver ficha"
         aria-label={`Ver ficha de ${i.marca} ${i.modelo} ${i.serie}`}
       >
         <FileText />
-        <span className={claseTexto}>Ver ficha</span>
+        Ver ficha
       </Link>
     </Button>
   );
@@ -134,19 +126,18 @@ function TarjetaEquipo({
   );
 }
 
-const COLUMNA = "whitespace-nowrap pr-3";
-const ACCIONES = "w-px whitespace-nowrap pr-3";
+const COLUMNA = "whitespace-nowrap";
 
 // Los anchos son los del marco (`@container/marco`, su ancho sin el padding),
-// no los de la ventana: con la barra lateral abierta el marco es 280 px más
-// angosto. La tabla con el texto de los botones («Cambiar», «Ver ficha») pide ~1055 px; sin él, ~940.
-// Debajo de eso no entra: una tarjeta por equipo. Con la barra abierta: 1440
-// lleva texto, 1366 y 1280 solo íconos, 1024 tarjetas.
+// no los de la ventana: con la barra lateral abierta el marco es ~308 px más
+// angosto. Medidos con Segoe UI y la barra de desplazamiento de Windows: la
+// tabla pide ~945 px; sin los íconos de los botones, ~900. El texto de los
+// botones no se esconde nunca: si falta lugar se va el ícono. Con la barra
+// abierta, 1280 y 1366 llevan los dos y 1024 tarjetas.
 /** Desde este ancho del marco, la tabla; debajo, las tarjetas. */
-const SOLO_TABLA = "hidden @min-[940px]/marco:block";
-const SOLO_TARJETAS = "@min-[940px]/marco:hidden";
-/** El texto de los botones de la fila: debajo de este ancho, solo el ícono. */
-const TEXTO_BOTON = "hidden @min-[1060px]/marco:inline";
+const SOLO_TABLA = "hidden @min-[910px]/marco:block";
+const SOLO_TARJETAS = "@min-[910px]/marco:hidden";
+const ACCIONES = "w-px whitespace-nowrap @max-[950px]/marco:[&_svg]:hidden";
 
 /** Todos los equipos en una tabla, con filtros. Cada uno lleva a su ficha. */
 export default function Equipos({
@@ -370,9 +361,9 @@ export default function Equipos({
                   <TableCell className={`${COLUMNA} font-mono text-xs`}>
                     {i.serie}
                   </TableCell>
-                  <TableCell className={COLUMNA}>
-                    {nombreClase(i.clase)}
-                  </TableCell>
+                  {/* La única que se parte en dos renglones si falta lugar
+                      («Generador de aire cero»). */}
+                  <TableCell>{nombreClase(i.clase)}</TableCell>
                   {/* Sin fechas «desde»: la lista queda limpia y la ficha
                       tiene desde cuándo está en cada sitio y en cada estado. */}
                   <TableCell className={COLUMNA}>
@@ -390,10 +381,9 @@ export default function Equipos({
                           catalogo={catalogo}
                           onRegistrado={recargar}
                           compacto
-                          claseTexto={TEXTO_BOTON}
                         />
                       )}
-                      <BotonFicha instrumento={i} claseTexto={TEXTO_BOTON} />
+                      <BotonFicha instrumento={i} />
                     </div>
                   </TableCell>
                 </TableRow>

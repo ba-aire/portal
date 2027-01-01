@@ -84,7 +84,10 @@ export default function CerrarMantenimiento({
       faltaResolver(pendientes, resolucion) === null,
       faltaResolver(pendientes, resolucion) ?? "",
     ],
-    [faltaEnFilas(filas) === null, faltaEnFilas(filas) ?? ""],
+    [
+      faltaEnFilas(filas, ["consumo"]) === null,
+      faltaEnFilas(filas, ["consumo"]) ?? "",
+    ],
   ]);
 
   const abrir = (v: boolean) => {

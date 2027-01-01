@@ -5,24 +5,22 @@ import { Button } from "@/components/ui/button";
 
 /**
  * «Ver ficha», al final de la fila o de la tarjeta de cualquier lista del
- * inventario. En la fila, `claseTexto` esconde el texto si no entra: queda el
- * ícono, con su título y su nombre accesible.
+ * inventario. En la fila, si falta lugar la tabla esconde el ícono, nunca el
+ * texto.
  */
 export function BotonVerFicha({
   href,
   de,
-  claseTexto,
 }: {
   href: string;
   /** Qué ficha abre, para el lector de pantalla: «del cilindro DEV-CO-0001». */
   de: string;
-  claseTexto?: string;
 }) {
   return (
     <Button variant="outline" size="xs" asChild>
-      <Link href={href} title="Ver ficha" aria-label={`Ver ficha ${de}`}>
+      <Link href={href} aria-label={`Ver ficha ${de}`}>
         <FileText />
-        <span className={claseTexto}>Ver ficha</span>
+        Ver ficha
       </Link>
     </Button>
   );

@@ -68,7 +68,10 @@ export default function RepuestosMantenimiento({
   const falta = faltante([
     requisitoInstante(iso),
     [filas.length > 0, "Agregá algún repuesto."],
-    [faltaEnFilas(filas) === null, faltaEnFilas(filas) ?? ""],
+    [
+      faltaEnFilas(filas, acciones) === null,
+      faltaEnFilas(filas, acciones) ?? "",
+    ],
   ]);
 
   const abrir = (v: boolean) => {

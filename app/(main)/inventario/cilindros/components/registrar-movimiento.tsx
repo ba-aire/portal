@@ -71,15 +71,12 @@ export default function RegistrarMovimientoCilindro({
   catalogo,
   onRegistrado,
   compacto = false,
-  claseTexto,
 }: {
   cilindro: Cilindro;
   catalogo: CatalogoInventario;
   onRegistrado: () => void;
   /** Con el texto corto, para la fila de la tabla o la tarjeta. */
   compacto?: boolean;
-  /** Clases del texto del botón compacto: la tabla lo esconde si no entra. */
-  claseTexto?: string;
 }) {
   const tipos = movimientosPosiblesCilindro(cilindro);
   const [abierto, setAbierto] = useState(false);
@@ -148,7 +145,7 @@ export default function RegistrarMovimientoCilindro({
             aria-label={`Registrar movimiento del cilindro ${cilindro.numero_cilindro}`}
           >
             <ArrowRightLeft />
-            <span className={claseTexto}>Registrar</span>
+            Registrar
           </Button>
         ) : (
           <Button variant="outline" size="sm">

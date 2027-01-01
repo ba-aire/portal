@@ -380,3 +380,39 @@
   background-color: #e5e7eb;
   color: #111827;
 }
+
+/* El scroll del menú, cuando no entra a lo alto (una notebook): la barra del
+   sistema es blanca, de 15 px, y cortaba el navy. Va en el margen derecho de
+   los ítems, con el lugar siempre reservado, así no se corren al aparecer.
+   Blanco al 40 %: 3,4:1 sobre el navy (WCAG 1.4.11). */
+@supports selector(::-webkit-scrollbar) {
+  .scroll-menu {
+    scrollbar-gutter: stable;
+  }
+  .scroll-menu > [data-sidebar="group"] {
+    padding-right: 0;
+  }
+  .scroll-menu::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scroll-menu::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-menu::-webkit-scrollbar-thumb {
+    /* El borde transparente la deja de 4 px, sin achicar dónde se agarra. */
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-color: rgb(255 255 255 / 0.4);
+    background-clip: padding-box;
+  }
+  .scroll-menu::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(255 255 255 / 0.6);
+  }
+}
+/* Firefox no tiene esas partes: fina y con los mismos colores. */
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-menu {
+    scrollbar-color: rgb(255 255 255 / 0.4) transparent;
+    scrollbar-width: thin;
+  }
+}
