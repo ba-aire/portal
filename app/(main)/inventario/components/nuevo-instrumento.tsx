@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
+import { BotonPrincipal } from "@/components/boton-principal";
 import {
   Dialog,
   DialogContent,
@@ -30,7 +31,6 @@ import {
   ahoraBuenosAires,
   buenosAiresAIso,
 } from "@/lib/inventario/presentacion";
-import { BotonDarDeAlta } from "./boton-alta";
 import { CampoInstante, CampoMotivo } from "./campos";
 
 // marca y modelo viajan juntos en el valor del select: "THERMO|42i".
@@ -119,7 +119,7 @@ export default function NuevoInstrumento({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <BotonDarDeAlta />
+        <BotonPrincipal texto="Dar de alta" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>

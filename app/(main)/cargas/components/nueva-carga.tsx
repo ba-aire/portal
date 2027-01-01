@@ -1,10 +1,10 @@
 "use client";
 
-import { AlertTriangle, Eye, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, Eye, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
-import { Button } from "@/components/ui/button";
+import { BotonPrincipal } from "@/components/boton-principal";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -195,10 +195,7 @@ export default function NuevaCarga({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Upload className="h-4 w-4" />
-          Nueva carga
-        </Button>
+        <BotonPrincipal texto="Nueva carga" />
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>

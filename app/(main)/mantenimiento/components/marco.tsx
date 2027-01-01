@@ -5,14 +5,13 @@ import type { ComponentProps } from "react";
 import MarcoInventario, { type Vista } from "../../inventario/components/marco";
 
 // Las vistas de Mantenimiento (BAIRE-117): lo que está afuera o abierto, y el
-// registro de todo. Cada mantenimiento tiene su ficha, que marca «Registro».
+// registro de todo.
 const VISTAS: Vista[] = [
   { title: "En service", url: "/mantenimiento/en-service", icon: Truck },
   {
     title: "Registro",
     url: "/mantenimiento/registro",
     icon: ClipboardList,
-    subrutas: true,
   },
 ];
 

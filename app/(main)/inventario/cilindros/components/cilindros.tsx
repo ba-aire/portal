@@ -160,7 +160,7 @@ export default function Cilindros({
   return (
     <MarcoInventario
       titulo="Cilindros"
-      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. Debajo de cada vencimiento dice cuánto falta: en naranja si vence en ${PLAZO_PRONTO}, en rojo si ya venció.`}
+      descripcion="Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado."
       catalogo={catalogo}
       cargando={cargando}
       error={error}

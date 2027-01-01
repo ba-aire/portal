@@ -182,6 +182,7 @@ export default function IcaPanel() {
       <PageHeader
         title="Índice de calidad del aire"
         description={INDICES[indice].descripcion}
+        accionesAlLado={false}
         acciones={
           <div className="flex flex-wrap items-stretch gap-2">
             {/* Los dos índices no se mezclan: se elige uno y toda la pantalla

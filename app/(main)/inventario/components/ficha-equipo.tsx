@@ -78,12 +78,36 @@ export default function FichaEquipo({
       insignia={
         equipo && <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
       }
-      volver={{ href: "/inventario/equipos", texto: "Equipos" }}
+      volver={{ href: "/inventario/equipos", texto: "Volver a equipos" }}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
       onReintentar={reintentar}
-      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
+      acciones={
+        equipo &&
+        puedeEditar &&
+        catalogo &&
+        instrumentos &&
+        !deBaja && (
+          <>
+            <DarDeBaja instrumento={equipo} onRegistrado={recargar} />
+            <RegistrarMantenimiento
+              catalogo={catalogo}
+              instrumentos={instrumentos}
+              repuestos={repuestos}
+              instrumento={equipo}
+              onRegistrado={recargar}
+              boton="ficha"
+            />
+            <CambiarEstado
+              instrumento={equipo}
+              instrumentos={instrumentos}
+              catalogo={catalogo}
+              onRegistrado={recargar}
+            />
+          </>
+        )
+      }
     >
       {instrumentos && !equipo && !error && (
         <p className="text-sm text-muted-foreground">
@@ -95,7 +119,7 @@ export default function FichaEquipo({
 
       {equipo && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Tarjeta titulo="Dónde está y en qué estado" icono={MapPin}>
+          <Tarjeta titulo="Ubicación y estado" icono={MapPin}>
             <dl className="divide-y divide-border">
               {/* El sitio, y el estado aparte: qué hace ahí («Midiendo NOx»,
                   «A prueba (O3)»), que la base deduce del sitio y del puesto
@@ -167,25 +191,6 @@ export default function FichaEquipo({
                 Sin ubicar: se dio de alta o se retiró sin decir a dónde fue.
                 «Cambiar ubicación o estado» registra dónde está y qué hace ahí.
               </p>
-            )}
-            {puedeEditar && catalogo && instrumentos && !deBaja && (
-              <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
-                <CambiarEstado
-                  instrumento={equipo}
-                  instrumentos={instrumentos}
-                  catalogo={catalogo}
-                  onRegistrado={recargar}
-                />
-                <RegistrarMantenimiento
-                  catalogo={catalogo}
-                  instrumentos={instrumentos}
-                  repuestos={repuestos}
-                  instrumento={equipo}
-                  onRegistrado={recargar}
-                  boton="ficha"
-                />
-                <DarDeBaja instrumento={equipo} onRegistrado={recargar} />
-              </div>
             )}
           </Tarjeta>
 

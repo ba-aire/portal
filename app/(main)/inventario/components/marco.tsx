@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { Cargando, ErrorLectura } from "@/components/lectura";
 import { PageHeader } from "@/components/page-header";
 import { HOJA, MARGEN_ENCABEZADO } from "@/components/pagina";
+import { Button } from "@/components/ui/button";
 import type { CatalogoInventario } from "@/lib/inventario/models";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +26,6 @@ export type Vista = {
   title: string;
   url: string;
   icon: LucideIcon;
-  /** Si la pestaña queda marcada en las páginas que cuelgan de su url. */
-  subrutas?: boolean;
 };
 
 const VISTAS: Vista[] = [
@@ -34,20 +33,16 @@ const VISTAS: Vista[] = [
     title: "Equipos",
     url: "/inventario/equipos",
     icon: HardDrive,
-    // La ficha de cada equipo (/inventario/equipos/12) marca esta pestaña.
-    subrutas: true,
   },
   {
     title: "Cilindros",
     url: "/inventario/cilindros",
     icon: Cylinder,
-    subrutas: true,
   },
   {
     title: "Repuestos",
     url: "/inventario/repuestos",
     icon: Package,
-    subrutas: true,
   },
 ];
 
@@ -78,8 +73,8 @@ export default function MarcoInventario({
   titulo: string;
   descripcion: ReactNode;
   /**
-   * La lista de la que cuelga una ficha: un link arriba del título («← Equipos»),
-   * el lugar donde se lo busca para volver. Reemplaza a las migas.
+   * Solo en una ficha: la lista de la que cuelga, como botón arriba del título
+   * («← Volver a equipos»). Con esto no se muestran las pestañas.
    */
   volver?: { href: string; texto: string };
   /** El estado, junto al título (ver PageHeader). */
@@ -100,13 +95,18 @@ export default function MarcoInventario({
    * quedaría muy poco alto.
    */
   llenarAlto?: boolean;
-  /** Los botones de la vista (el alta). */
+  /** Los botones de la página: el alta de una lista, o los de una ficha. */
   acciones?: ReactNode;
   children: ReactNode;
 }) {
   const ruta = usePathname();
-  const activa = (url: string, subrutas?: boolean) =>
-    ruta === url || (subrutas === true && ruta.startsWith(`${url}/`));
+  // Las pestañas son las listas del módulo: adentro de una ficha no van.
+  const conPestanas = !volver && vistas.length > 1;
+  // En un marco angosto, solo el ícono; el texto queda para el lector de
+  // pantalla. Va en la fila del título para no correr la lista.
+  const leyendo = cargando && !error && (
+    <Cargando textoClassName="sr-only @min-[640px]/marco:not-sr-only" />
+  );
 
   return (
     <div
@@ -121,39 +121,43 @@ export default function MarcoInventario({
         className={cn(
           "@container/marco relative z-1 flex flex-col gap-5",
           MARGEN_ENCABEZADO,
-          vistas.length > 1 ? "-mb-px" : "pb-4",
+          conPestanas ? "-mb-px" : "pb-4",
         )}
       >
-        <div className="space-y-1.5">
+        <div className="space-y-3">
           {volver && (
-            <Link
-              href={volver.href}
-              className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-accion hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              {volver.texto}
-            </Link>
+            <Button asChild variant="outline" size="xs">
+              <Link href={volver.href}>
+                <ArrowLeft aria-hidden />
+                {volver.texto}
+              </Link>
+            </Button>
           )}
           <PageHeader
             title={titulo}
             description={descripcion}
-            insignia={insignia}
+            insignia={
+              <>
+                {insignia}
+                {volver && leyendo}
+              </>
+            }
             mayusculas={!nombrePropio}
-            accionesAlLado
+            variasAcciones={volver !== undefined}
             acciones={
-              <div className="flex items-center gap-2">
-                {/* En un marco angosto, solo el ícono; el texto queda para el
-                    lector de pantalla. Va acá para no correr la lista. */}
-                {cargando && !error && (
-                  <Cargando textoClassName="sr-only @min-[640px]/marco:not-sr-only" />
-                )}
-                {acciones}
-              </div>
+              volver ? (
+                acciones
+              ) : (
+                <>
+                  {leyendo}
+                  {acciones}
+                </>
+              )
             }
           />
         </div>
 
-        {vistas.length > 1 && (
+        {conPestanas && (
           <nav aria-label={etiquetaVistas}>
             {/* En una fila siempre: partidas en dos, en un teléfono, la pestaña de
               abajo parecía de otro nivel. Si un día no entran, se desplazan. */}
@@ -162,12 +166,10 @@ export default function MarcoInventario({
                 <li key={v.url}>
                   <Link
                     href={v.url}
-                    aria-current={
-                      activa(v.url, v.subrutas) ? "page" : undefined
-                    }
+                    aria-current={ruta === v.url ? "page" : undefined}
                     className={cn(
                       "inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-2 text-sm font-medium transition-colors @min-[640px]/marco:px-3",
-                      activa(v.url, v.subrutas)
+                      ruta === v.url
                         ? "border-primary text-primary"
                         : "border-transparent text-muted-foreground hover:text-primary",
                     )}

@@ -63,12 +63,24 @@ export default function FichaRepuesto({
           <BadgeSinStock />
         ))
       }
-      volver={{ href: "/inventario/repuestos", texto: "Repuestos" }}
+      volver={{ href: "/inventario/repuestos", texto: "Volver a repuestos" }}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
       onReintentar={reintentar}
-      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
+      acciones={
+        repuesto &&
+        puedeEditar &&
+        catalogo && (
+          <RegistrarMovimientoRepuesto
+            repuesto={repuesto}
+            catalogo={catalogo}
+            proveedores={proveedores}
+            onProveedores={recargar}
+            onRegistrado={recargar}
+          />
+        )
+      }
     >
       {repuestos && !repuesto && !error && (
         <p className="text-sm text-muted-foreground">
@@ -99,17 +111,6 @@ export default function FichaRepuesto({
               <p className="py-2 text-sm text-muted-foreground">
                 No hay en ningún sitio. Lo que llega se registra con un ingreso.
               </p>
-            )}
-            {puedeEditar && catalogo && (
-              <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
-                <RegistrarMovimientoRepuesto
-                  repuesto={repuesto}
-                  catalogo={catalogo}
-                  proveedores={proveedores}
-                  onProveedores={recargar}
-                  onRegistrado={recargar}
-                />
-              </div>
             )}
           </Tarjeta>
 

@@ -105,7 +105,7 @@ export default function EnService({
   return (
     <MarcoMantenimiento
       titulo="Mantenimiento"
-      descripcion="Los equipos que están en el laboratorio o en el service, desde cuándo y por qué, y los mantenimientos que siguen abiertos. La vuelta de un equipo se registra con «Cambiar ubicación o estado», que cierra su mantenimiento."
+      descripcion="Los equipos en el laboratorio o en el service y los mantenimientos abiertos. La vuelta de un equipo se registra con «Cambiar ubicación o estado»."
       catalogo={catalogo}
       cargando={cargando}
       error={error}

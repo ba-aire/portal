@@ -150,11 +150,41 @@ export default function FichaMantenimiento({
       }
       descripcion={m ? queSeMantuvo(m) : "Qué se hizo, dónde y con qué."}
       insignia={estado && <BadgeMantenimiento estado={estado} />}
-      volver={{ href: "/mantenimiento/registro", texto: "Registro" }}
+      volver={{ href: "/mantenimiento/registro", texto: "Volver al registro" }}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
       onReintentar={reintentar}
+      acciones={
+        editable && (
+          <>
+            <ConMotivo accion="anular" mantenimiento={m} onHecho={recargar} />
+            {m.abierto && (
+              <>
+                <RepuestosMantenimiento
+                  mantenimiento={m}
+                  catalogo={catalogo}
+                  repuestos={repuestos}
+                  onRegistrado={recargar}
+                />
+                <CerrarMantenimiento
+                  mantenimiento={m}
+                  catalogo={catalogo}
+                  repuestos={repuestos}
+                  onCerrado={recargar}
+                />
+              </>
+            )}
+            {!m.abierto && m.tipo !== "configuracion" && (
+              <ConMotivo
+                accion="reabrir"
+                mantenimiento={m}
+                onHecho={recargar}
+              />
+            )}
+          </>
+        )
+      }
     >
       {m && (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -229,38 +259,6 @@ export default function FichaMantenimiento({
                 </Dato>
               )}
             </dl>
-            {editable && (
-              <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
-                {m.abierto && (
-                  <>
-                    <CerrarMantenimiento
-                      mantenimiento={m}
-                      catalogo={catalogo}
-                      repuestos={repuestos}
-                      onCerrado={recargar}
-                    />
-                    <RepuestosMantenimiento
-                      mantenimiento={m}
-                      catalogo={catalogo}
-                      repuestos={repuestos}
-                      onRegistrado={recargar}
-                    />
-                  </>
-                )}
-                {!m.abierto && m.tipo !== "configuracion" && (
-                  <ConMotivo
-                    accion="reabrir"
-                    mantenimiento={m}
-                    onHecho={recargar}
-                  />
-                )}
-                <ConMotivo
-                  accion="anular"
-                  mantenimiento={m}
-                  onHecho={recargar}
-                />
-              </div>
-            )}
             {m.abierto && m.movimiento_salida_id !== null && (
               <p className="mt-1 text-sm text-muted-foreground">
                 Lo abrió la salida del equipo: se cierra solo cuando se registra

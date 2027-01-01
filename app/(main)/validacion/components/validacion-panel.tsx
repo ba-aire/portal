@@ -67,20 +67,18 @@ export default function ValidacionPanel({
   const parametros = catalogo?.parametros ?? [];
 
   return (
-    // El alta va en su propia fila, debajo de la bajada: en la misma fila que
-    // el título subía a la derecha o bajaba según el largo de la bajada y
-    // el ancho de la pantalla (BAIRE-143).
     <Pagina
       encabezado={
-        <div className="space-y-4">
-          <PageHeader
-            title="Validación de datos"
-            description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en el próximo procesamiento (cada 5 minutos): los promedios horarios y los datos validados se recalculan sin borrar nada."
-          />
-          {puedeEditar && catalogo && (
-            <NuevaRevision catalogo={catalogo} onRegistrada={recargar} />
-          )}
-        </div>
+        <PageHeader
+          title="Validación de datos"
+          description="Minutos invalidados, y alarmas o mantenimiento reincorporados a mano. Se aplican en el próximo procesamiento (cada 5 minutos), sin borrar nada."
+          acciones={
+            puedeEditar &&
+            catalogo && (
+              <NuevaRevision catalogo={catalogo} onRegistrada={recargar} />
+            )
+          }
+        />
       }
     >
       {!catalogo && (

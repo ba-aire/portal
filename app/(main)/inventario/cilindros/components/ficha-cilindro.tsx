@@ -94,12 +94,23 @@ export default function FichaCilindro({
           </div>
         )
       }
-      volver={{ href: "/inventario/cilindros", texto: "Cilindros" }}
+      volver={{ href: "/inventario/cilindros", texto: "Volver a cilindros" }}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
       onReintentar={reintentar}
-      // Sin «Dar de alta»: es la acción de la lista, no de esta ficha.
+      acciones={
+        cilindro &&
+        puedeEditar &&
+        catalogo &&
+        !cilindro.de_baja && (
+          <RegistrarMovimientoCilindro
+            cilindro={cilindro}
+            catalogo={catalogo}
+            onRegistrado={recargar}
+          />
+        )
+      }
     >
       {cilindros && !cilindro && !error && (
         <p className="text-sm text-muted-foreground">
@@ -110,11 +121,11 @@ export default function FichaCilindro({
       )}
 
       {cilindro && (
-        // En dos columnas: «Dónde está» y «Cilindro» a la izquierda, el
+        // En dos columnas: «Ubicación y uso» y «Cilindro» a la izquierda, el
         // certificado (el más alto) a la derecha. En una, en ese orden de
-        // importancia: dónde está, el certificado, el cilindro.
+        // importancia: la ubicación, el certificado, el cilindro.
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Tarjeta titulo="Dónde está" icono={MapPin}>
+          <Tarjeta titulo="Ubicación y uso" icono={MapPin}>
             <dl className="divide-y divide-border">
               <Dato termino="Ubicación">
                 {cilindro.de_baja ? (
@@ -142,15 +153,6 @@ export default function FichaCilindro({
                 Dado de baja: no admite movimientos. Si fue un error, se anula
                 la baja desde la historia.
               </p>
-            )}
-            {puedeEditar && catalogo && !cilindro.de_baja && (
-              <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3 pb-1">
-                <RegistrarMovimientoCilindro
-                  cilindro={cilindro}
-                  catalogo={catalogo}
-                  onRegistrado={recargar}
-                />
-              </div>
             )}
           </Tarjeta>
 

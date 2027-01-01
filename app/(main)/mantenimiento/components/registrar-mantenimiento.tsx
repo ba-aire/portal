@@ -4,6 +4,7 @@ import { Loader2, Plus, Wrench } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
+import { BotonPrincipal } from "@/components/boton-principal";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -254,16 +255,7 @@ export default function RegistrarMantenimiento({
             Registrar mantenimiento
           </Button>
         ) : (
-          // Como «Dar de alta» en el inventario: 32 px, y solo el «+» si no entra.
-          <Button
-            size="sm"
-            aria-label="Registrar mantenimiento"
-            title="Registrar mantenimiento"
-            className="w-8 px-0 @min-[300px]/marco:w-auto @min-[300px]/marco:px-3"
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            <span className="hidden @min-[300px]/marco:inline">Registrar</span>
-          </Button>
+          <BotonPrincipal texto="Registrar" nombre="Registrar mantenimiento" />
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">

@@ -67,20 +67,16 @@ export default function CargasPanel({
       ?.display_name ?? codigo;
 
   return (
-    // El alta va en su propia fila, debajo de la bajada: en la misma fila que
-    // el título subía a la derecha o bajaba según el largo de la bajada y
-    // el ancho de la pantalla (BAIRE-143).
     <Pagina
       encabezado={
-        <div className="space-y-4">
-          <PageHeader
-            title="Carga manual de datos"
-            description="Promedios horarios ya validados que se cargan a mano, por ejemplo lo que se baja de un analizador después de un corte. La hora cargada reemplaza a la medida y se publica como validada en el próximo procesamiento (cada 5 minutos)."
-          />
-          {puedeEditar && catalogo && (
-            <NuevaCarga catalogo={catalogo} onCargada={recargar} />
-          )}
-        </div>
+        <PageHeader
+          title="Carga manual de datos"
+          description="Promedios horarios ya validados que se cargan a mano, por ejemplo después de un corte. La hora cargada reemplaza a la medida en el próximo procesamiento (cada 5 minutos)."
+          acciones={
+            puedeEditar &&
+            catalogo && <NuevaCarga catalogo={catalogo} onCargada={recargar} />
+          }
+        />
       }
     >
       {!catalogo && (
