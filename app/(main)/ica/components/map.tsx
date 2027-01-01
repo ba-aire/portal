@@ -1,9 +1,16 @@
 "use client";
 
-import type { Popup as PopupMaplibre, StyleSpecification } from "maplibre-gl";
+import type { Popup as PopupMaplibre } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: "Map" es el nombre del componente de react-map-gl
-import Map, { type MapRef, Marker, Popup } from "react-map-gl/maplibre";
+import Map, {
+  Layer,
+  type MapRef,
+  Marker,
+  Popup,
+  Source,
+} from "react-map-gl/maplibre";
+import { CALLES, ESTILO, ZONA, ZOOM_CALLES } from "@/lib/ica/mapa";
 import type { IcaCategoria, IcaEstacion, Indice } from "@/lib/ica/models";
 import {
   COLOR_SIN_DATO,
@@ -13,37 +20,12 @@ import {
 } from "@/lib/ica/presentacion";
 import { DetalleEstacion } from "./detalle-estacion";
 
-// El mapa es CONTEXTO: dónde está cada estación. Lo que informa son los
-// marcadores, así que el fondo va en gris y apagado para que los colores del
-// índice sean lo único con color en la pantalla.
-//
-// Siguen siendo las teselas raster de OpenStreetMap, sin saturación y aclaradas.
-// Un estilo vectorial pide elegir un proveedor de teselas (o servirlas desde la
-// VM) y sumarlo al CSP de proxy.ts; con esto no cambia ningún tercero.
-const ESTILO: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [
-    {
-      id: "osm",
-      type: "raster",
-      source: "osm",
-      paint: {
-        "raster-saturation": -1,
-        "raster-contrast": -0.15,
-        "raster-brightness-min": 0.25,
-        "raster-opacity": 0.85,
-      },
-    },
-  ],
-};
+// MapLibre arma el mapa en un worker, un archivo aparte que el bundler no encuentra
+// solo: así Next lo publica con el resto (lo pide su documentación).
+const WORKER = new URL(
+  "maplibre-gl/dist/maplibre-gl-worker.mjs",
+  import.meta.url,
+).toString();
 
 // El centro de la Ciudad, para ver las cuatro estaciones sin mover el mapa.
 const VISTA_INICIAL = { longitude: -58.42, latitude: -34.63, zoom: 11 };
@@ -74,6 +56,8 @@ export default function IcaMap({
   /** Los marcadores son de la hora anterior y la nueva todavía no llegó. */
   atenuado?: boolean;
 }) {
+  // Las calles comunes se piden la primera vez que alguien se acerca, y quedan.
+  const [cerca, setCerca] = useState(false);
   const [seleccionada, setSeleccionada] = useState<string | null>(null);
 
   // Una estación sin coordenadas en dim.stations no se dibuja: no se inventa
@@ -142,7 +126,24 @@ export default function IcaMap({
   }, [codigoActiva]);
 
   return (
-    <Map ref={mapa} initialViewState={VISTA_INICIAL} mapStyle={ESTILO}>
+    <Map
+      ref={mapa}
+      initialViewState={VISTA_INICIAL}
+      mapStyle={ESTILO}
+      workerUrl={WORKER}
+      maxBounds={ZONA}
+      maxZoom={17}
+      onZoom={(e) => {
+        if (!cerca && e.viewState.zoom >= ZOOM_CALLES) setCerca(true);
+      }}
+    >
+      {cerca && (
+        <Source id="calles" type="geojson" data={CALLES.data}>
+          {CALLES.capas.map(({ capa, debajoDe }) => (
+            <Layer key={capa.id} {...capa} beforeId={debajoDe} />
+          ))}
+        </Source>
+      )}
       {ubicadas.map((e) => {
         const fondo = e.color_hex ?? COLOR_SIN_DATO;
         return (

@@ -26,6 +26,13 @@
   }
 }
 
+/* El fondo de /estaciones: puntos gris claro cada 20 px sobre el gris de la página.
+   Son decorativos y tienen que quedar detrás de todo: un texto que pisa uno
+   conserva un contraste de 5,2:1. */
+.fondo-puntos {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='1.1' fill='%23d5dee4'/%3E%3C/svg%3E");
+}
+
 /* La columna derecha de /estaciones (la meteorológica y la cabina) es el 27 % del
    ancho en las dos vistas, con el menú abierto o cerrado: así las dos columnas crecen
    y se achican juntas (BAIRE-164). Nunca baja de 272 px (`--riel` de escala.ts) y
@@ -99,15 +106,9 @@
   --color-tenue: #435b69;
   --color-linea: #dce5ea;
 
-  /* El tema «Amarillo activo»: el amarillo de la marca es la acción principal y el
-     lugar del menú donde se está; lo elegido adentro de una página (la vista, el
-     período, la pestaña) va en navy. */
-  --color-accion: #ffcc00;
-  --color-accion-hover: #f5bf05;
-  --color-accion-borde: #bb8800;
   /* Los estados, cada uno con su fondo suave, su texto (al menos 4,5:1 sobre ese
      fondo) y su borde. Lo que pide atención (calibración, mantenimiento, por vencer)
-     va en naranja: el amarillo ya quiere decir «acción». */
+     va en naranja: el amarillo es la marca y el lugar del menú donde se está. */
   --color-ok: #1f8a8e;
   --color-ok-suave: #d6f7f1;
   --color-ok-fuerte: #005956;
@@ -160,8 +161,10 @@
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-activo: var(--color-accion);
-  --color-sidebar-activo-foreground: hsl(var(--primary));
+  /* El ítem del menú donde se está: el turquesa del hover, el doble de fuerte (24 %
+     contra 12 %), con la letra blanca y en negrita (7,5:1). */
+  --color-sidebar-activo: hsl(var(--secondary) / 0.24);
+  --color-sidebar-activo-foreground: #fff;
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
@@ -249,6 +252,7 @@
   /* Secondary Colors */
   --secondary: 172 58% 72%; /* Azul claro */
   --secondary-20: 172 58% 72% / 0.2;
+  --secondary-12: 172 58% 72% / 0.12;
   --secondary-30: 172 58% 72% / 0.3;
   --secondary-40: 172 58% 72% / 0.4;
   --secondary-50: 172 58% 72% / 0.5;
@@ -291,7 +295,7 @@
   --sidebar-foreground: var(--primary-foreground);
   --sidebar-primary: var(--secondary);
   --sidebar-primary-foreground: 0 0% 98%;
-  --sidebar-accent: var(--secondary-20);
+  --sidebar-accent: var(--secondary-12);
   --sidebar-accent-foreground: var(--secondary);
   --sidebar-border: var(--secondary-20);
   --sidebar-ring: var(--secondary);
@@ -309,6 +313,7 @@
   /* Secondary Colors */
   --secondary: 172 58% 72%; /* Azul claro */
   --secondary-20: 172 58% 72% / 0.2;
+  --secondary-12: 172 58% 72% / 0.12;
   --secondary-30: 172 58% 72% / 0.3;
   --secondary-40: 172 58% 72% / 0.4;
   --secondary-50: 172 58% 72% / 0.5;
@@ -344,7 +349,7 @@
   --sidebar-foreground: var(--primary-foreground);
   --sidebar-primary: var(--secondary);
   --sidebar-primary-foreground: 0 0% 98%;
-  --sidebar-accent: var(--secondary-20);
+  --sidebar-accent: var(--secondary-12);
   --sidebar-accent-foreground: var(--secondary);
   --sidebar-border: var(--secondary-20);
   --sidebar-ring: var(--secondary);

@@ -5,6 +5,7 @@ import {
   fetchCilindrosConectados,
   fetchInstrumentosVigentes,
 } from "@/lib/location/instrumentos";
+import { fetchPosiciones } from "@/lib/location/posiciones";
 import Station from "../components/station";
 
 export async function generateMetadata({
@@ -23,7 +24,8 @@ export async function generateMetadata({
 }
 
 // El inventario se lee una vez por carga de página: cambia cuando se muda un
-// equipo, no cada 5 s como los valores (que llegan por SSE). Si una consulta
+// equipo, no cada 5 s como los valores (que llegan por SSE), y lo mismo la
+// posición de las cabinas. Si una consulta
 // falla, la página sigue sin ese dato.
 async function oNada<T>(que: string, lectura: Promise<T>): Promise<T | null> {
   try {
@@ -41,9 +43,10 @@ export default async function StationDynamicPage({
 }) {
   const { location } = await params;
   if (!esEstacion(location)) notFound();
-  const [instrumentos, cilindros] = await Promise.all([
+  const [instrumentos, cilindros, posiciones] = await Promise.all([
     oNada("los instrumentos", fetchInstrumentosVigentes(location)),
     oNada("los cilindros", fetchCilindrosConectados(location)),
+    oNada("la posición de las cabinas", fetchPosiciones()),
   ]);
   return (
     // `key`: al pasar de una estación a otra la página se monta de nuevo, y no
@@ -53,6 +56,7 @@ export default async function StationDynamicPage({
       location={location}
       instrumentos={instrumentos}
       cilindros={cilindros ?? []}
+      posiciones={posiciones}
     />
   );
 }

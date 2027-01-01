@@ -8,11 +8,21 @@ import {
   EncabezadoEstacion,
   EnVivo,
 } from "@/app/(main)/estaciones/components/encabezado";
+import type { Posiciones } from "@/lib/location/mapa";
 
 const RECIBIDO = new Date("2026-12-31T14:20:05.000Z").getTime();
-const encabezado = (recibido: number | null) => (
+const POSICIONES = {
+  centenario: { lat: -34.61, lon: -58.44 },
+  catalinas: { lat: -34.63, lon: -58.37 },
+  cifa: { lat: -34.66, lon: -58.46 },
+};
+const encabezado = (
+  recibido: number | null,
+  posiciones: Posiciones | null = null,
+) => (
   <EncabezadoEstacion
     location="catalinas"
+    posiciones={posiciones}
     recibido={recibido}
     cortado={false}
     vista="lecturas"
@@ -67,9 +77,7 @@ describe("La lista de estaciones", () => {
     vi.unstubAllGlobals();
   });
 
-  it("pide los avisos al abrirse y lleva a cada estación", async () => {
-    await act(async () => raiz.render(encabezado(RECIBIDO)));
-    expect(fetch).not.toHaveBeenCalled();
+  const abrir = async () => {
     const boton = caja.querySelector<HTMLButtonElement>("h1 button");
     await act(async () => {
       boton?.focus();
@@ -77,6 +85,12 @@ describe("La lista de estaciones", () => {
         new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
       );
     });
+  };
+
+  it("pide los avisos al abrirse y lleva a cada estación", async () => {
+    await act(async () => raiz.render(encabezado(RECIBIDO)));
+    expect(fetch).not.toHaveBeenCalled();
+    await abrir();
     expect(fetch).toHaveBeenCalledTimes(1);
     const links = [...document.querySelectorAll('a[role="menuitem"]')];
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
@@ -91,5 +105,25 @@ describe("La lista de estaciones", () => {
     expect(links[2].textContent).toBe(
       "Córdoba1 equipo en alarma, 2 sin lectura",
     );
+    // Sin las posiciones la lista funciona igual, sin mapa.
+    expect(document.querySelector('[role="menu"] [aria-hidden] a')).toBeNull();
+  });
+
+  it("con las posiciones, un mapa con las cabinas que la tienen cargada", async () => {
+    await act(async () => raiz.render(encabezado(RECIBIDO, POSICIONES)));
+    await abrir();
+    const mapa = document.querySelector('[role="menu"] > [aria-hidden]');
+    const puntos = [...(mapa?.querySelectorAll('a[href^="/est"]') ?? [])];
+    expect(puntos.map((p) => p.textContent)).toEqual([
+      "Centenario",
+      "La Boca",
+      "CIFA",
+    ]);
+    expect(mapa?.textContent).toContain("© OpenStreetMap");
+    // Repite la lista: no suma paradas al teclado.
+    for (const link of mapa?.querySelectorAll("a") ?? []) {
+      expect(link.tabIndex).toBe(-1);
+    }
+    expect(document.querySelectorAll('a[role="menuitem"]')).toHaveLength(4);
   });
 });

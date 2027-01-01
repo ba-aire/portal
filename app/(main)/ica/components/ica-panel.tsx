@@ -193,7 +193,7 @@ export default function IcaPanel() {
                   key={opcion}
                   type="button"
                   size="sm"
-                  variant={opcion === indice ? "navy" : "ghost"}
+                  variant={opcion === indice ? "default" : "ghost"}
                   aria-pressed={opcion === indice}
                   onClick={() => setIndice(opcion)}
                 >

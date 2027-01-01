@@ -13,6 +13,7 @@ import type {
   CilindroConectado,
   InstrumentoVigente,
 } from "@/lib/location/instrumentos";
+import type { Posiciones } from "@/lib/location/mapa";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
 import { Cabina } from "./cabina";
@@ -28,11 +29,14 @@ export default function Station({
   location,
   instrumentos,
   cilindros,
+  posiciones,
 }: {
   location: Estacion;
   /** Los instalados hoy; null si no se pudieron leer. */
   instrumentos: InstrumentoVigente[] | null;
   cilindros: CilindroConectado[];
+  /** Dónde está cada cabina; null si no se pudo leer. */
+  posiciones: Posiciones | null;
 }) {
   const { data, recibido, cortado } = useSSE<FullLocationData>(
     withBasePath(`/api/${location}`),
@@ -55,7 +59,7 @@ export default function Station({
     // (globals.css). El alto va en el hijo: un contenedor no se mide a sí mismo.
     <div
       className={cn(
-        "flex w-full flex-1 flex-col leading-[1.35] [container:estacion/inline-size]",
+        "fondo-puntos flex w-full flex-1 flex-col leading-[1.35] [container:estacion/inline-size]",
         ESCALA_ESTACION,
         FUENTES_FRENTE,
       )}
@@ -75,6 +79,7 @@ export default function Station({
       >
         <EncabezadoEstacion
           location={location}
+          posiciones={posiciones}
           recibido={recibido}
           cortado={cortado}
           vista={vista}
