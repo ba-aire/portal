@@ -96,6 +96,7 @@
 /* El marco (166, 20, 266×130) con la escala del contenido del Thermo en
    chasis.tsx: x' = 240 + (x − 236)·1,07, y' = 100 + (y − 102,5)·1,07. */
 .fa-lcd--iseries {
+  --ancho: 59.296cqi;
   left: 34.396%;
   top: 5.863%;
   width: 59.296%;
@@ -119,6 +120,7 @@
 
 /* ---- Genérico ---- */
 .fa-lcd--generico {
+  --ancho: 55.417cqi;
   left: 34.583%;
   top: 10%;
   width: 55.417%;
@@ -130,6 +132,28 @@
 .fa-lcd--generico .fa-barra {
   background: #c9f5e8;
   color: #17302e;
+}
+
+/* El valor, como mucho lo que dejan libre los márgenes (4,4), las separaciones
+   (3,2), el rótulo y la unidad. Los `--em-*` son el largo de cada texto
+   (pantalla.tsx). El Serinus y el BAM no lo necesitan: ahí entran cuatro dígitos
+   y el decimal. */
+:is(.fa-lcd--iseries, .fa-lcd--generico) .fa-v {
+  --letra-p: max(calc(var(--fz) * 0.55cqi), var(--fs-lcd-min, 0px));
+  --letra-u: max(calc(var(--fz) * 0.4cqi), var(--fs-lcd-min, 0px));
+  font-size: min(
+    calc(var(--fz) * 1cqi),
+    calc(
+      (
+        var(--ancho) -
+        7.6cqi -
+        var(--em-p) *
+        var(--letra-p) -
+        max(5.5cqi, var(--em-u) * var(--letra-u))
+      ) /
+      var(--em-v)
+    )
+  );
 }
 
 /* ---- Serinus ---- */
@@ -211,8 +235,22 @@
   padding: 0.3cqi 1.6cqi;
   border-radius: 0.8cqi;
 }
+/* Como en el iSeries: 9,5 son los márgenes, las separaciones y los de la pastilla. */
 .fa-lcd--teledyne .fa-v {
-  font-size: 10cqi;
+  font-size: min(
+    10cqi,
+    calc(
+      (
+        47.059cqi -
+        9.5cqi -
+        var(--em-p) *
+        max(3.6cqi, var(--fs-lcd-min, 0px)) -
+        var(--em-u) *
+        max(3.2cqi, var(--fs-lcd-min, 0px))
+      ) /
+      var(--em-v)
+    )
+  );
   font-weight: 700;
   color: #1e3f8f;
   line-height: 1;

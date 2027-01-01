@@ -52,6 +52,29 @@ function clasePantalla(familia: string, t: TarjetaAnalizador, extra?: string) {
 
 const conFz = (fz: number) => ({ "--fz": fz }) as CSSProperties;
 
+// Cuánto ocupa un texto, en `em`: con eso la hoja achica el número que no entra
+// (1204,5 ppb en gas de span) para no empujar la unidad afuera de la pantalla.
+// Son medidas de la letra: 0,54 es el ancho fijo de Share Tech Mono; las de la
+// Teledyne, que usa la del sistema en negrita, van por arriba de la más ancha.
+const MONO = { digito: 0.54, otro: 0.54 };
+const SISTEMA = { digito: 0.66, otro: 0.34 };
+const anchoValor = (l: Lectura, letra: typeof MONO) =>
+  [...formatoValor(l.valor, l.decimales)].reduce(
+    (em, c) => em + (/\d/.test(c) ? letra.digito : letra.otro),
+    0,
+  );
+/** El rótulo: las letras más los subíndices, que van a 0,62. */
+const anchoRotulo = (texto: string, letra: number) => {
+  const sub = SUBINDICE.exec(texto)?.[0].length ?? 0;
+  return (texto.length - sub) * letra + sub * 0.42;
+};
+const conAnchos = (valor: number, rotulo: number, unidad: number) =>
+  ({
+    "--em-v": valor.toFixed(2),
+    "--em-p": rotulo.toFixed(2),
+    "--em-u": unidad.toFixed(2),
+  }) as CSSProperties;
+
 function Filas({
   lecturas,
   fz,
@@ -61,8 +84,15 @@ function Filas({
   fz: number;
   conUnidad?: boolean;
 }) {
+  // Con varias filas, la más larga decide por todas: quedan del mismo tamaño.
+  const mayor = (f: (l: Lectura) => number) => Math.max(...lecturas.map(f));
+  const anchos = conAnchos(
+    mayor((l) => anchoValor(l, MONO)),
+    mayor((l) => anchoRotulo(l.parametro, MONO.otro)),
+    mayor((l) => l.unidad.length * MONO.otro),
+  );
   return (
-    <div className="fa-filas" style={conFz(fz)}>
+    <div className="fa-filas" style={{ ...conFz(fz), ...anchos }}>
       {lecturas.map((l) => (
         <div className="fa-fila" key={l.parametro}>
           <span className="fa-p">
@@ -155,7 +185,14 @@ export function PantallaTeledyne({ t }: { t: TarjetaAnalizador }) {
         <span>Home</span>
         <span>{reloj(t.hora)}</span>
       </div>
-      <div className="fa-cuerpo">
+      <div
+        className="fa-cuerpo"
+        style={conAnchos(
+          anchoValor(l, SISTEMA),
+          anchoRotulo(l.parametro, 0.78),
+          l.unidad.length * SISTEMA.digito,
+        )}
+      >
         <span className="fa-pill">
           <Rotulo texto={l.parametro} />
         </span>
