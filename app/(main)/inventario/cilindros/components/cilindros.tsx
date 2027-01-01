@@ -317,7 +317,7 @@ export default function Cilindros({
                   <TableCell className={`${COLUMNA} font-mono text-xs`}>
                     <Link
                       href={`/inventario/cilindros/${c.cilindro_id}`}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-accion underline-offset-4 hover:underline"
                     >
                       {c.numero_cilindro}
                     </Link>

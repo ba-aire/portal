@@ -53,7 +53,7 @@ function archivoDe(res: Response, porDefecto: string): string {
 export const BOTON_PRINCIPAL =
   "btn btn-primary text-primary bg-secondary hover:bg-secondary/90 hover:shadow-primary active:shadow-none active:scale-99 mt-auto cursor-pointer select-none transition-all";
 export const BOTON_SECUNDARIO =
-  "text-primary hover:shadow-primary active:shadow-none active:scale-99 mt-auto cursor-pointer select-none transition-all";
+  "hover:shadow-primary active:shadow-none active:scale-99 mt-auto cursor-pointer select-none transition-all";
 
 /**
  * Los filtros de los reportes de tipo "mensual" (todas sus plantillas): mes,

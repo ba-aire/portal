@@ -85,7 +85,7 @@ export default function TablaMovimientosStock({
                 {m.mantenimiento_id !== null && (
                   <Link
                     href={`/mantenimiento/registro/${m.mantenimiento_id}`}
-                    className="text-xs text-primary underline-offset-4 hover:underline"
+                    className="text-xs text-accion underline-offset-4 hover:underline"
                   >
                     Del mantenimiento #{m.mantenimiento_id}
                   </Link>

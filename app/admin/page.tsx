@@ -15,7 +15,7 @@ export default async function RegisterPage() {
           salida y había que volver con el navegador. */}
       <Link
         href="/estaciones/centenario"
-        className="inline-flex items-center gap-1.5 self-start rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+        className="inline-flex items-center gap-1.5 self-start rounded-md px-2 py-1.5 text-sm font-medium text-accion hover:bg-secondary/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         Volver al portal

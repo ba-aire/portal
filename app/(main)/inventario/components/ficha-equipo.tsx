@@ -128,7 +128,7 @@ export default function FichaEquipo({
                 <Dato termino="Montada en">
                   <Link
                     href={`/inventario/equipos/${equipo.montado_en_id}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-accion underline-offset-4 hover:underline"
                   >
                     {equipo.montado_en}
                   </Link>
@@ -138,7 +138,7 @@ export default function FichaEquipo({
                 <Dato termino="Bomba">
                   <Link
                     href={`/inventario/equipos/${equipo.bomba_id}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-accion underline-offset-4 hover:underline"
                   >
                     {equipo.bomba}
                   </Link>
@@ -148,7 +148,7 @@ export default function FichaEquipo({
                 <Dato termino="Mantenimiento">
                   <Link
                     href={`/mantenimiento/registro/${equipo.mantenimiento_abierto_id}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-accion underline-offset-4 hover:underline"
                   >
                     Abierto, #{equipo.mantenimiento_abierto_id}
                   </Link>

@@ -272,7 +272,7 @@ function Fuentes({ fuentes }: { fuentes: Fuente[] }) {
                 href={f.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
+                className="font-semibold text-accion underline underline-offset-2 hover:text-accion/80"
               >
                 {f.titulo}
                 {f.tipo === "pdf" && (
@@ -310,7 +310,7 @@ export function InfoIndice({ indice }: { indice: Indice }) {
           variant="outline"
           aria-label="Cómo se calcula el índice"
           title="Cómo se calcula el índice"
-          className="h-auto self-stretch border-primary/30 bg-white text-primary shadow-sm"
+          className="h-auto self-stretch shadow-sm"
         >
           <Info aria-hidden className="size-4" />
           Info

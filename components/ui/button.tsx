@@ -8,7 +8,8 @@ const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     // Colores de marca (ver la skill sirca-design): primary azul oscuro,
-    // secondary turquesa, accent amarillo. Sobre turquesa/amarillo, texto azul.
+    // secondary turquesa, accent amarillo. Sobre turquesa/amarillo, texto azul oscuro.
+    // Los secundarios (outline, ghost, link) van en `accion`, el azul de lo que se toca.
     variants: {
       variant: {
         default:
@@ -16,11 +17,17 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90",
         outline:
-          "border border-primary/25 bg-white text-primary shadow-xs hover:bg-secondary/20",
+          "border border-accion/45 bg-white text-accion shadow-xs hover:bg-secondary/20",
         secondary: "bg-secondary text-primary shadow-xs hover:bg-secondary/80",
         accent: "bg-accent text-primary shadow-xs hover:bg-accent/90 font-bold",
-        ghost: "text-primary hover:bg-secondary/20",
-        link: "text-primary underline-offset-4 hover:underline",
+        ghost: "text-accion hover:bg-secondary/20",
+        link: "text-accion underline-offset-4 hover:underline",
+        // Lo que se ve como botón pero no es una acción va en navy, no en el azul de
+        // las acciones: un campo que abre un popover (fechas, estaciones, mes)…
+        campo:
+          "border border-input bg-white font-normal text-primary shadow-xs hover:bg-secondary/20",
+        // …y una opción entre otras (un día, un mes, el índice del ICA).
+        opcion: "text-primary hover:bg-secondary/20",
       },
       size: {
         default: "h-9 px-4 py-2",

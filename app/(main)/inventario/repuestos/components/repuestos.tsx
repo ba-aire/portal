@@ -246,7 +246,7 @@ export default function Repuestos({
                   <TableCell className="whitespace-nowrap">
                     <Link
                       href={`/inventario/repuestos/${r.repuesto_id}`}
-                      className="font-medium text-primary underline-offset-4 hover:underline"
+                      className="font-medium text-accion underline-offset-4 hover:underline"
                     >
                       {r.marca}
                     </Link>

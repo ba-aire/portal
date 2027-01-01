@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
+import Image from "next/image";
 import { Suspense } from "react";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import balogo from "../../public/BA-primary.png";
 import Loading from "../loading";
 
 export const metadata = {
@@ -37,9 +39,15 @@ export default async function InicioLayout({
               página lo dice; las fichas llevan un link a su lista. En
               escritorio el menú se contrae desde el propio menú; en el
               teléfono, donde es un panel escondido, esta barra lo abre. */}
-          <div className="flex items-center gap-1 border-b border-border px-1 py-1 md:hidden">
-            <SidebarTrigger className="h-10 w-10 [&_svg]:size-5" />
-            <span className="text-sm font-semibold text-primary">
+          <div className="flex items-center gap-2 bg-sidebar p-1.5 md:hidden">
+            {/* El foco, turquesa: el de siempre es navy y acá no se vería. */}
+            <SidebarTrigger className="h-10 w-10 text-secondary hover:bg-sidebar-accent focus-visible:ring-secondary focus-visible:ring-offset-0 [&_svg]:size-5" />
+            <Image
+              src={balogo}
+              alt="Buenos Aires Ciudad"
+              className="size-[30px] rounded-sm bg-accent object-contain"
+            />
+            <span className="text-sm font-semibold text-white">
               Red de Calidad del Aire
             </span>
           </div>

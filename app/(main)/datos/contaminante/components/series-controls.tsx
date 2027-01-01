@@ -94,8 +94,8 @@ export default function SeriesControls({
         <Popover>
           <PopoverTrigger asChild>
             <Button
-              variant="outline"
-              className={cn("w-60 justify-between font-normal", CONTROL)}
+              variant="campo"
+              className={cn("w-60 justify-between", CONTROL)}
             >
               {statuses.size === STATUS_MINUTO.length
                 ? "Todos los status"
@@ -139,8 +139,8 @@ export default function SeriesControls({
             <Popover>
               <PopoverTrigger asChild>
                 <Button
-                  variant="outline"
-                  className={cn("w-60 justify-between font-normal", CONTROL)}
+                  variant="campo"
+                  className={cn("w-60 justify-between", CONTROL)}
                 >
                   {crudasPrendidas === 0
                     ? "Columnas crudas: ninguna"
