@@ -1,30 +1,20 @@
 "use client";
 
-import { History, Info, MapPin } from "lucide-react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
-import {
-  proveedorDelEquipo,
-  recorridoDelEquipo,
-  sitioDelEquipo,
-  textoLimiteDeteccion,
-  textoRango,
-  ubicadoDesde,
-} from "@/lib/inventario/presentacion";
 import { type NombreEquipo, tituloEquipo } from "@/lib/inventario/titulos";
+import { cn } from "@/lib/utils";
 import RegistrarMantenimiento from "../../mantenimiento/components/registrar-mantenimiento";
 import { BadgeEstado } from "./badge-estado";
 import CambiarEstado from "./cambiar-estado";
 import DarDeBaja from "./dar-de-baja";
-import { ConDesde, Dato, Tarjeta } from "./ficha";
+import DatosEquipo from "./datos-equipo";
+import HistoriaEquipo from "./historia-equipo";
 import MarcoInventario from "./marco";
-import TablaMovimientos from "./tabla-movimientos";
 import { useInventario } from "./use-inventario";
 
 /**
- * La ficha de un equipo: qué es, dónde está y su historia, con sus
- * movimientos y sus mantenimientos juntos (data V34). Es el lugar donde se van
+ * La ficha de un equipo (BAIRE-189): su historia al centro, con sus
+ * movimientos y sus mantenimientos juntos (data V34), y sus datos al costado. Es el lugar donde se van
  * a sumar las alarmas (ADR 0019 de infra). Los cilindros de gas patrón no son
  * equipos: tienen su propia vista.
  */
@@ -51,9 +41,7 @@ export default function FichaEquipo({
     recargar,
   } = useInventario({ instrument_id: id });
   const equipo = instrumentos?.find((i) => i.instrument_id === id) ?? null;
-  const nombres = catalogo ?? {};
   const deBaja = equipo?.estado === ESTADO_BAJA;
-  const limite = equipo ? textoLimiteDeteccion(equipo) : null;
   // El que llegó con la lista, si ya llegó; si no, el del servidor.
   const conNombre: NombreEquipo | null = equipo ?? nombre;
   const nombreClase = equipo
@@ -117,141 +105,33 @@ export default function FichaEquipo({
         </p>
       )}
 
-      {equipo && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Tarjeta titulo="Ubicación y estado" icono={MapPin}>
-            <dl className="divide-y divide-border">
-              {/* El sitio, y el estado aparte: qué hace ahí («Midiendo NOx»,
-                  «A prueba (O3)»), que la base deduce del sitio y del puesto
-                  (data V32). */}
-              <Dato termino="Ubicación">
-                <ConDesde desde={ubicadoDesde(equipo)}>
-                  {sitioDelEquipo(equipo, nombres) ??
-                    (deBaja ? (
-                      "Fuera del inventario"
-                    ) : (
-                      <Badge variant="outline">Sin ubicar</Badge>
-                    ))}
-                </ConDesde>
-              </Dato>
-              {equipo.estado === "en_mantenimiento" && (
-                // Quién lo tiene (data V32): obligatorio en el service, y en
-                // el laboratorio solo si lo atiende un proveedor.
-                <Dato termino="Proveedor">
-                  {proveedorDelEquipo(equipo) ?? (
-                    <span className="text-muted-foreground">Ninguno</span>
-                  )}
-                </Dato>
-              )}
-              <Dato termino="Estado">
-                <ConDesde desde={equipo.estado_desde}>
-                  <BadgeEstado estado={equipo.estado} catalogo={catalogo} />
-                </ConDesde>
-              </Dato>
-              {equipo.montado_en_id !== null && (
-                // Una bomba en uso (data V34): sigue al equipo donde está.
-                <Dato termino="Montada en">
-                  <Link
-                    href={`/inventario/equipos/${equipo.montado_en_id}`}
-                    className="text-accion underline-offset-4 hover:underline"
-                  >
-                    {equipo.montado_en}
-                  </Link>
-                </Dato>
-              )}
-              {equipo.bomba_id !== null && (
-                <Dato termino="Bomba">
-                  <Link
-                    href={`/inventario/equipos/${equipo.bomba_id}`}
-                    className="text-accion underline-offset-4 hover:underline"
-                  >
-                    {equipo.bomba}
-                  </Link>
-                </Dato>
-              )}
-              {equipo.mantenimiento_abierto_id !== null && (
-                <Dato termino="Mantenimiento">
-                  <Link
-                    href={`/mantenimiento/registro/${equipo.mantenimiento_abierto_id}`}
-                    className="text-accion underline-offset-4 hover:underline"
-                  >
-                    Abierto, #{equipo.mantenimiento_abierto_id}
-                  </Link>
-                </Dato>
-              )}
-            </dl>
-            {deBaja && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Dado de baja: no admite movimientos. Si fue un error, se anula
-                la baja desde la historia.
-              </p>
-            )}
-            {!deBaja && !equipo.sitio_code && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Sin ubicar: se dio de alta o se retiró sin decir a dónde fue.
-                «Cambiar ubicación o estado» registra dónde está y qué hace ahí.
-              </p>
-            )}
-          </Tarjeta>
-
-          <Tarjeta titulo="Datos del equipo" icono={Info}>
-            <dl className="divide-y divide-border">
-              <Dato termino="Marca">{equipo.marca}</Dato>
-              <Dato termino="Modelo">{equipo.modelo}</Dato>
-              <Dato termino="Número de serie">
-                <span className="font-mono">{equipo.serie}</span>
-              </Dato>
-              <Dato termino="Clase">
-                {nombreClase}
-                {!equipo.mide && (
-                  <span className="font-normal text-muted-foreground">
-                    {" "}
-                    · no mide: en una estación está en uso, no midiendo
-                  </span>
-                )}
-              </Dato>
-              <Dato termino="Límite de detección">
-                {limite ? (
-                  <div className="space-y-0.5">
-                    <div>{limite}</div>
-                    {equipo.limite_deteccion_fuente && (
-                      <div className="text-xs font-normal text-muted-foreground">
-                        {equipo.limite_deteccion_fuente}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <span className="font-normal text-muted-foreground">
-                    Sin dato del manual
-                  </span>
-                )}
-              </Dato>
-              <Dato termino="Rango operativo">{textoRango(equipo) ?? "—"}</Dato>
-            </dl>
-          </Tarjeta>
-        </div>
-      )}
-
-      {movimientos && movimientos.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
-            <History className="h-4 w-4 text-primary/60" aria-hidden />
-            Historia
-            <span className="text-xs font-normal text-muted-foreground">
-              Horas de Buenos Aires
-            </span>
-          </h2>
-          <TablaMovimientos
+      {/* Los datos van primero en el documento: en una pantalla angosta quedan
+          arriba de la historia, y con lugar, en una columna a su derecha. */}
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          equipo && "@min-[900px]/marco:grid-cols-[minmax(0,1fr)_300px]",
+        )}
+      >
+        {equipo && (
+          <div className="@min-[900px]/marco:order-last">
+            <DatosEquipo
+              equipo={equipo}
+              mantenimientos={mantenimientos}
+              catalogo={catalogo}
+            />
+          </div>
+        )}
+        {movimientos && movimientos.length > 0 && (
+          <HistoriaEquipo
             movimientos={movimientos}
-            nombres={nombres}
-            puedeEditar={puedeEditar}
-            conEquipo={false}
-            recorrido={recorridoDelEquipo(movimientos, nombres)}
             mantenimientos={mantenimientos}
+            catalogo={catalogo}
+            puedeEditar={puedeEditar}
             onAnulado={recargar}
           />
-        </section>
-      )}
+        )}
+      </div>
     </MarcoInventario>
   );
 }

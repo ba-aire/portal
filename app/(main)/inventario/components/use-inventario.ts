@@ -12,7 +12,7 @@ const SIN_REPUESTOS: Repuesto[] = [];
 
 /**
  * Lo que necesita una vista del inventario: los equipos y, si se pide un
- * equipo, su log (la ficha arma el recorrido con él). `recargar` se llama
+ * equipo, su log (la historia de la ficha). `recargar` se llama
  * después de cada escritura.
  */
 export function useInventario({

@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 // Las piezas de las fichas del inventario (equipos y cilindros): tarjetas con
 // título e ícono, y pares término/valor.
 
+/** Un link dentro de una ficha: a otra ficha. */
+export const LINK_FICHA = "text-accion underline-offset-4 hover:underline";
+
 /**
  * Una tarjeta de la ficha: título con su ícono sobre una línea suave, y el
  * contenido debajo. Los bordes llevan `border-border`: sin color explícito,
@@ -16,11 +19,14 @@ import { cn } from "@/lib/utils";
  */
 export function Tarjeta({
   titulo,
+  nota,
   icono: Icono,
   className,
   children,
 }: {
   titulo: string;
+  /** Al lado del título, más chica: «Horas de Buenos Aires». */
+  nota?: string;
   icono: LucideIcon;
   /** Su lugar en la grilla de la ficha. */
   className?: string;
@@ -36,6 +42,11 @@ export function Tarjeta({
       <h2 className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-sm font-semibold text-primary">
         <Icono className="h-4 w-4 text-primary/60" aria-hidden />
         {titulo}
+        {nota && (
+          <span className="text-xs font-normal text-muted-foreground">
+            {nota}
+          </span>
+        )}
       </h2>
       <div className="px-4 py-2">{children}</div>
     </section>

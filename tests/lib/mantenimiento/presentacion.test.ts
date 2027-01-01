@@ -17,7 +17,9 @@ import {
   queSeMantuvo,
   resolucionInicial,
   textoDuracion,
+  textoHace,
   textoLleva,
+  ultimoMantenimiento,
 } from "@/lib/mantenimiento/presentacion";
 
 const mant = (m: Partial<Mantenimiento> = {}): Mantenimiento => ({
@@ -318,5 +320,49 @@ describe("las bombas en el detalle del movimiento", () => {
         }),
       ),
     ).toMatch(/desmontada del Thermo 42i · N\.º 7$/);
+  });
+});
+
+describe("textoHace", () => {
+  const ahora = new Date("2026-12-26T15:00:00Z");
+  it.each([
+    ["2026-12-26T12:00:00Z", "hoy"],
+    // 23:30 del 25 en Buenos Aires: ayer, aunque en UTC ya sea el 26.
+    ["2026-12-26T02:30:00Z", "ayer"],
+    ["2026-12-10T13:00:00Z", "hace 16 días"],
+    ["2026-09-14T14:20:00Z", "hace 3 meses"],
+    ["2024-03-11T15:00:00Z", "hace 2 años y 9 meses"],
+  ])("%s: %s", (iso, texto) => {
+    expect(textoHace(iso, ahora)).toBe(texto);
+  });
+});
+
+describe("ultimoMantenimiento", () => {
+  const viejo = mant({
+    mantenimiento_id: 1,
+    inicio: "2026-01-01T12:00:00Z",
+    abierto: false,
+  });
+  const nuevo = mant({
+    mantenimiento_id: 2,
+    inicio: "2026-06-01T12:00:00Z",
+    abierto: false,
+  });
+  it("es el que empezó último, venga en el orden que venga", () => {
+    expect(ultimoMantenimiento([viejo, nuevo])?.mantenimiento_id).toBe(2);
+    expect(ultimoMantenimiento([nuevo, viejo])?.mantenimiento_id).toBe(2);
+  });
+  it("el abierto gana aunque haya uno posterior", () => {
+    expect(
+      ultimoMantenimiento([{ ...viejo, abierto: true }, nuevo])
+        ?.mantenimiento_id,
+    ).toBe(1);
+  });
+  it("los anulados no cuentan", () => {
+    expect(
+      ultimoMantenimiento([viejo, { ...nuevo, anulado: true }])
+        ?.mantenimiento_id,
+    ).toBe(1);
+    expect(ultimoMantenimiento([{ ...nuevo, anulado: true }])).toBeNull();
   });
 });
