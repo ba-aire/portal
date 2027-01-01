@@ -314,6 +314,7 @@ def svg_ciudad(contorno, barrios):
         "Generado por scripts/mapas.py -->"
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
         f'viewBox="{x * 10} {y * 10} {w * 10} {h * 10}">'
+        '<title>Mapa de la Ciudad de Buenos Aires</title>'
         '<g stroke-linejoin="round">'
         f'<path fill="#e6edf1" d="{borde}"/>'
         f'<path fill="none" stroke="#cbd7de" stroke-width="85" d="{trazo(limites.simplify(4))}"/>'
