@@ -26,6 +26,13 @@
   }
 }
 
+/* El fondo de /estaciones: puntos turquesa muy claros cada 20 px sobre el gris de la
+   página. Son decorativos y tienen que quedar detrás de todo: un texto que pisa uno
+   conserva un contraste de 5,4:1. */
+.fondo-puntos {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='1.1' fill='%23bfe9e3'/%3E%3C/svg%3E");
+}
+
 /* La columna derecha de /estaciones (la meteorológica y la cabina) es el 27 % del
    ancho en las dos vistas, con el menú abierto o cerrado: así las dos columnas crecen
    y se achican juntas (BAIRE-164). Nunca baja de 272 px (`--riel` de escala.ts) y
@@ -155,10 +162,9 @@
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
   /* El ítem del menú donde se está: el turquesa del hover, el doble de fuerte (24 %
-     contra 12 %), con la letra blanca y en negrita (7,5:1) y una barra amarilla (5:1). */
+     contra 12 %), con la letra blanca y en negrita (7,5:1). */
   --color-sidebar-activo: hsl(var(--secondary) / 0.24);
   --color-sidebar-activo-foreground: #fff;
-  --color-sidebar-activo-barra: hsl(var(--accent));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 

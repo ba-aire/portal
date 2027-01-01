@@ -526,10 +526,9 @@ const SidebarMenuItem = React.forwardRef<
 SidebarMenuItem.displayName = "SidebarMenuItem";
 
 // El ítem donde se está (globals.css, --color-sidebar-activo): el hover con más
-// fondo, letra blanca en negrita y una barra amarilla a la izquierda, para que no
-// dependa solo del color.
+// fondo y letra blanca en negrita, para que no dependa solo del color.
 const ACTIVO =
-  "relative data-[active=true]:bg-sidebar-activo! data-[active=true]:font-semibold data-[active=true]:text-sidebar-activo-foreground! data-[active=true]:before:absolute data-[active=true]:before:inset-y-[5px] data-[active=true]:before:left-0 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-r-[3px] data-[active=true]:before:bg-sidebar-activo-barra";
+  "data-[active=true]:bg-sidebar-activo! data-[active=true]:font-semibold data-[active=true]:text-sidebar-activo-foreground!";
 
 const sidebarMenuButtonVariants = cva(
   [
