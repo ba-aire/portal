@@ -525,10 +525,11 @@ const SidebarMenuItem = React.forwardRef<
 ));
 SidebarMenuItem.displayName = "SidebarMenuItem";
 
-// El ítem donde se está (globals.css, --color-sidebar-activo): el hover con más
-// fondo y letra blanca en negrita, para que no dependa solo del color.
+// El ítem donde se está (globals.css, --color-sidebar-activo): turquesa pleno con la
+// letra navy en negrita, para que no dependa solo del color. El foco del menú es
+// turquesa: acá va separado del ítem, o no se vería.
 const ACTIVO =
-  "data-[active=true]:bg-sidebar-activo! data-[active=true]:font-semibold data-[active=true]:text-sidebar-activo-foreground!";
+  "data-[active=true]:bg-sidebar-activo! data-[active=true]:font-semibold data-[active=true]:text-sidebar-activo-foreground! data-[active=true]:focus-visible:ring-offset-2 data-[active=true]:focus-visible:ring-offset-sidebar";
 
 const sidebarMenuButtonVariants = cva(
   [

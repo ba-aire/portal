@@ -219,10 +219,10 @@ export default function Filtros({
             <Popover open={openStartDate} onOpenChange={setOpenStartDate}>
               <PopoverTrigger asChild>
                 <Button
-                  variant="outline"
+                  variant="campo"
                   name="startDate"
                   id="startDate"
-                  className={cn("w-44 justify-between font-normal", CONTROL)}
+                  className={cn("w-44 justify-between", CONTROL)}
                 >
                   {formatDateUI(localFilters.startDate)}
                   <ChevronDownIcon />
@@ -265,10 +265,10 @@ export default function Filtros({
               <Popover open={openEndDate} onOpenChange={setOpenEndDate}>
                 <PopoverTrigger asChild>
                   <Button
-                    variant="outline"
+                    variant="campo"
                     name="endDate"
                     id="endDate"
-                    className={cn("w-44 justify-between font-normal", CONTROL)}
+                    className={cn("w-44 justify-between", CONTROL)}
                   >
                     {formatDateUI(localFilters.endDate)}
                     <ChevronDownIcon />

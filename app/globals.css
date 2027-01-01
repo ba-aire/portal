@@ -113,6 +113,13 @@
   --color-uso-suave: #e8f0f6;
   --color-uso-fuerte: #3c505e;
   --color-uso-borde: #b0c0cd;
+  --color-prueba-suave: #f0eafb;
+  --color-prueba-fuerte: #5b3a9e;
+  --color-prueba-borde: #c6b6e6;
+  /* Lo que se toca: links y botones secundarios (BAIRE-183). Es el azul de la app
+     del Gobierno (#2b7cab) más oscuro, para pasar de 4,5:1 también sobre el gris
+     de la página (5,6:1). Solo acciones: nunca un estado ni un dato. */
+  --color-accion: #236b95;
   /* El relieve de sus tarjetas y de los frentes: una sombra corta y otra algo más
      difusa. */
   --shadow-tarjeta:
@@ -154,10 +161,10 @@
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  /* El ítem del menú donde se está: el turquesa del hover, el doble de fuerte (24 %
-     contra 12 %), con la letra blanca y en negrita (7,5:1). */
-  --color-sidebar-activo: hsl(var(--secondary) / 0.24);
-  --color-sidebar-activo-foreground: #fff;
+  /* El ítem del menú donde se está: turquesa pleno con la letra navy y en negrita
+     (9:1, BAIRE-183). */
+  --color-sidebar-activo: hsl(var(--secondary));
+  --color-sidebar-activo-foreground: hsl(var(--primary));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 

@@ -18,7 +18,7 @@ export function Uso({ enUso, texto }: { enUso: boolean; texto: string }) {
     >
       <span
         aria-hidden
-        className={`h-2 w-2 shrink-0 rounded-full ${enUso ? "bg-sky-600" : "border border-slate-400"}`}
+        className={`h-2 w-2 shrink-0 rounded-full ${enUso ? "bg-uso-fuerte" : "border border-slate-400"}`}
       />
       {texto}
     </span>

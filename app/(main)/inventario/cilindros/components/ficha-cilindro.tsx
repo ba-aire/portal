@@ -174,7 +174,7 @@ export default function FichaCilindro({
                     )}
                     target="_blank"
                     rel="noopener"
-                    className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-accion underline-offset-4 hover:underline"
                   >
                     <FileText className="h-4 w-4" aria-hidden />
                     {cilindro.certificado_archivo}

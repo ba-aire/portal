@@ -34,7 +34,7 @@ function CalendarDayButton({
   return (
     <Button
       ref={ref}
-      variant="ghost"
+      variant="opcion"
       size="icon"
       data-day={day.date.toLocaleDateString()}
       data-selected-single={
@@ -107,7 +107,7 @@ function Calendar({
   captionLayout = "label",
   // En español por defecto ("lu ma mi", "nov"), como el resto del portal.
   locale = es,
-  buttonVariant = "ghost",
+  buttonVariant = "opcion",
   formatters,
   components,
   ...props

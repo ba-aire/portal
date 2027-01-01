@@ -55,7 +55,7 @@ export function TarjetaInventario({
         <div className="min-w-0">
           <Link
             href={href}
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-accion underline-offset-4 hover:underline"
           >
             {titulo}
           </Link>

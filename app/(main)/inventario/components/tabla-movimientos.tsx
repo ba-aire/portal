@@ -101,7 +101,7 @@ function FilaMantenimiento({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link
             href={ficha}
-            className="whitespace-nowrap font-medium text-primary underline-offset-4 hover:underline"
+            className="whitespace-nowrap font-medium text-accion underline-offset-4 hover:underline"
           >
             {m.tipo_nombre} #{m.mantenimiento_id}
           </Link>
@@ -276,7 +276,7 @@ function FilaMovimiento({
         <TableCell className="whitespace-nowrap">
           <Link
             href={`/inventario/equipos/${m.instrument_id}`}
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-accion underline-offset-4 hover:underline"
           >
             {nombreAparato(m)}
           </Link>

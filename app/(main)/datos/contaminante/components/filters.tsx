@@ -268,9 +268,9 @@ export default function Filtros({
             <Popover open={openLocations} onOpenChange={setOpenLocations}>
               <PopoverTrigger asChild>
                 <Button
-                  variant="outline"
+                  variant="campo"
                   id="locations"
-                  className={cn("w-44 justify-between font-normal", CONTROL)}
+                  className={cn("w-44 justify-between", CONTROL)}
                   disabled={isLoading}
                 >
                   {textoEstaciones(selectedLocations)}
@@ -318,10 +318,10 @@ export default function Filtros({
             <Popover open={openStartDate} onOpenChange={setOpenStartDate}>
               <PopoverTrigger asChild>
                 <Button
-                  variant="outline"
+                  variant="campo"
                   id="startDate"
                   name="startDate"
-                  className={cn("w-44 justify-between font-normal", CONTROL)}
+                  className={cn("w-44 justify-between", CONTROL)}
                 >
                   {formatDateUI(localFilters.startDate)}
                   <ChevronDownIcon />
@@ -364,10 +364,10 @@ export default function Filtros({
               <Popover open={openEndDate} onOpenChange={setOpenEndDate}>
                 <PopoverTrigger asChild>
                   <Button
-                    variant="outline"
+                    variant="campo"
                     id="endDate"
                     name="endDate"
-                    className={cn("w-44 justify-between font-normal", CONTROL)}
+                    className={cn("w-44 justify-between", CONTROL)}
                   >
                     {formatDateUI(localFilters.endDate)}
                     <ChevronDownIcon />

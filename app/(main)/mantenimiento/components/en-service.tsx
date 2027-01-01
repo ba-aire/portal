@@ -37,7 +37,7 @@ function LinkMantenimiento({ m }: { m: Mantenimiento }) {
   return (
     <Link
       href={`/mantenimiento/registro/${m.mantenimiento_id}`}
-      className="font-medium text-primary underline-offset-4 hover:underline"
+      className="font-medium text-accion underline-offset-4 hover:underline"
     >
       {m.tipo_nombre} #{m.mantenimiento_id}
     </Link>

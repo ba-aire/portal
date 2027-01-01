@@ -120,7 +120,7 @@ export default function MarcoInventario({
         {volver && (
           <Link
             href={volver.href}
-            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary/70 hover:text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-accion hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             {volver.texto}

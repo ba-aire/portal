@@ -88,10 +88,10 @@ export default function MonthPicker({
     >
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
+          variant="campo"
           id={id}
           disabled={disabled}
-          className={cn("w-48 justify-between font-normal", className)}
+          className={cn("w-48 justify-between", className)}
         >
           {etiquetaMes(value)}
           <ChevronDownIcon />
@@ -100,7 +100,7 @@ export default function MonthPicker({
       <PopoverContent className="w-64 p-3 text-primary" align="start">
         <div className="mb-3 flex items-center justify-between">
           <BotonInactivo
-            variant="ghost"
+            variant="opcion"
             size="icon"
             className="size-7"
             aria-label="Año anterior"
@@ -117,7 +117,7 @@ export default function MonthPicker({
             {anio}
           </span>
           <BotonInactivo
-            variant="ghost"
+            variant="opcion"
             size="icon"
             className="size-7"
             aria-label="Año siguiente"
@@ -139,7 +139,7 @@ export default function MonthPicker({
               // Fuera de rango, inactivo: al tocarlo dice qué meses hay.
               <BotonInactivo
                 key={nombre}
-                variant="ghost"
+                variant="opcion"
                 size="sm"
                 aria-label={`${nombre} ${anio}`}
                 aria-pressed={elegido}

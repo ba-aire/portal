@@ -82,7 +82,7 @@ export function FilaFiltros({
     <Button
       variant="ghost"
       size="sm"
-      className="h-8 gap-1 px-2 text-[13px] text-muted-foreground hover:text-foreground"
+      className="h-8 gap-1 px-2 text-[13px]"
       onClick={onLimpiar}
     >
       <X className="h-3.5 w-3.5" />

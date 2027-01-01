@@ -109,7 +109,7 @@ function TarjetaEquipo({
         <div className="min-w-0">
           <Link
             href={`/inventario/equipos/${i.instrument_id}`}
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-accion underline-offset-4 hover:underline"
           >
             {i.marca} {i.modelo}
           </Link>
@@ -361,7 +361,7 @@ export default function Equipos({
                   <TableCell className={COLUMNA}>
                     <Link
                       href={`/inventario/equipos/${i.instrument_id}`}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-accion underline-offset-4 hover:underline"
                     >
                       {i.modelo}
                     </Link>

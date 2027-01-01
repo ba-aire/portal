@@ -159,7 +159,7 @@ export default function Cilindros({
   return (
     <MarcoInventario
       titulo="Cilindros"
-      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. Debajo de cada vencimiento dice cuánto falta: en ámbar si vence en ${PLAZO_PRONTO}, en rojo si ya venció.`}
+      descripcion={`Los cilindros de gas patrón: dónde está cada uno, cuáles están conectados y cuándo vence su certificado. Debajo de cada vencimiento dice cuánto falta: en naranja si vence en ${PLAZO_PRONTO}, en rojo si ya venció.`}
       catalogo={catalogo}
       cargando={cargando}
       error={error}
@@ -317,7 +317,7 @@ export default function Cilindros({
                   <TableCell className={`${COLUMNA} font-mono text-xs`}>
                     <Link
                       href={`/inventario/cilindros/${c.cilindro_id}`}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-accion underline-offset-4 hover:underline"
                     >
                       {c.numero_cilindro}
                     </Link>

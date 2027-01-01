@@ -81,7 +81,7 @@ export function BadgeConectado() {
   return (
     <Badge
       variant="outline"
-      className="gap-1 whitespace-nowrap border-sky-700/30 bg-sky-50 text-sky-800"
+      className="gap-1 whitespace-nowrap border-uso-borde bg-uso-suave text-uso-fuerte"
     >
       <Plug className="h-3 w-3" aria-hidden />
       Conectado

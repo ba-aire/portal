@@ -38,15 +38,25 @@ const NUMERO =
   "grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold leading-none tabular-nums";
 
 /** Cuántos equipos piden atención, al final del renglón; con texto, no solo
- * color: el número en alarma va lleno y el de sin lectura, con borde. */
-function Avisos({ a }: { a: AvisosEstacion | undefined }) {
+ * color: el número en alarma va lleno y el de sin lectura, con borde. En el ítem
+ * elegido el de alarma va en rojo: el rosa se pierde sobre el turquesa (1,1:1). */
+function Avisos({
+  a,
+  elegido,
+}: {
+  a: AvisosEstacion | undefined;
+  elegido: boolean;
+}) {
   const texto = textoAvisos(a);
   if (!a || !texto) return null;
   return (
     <span className="ml-auto flex gap-1" title={texto}>
       <span className="sr-only">: {texto}</span>
       {a.alarma > 0 && (
-        <span aria-hidden className={`${NUMERO} bg-[#ffced1] text-[#972334]`}>
+        <span
+          aria-hidden
+          className={`${NUMERO} ${elegido ? "bg-[#b83646] text-white" : "bg-[#ffced1] text-[#972334]"}`}
+        >
           {a.alarma}
         </span>
       )}
@@ -127,7 +137,10 @@ export function MenuSub({
                       onClick={() => setOpenMobile(false)}
                     >
                       <span>{item.title}</span>
-                      <Avisos a={avisos[item.url]} />
+                      <Avisos
+                        a={avisos[item.url]}
+                        elegido={pathName === item.url}
+                      />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

@@ -239,7 +239,7 @@ export default function Registro({
                   <TableCell className="whitespace-nowrap">
                     <Link
                       href={enlace(m)}
-                      className="font-medium text-primary underline-offset-4 hover:underline"
+                      className="font-medium text-accion underline-offset-4 hover:underline"
                     >
                       {m.tipo_nombre}
                     </Link>
@@ -251,7 +251,7 @@ export default function Registro({
                     {m.instrument_id !== null ? (
                       <Link
                         href={`/inventario/equipos/${m.instrument_id}`}
-                        className="underline-offset-4 hover:underline"
+                        className="text-accion underline-offset-4 hover:underline"
                       >
                         {queSeMantuvo(m)}
                       </Link>

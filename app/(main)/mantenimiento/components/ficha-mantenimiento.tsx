@@ -164,7 +164,7 @@ export default function FichaMantenimiento({
                 {m.instrument_id !== null ? (
                   <Link
                     href={`/inventario/equipos/${m.instrument_id}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-accion underline-offset-4 hover:underline"
                   >
                     {queSeMantuvo(m)}
                   </Link>
@@ -292,7 +292,7 @@ export default function FichaMantenimiento({
                       <TableCell>
                         <Link
                           href={`/inventario/repuestos/${r.repuesto_id}`}
-                          className="font-medium text-primary underline-offset-4 hover:underline"
+                          className="font-medium text-accion underline-offset-4 hover:underline"
                         >
                           {r.descripcion}
                         </Link>
@@ -342,7 +342,7 @@ export default function FichaMantenimiento({
                   <li key={e.instrument_id}>
                     <Link
                       href={`/inventario/equipos/${e.instrument_id}`}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-accion underline-offset-4 hover:underline"
                     >
                       {e.nombre}
                     </Link>
@@ -352,7 +352,7 @@ export default function FichaMantenimiento({
                   <li key={c.cilindro_id}>
                     <Link
                       href={`/inventario/cilindros/${c.cilindro_id}`}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-accion underline-offset-4 hover:underline"
                     >
                       Cilindro {c.numero}
                     </Link>{" "}
@@ -381,7 +381,7 @@ export default function FichaMantenimiento({
                       )}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-accion underline-offset-4 hover:underline"
                     >
                       {d.nombre_archivo}
                     </a>{" "}

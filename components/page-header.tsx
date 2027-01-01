@@ -59,7 +59,8 @@ export const ESCALA_ESTADO = "text-lg sm:text-xl";
 export const ESCALA_ESTADO_MENSAJE = "text-base sm:text-lg";
 
 // El título de cada pantalla: un solo h1, en mayúsculas, y la bajada como
-// párrafo (no como otro título). Ver la skill sirca-design.
+// párrafo (no como otro título), en peso normal: en seminegrita competía con
+// el título. Ver la skill sirca-design.
 export function PageHeader({
   title,
   description = null,
@@ -112,9 +113,7 @@ export function PageHeader({
         titulo
       )}
       {description && (
-        <p className={cn("font-semibold text-primary/70", ESCALA_BAJADA)}>
-          {description}
-        </p>
+        <p className={cn("text-primary/70", ESCALA_BAJADA)}>{description}</p>
       )}
     </header>
   );
