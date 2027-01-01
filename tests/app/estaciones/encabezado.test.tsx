@@ -1,5 +1,5 @@
-// El encabezado de /estaciones (BAIRE-175): de cuándo es lo que se ve, la bajada y
-// la lista para pasar a otra estación.
+// El encabezado de /estaciones en un renglón (BAIRE-175): de cuándo es lo que se
+// ve, y la lista para pasar a otra estación.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,12 +19,10 @@ const POSICIONES = {
 const encabezado = (
   recibido: number | null,
   posiciones: Posiciones | null = null,
-  bajada = "Zona mixta",
 ) => (
   <EncabezadoEstacion
     location="catalinas"
     posiciones={posiciones}
-    bajada={bajada}
     recibido={recibido}
     cortado={false}
     vista="lecturas"
@@ -56,19 +54,6 @@ describe("De cuándo es lo que se ve", () => {
     expect(html).toContain("Estación La Boca");
     expect(html).not.toContain("En vivo");
     expect(html).not.toContain("Frentes");
-  });
-});
-
-describe("La bajada", () => {
-  it("dice de qué zona es, aun antes de la primera lectura", () => {
-    const html = renderToStaticMarkup(encabezado(null));
-    expect(html).toMatch(/<\/h1><p[^>]*>Zona mixta<\/p>/);
-  });
-
-  it("si no se pudo leer, no deja un renglón vacío", () => {
-    expect(renderToStaticMarkup(encabezado(RECIBIDO, null, ""))).not.toContain(
-      "<p ",
-    );
   });
 });
 

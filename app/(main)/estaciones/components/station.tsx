@@ -12,7 +12,6 @@ import { tarjetasDeEstacion } from "@/lib/location/frentes";
 import type {
   CilindroConectado,
   InstrumentoVigente,
-  ZonaEstacion,
 } from "@/lib/location/instrumentos";
 import type { Posiciones } from "@/lib/location/mapa";
 import type { FullLocationData } from "@/lib/location/models";
@@ -20,7 +19,6 @@ import { cn } from "@/lib/utils";
 import { Cabina } from "./cabina";
 import { EncabezadoEstacion } from "./encabezado";
 import { ESCALA_ESTACION } from "./escala";
-import { textoZona } from "./formato";
 import { FUENTES_FRENTE } from "./frentes/fuentes";
 import { GrillaFrentes } from "./grilla-frentes";
 import { Lecturas } from "./lecturas";
@@ -32,7 +30,6 @@ export default function Station({
   instrumentos,
   cilindros,
   posiciones,
-  zona,
 }: {
   location: Estacion;
   /** Los instalados hoy; null si no se pudieron leer. */
@@ -40,8 +37,6 @@ export default function Station({
   cilindros: CilindroConectado[];
   /** Dónde está cada cabina; null si no se pudo leer. */
   posiciones: Posiciones | null;
-  /** De qué zona es la estación; null si no se pudo leer. */
-  zona: ZonaEstacion | null;
 }) {
   const { data, recibido, cortado } = useSSE<FullLocationData>(
     withBasePath(`/api/${location}`),
@@ -85,7 +80,6 @@ export default function Station({
         <EncabezadoEstacion
           location={location}
           posiciones={posiciones}
-          bajada={textoZona(zona)}
           recibido={recibido}
           cortado={cortado}
           vista={vista}

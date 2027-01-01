@@ -3,7 +3,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ESCALA_BAJADA, ESCALA_TITULO } from "@/components/page-header";
+import { ESCALA_TITULO } from "@/components/page-header";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -127,15 +127,13 @@ function ListaEstaciones({ actual }: { actual: Estacion }) {
 }
 
 /**
- * El encabezado de la página (BAIRE-175): en un renglón, la estación, que abre la
- * lista para pasar a otra (con el mapa de dónde está cada una), de cuándo es lo
- * que se ve y la vista; debajo, de qué zona es, como la bajada de las demás
- * páginas (BAIRE-177). Antes de la primera lectura queda solo el título.
+ * El encabezado de la página, en un renglón (BAIRE-175): la estación, que abre
+ * la lista para pasar a otra (con el mapa de dónde está cada una), de cuándo es
+ * lo que se ve y la vista. Antes de la primera lectura queda solo el título.
  */
 export function EncabezadoEstacion({
   location,
   posiciones,
-  bajada,
   recibido,
   cortado,
   vista,
@@ -144,8 +142,6 @@ export function EncabezadoEstacion({
   location: Estacion;
   /** Dónde está cada cabina; null si no se pudo leer. */
   posiciones: Posiciones | null;
-  /** De qué zona es; vacía si no se pudo leer. */
-  bajada: string;
   /** Cuándo llegó la última lectura (ms); null antes de la primera. */
   recibido: number | null;
   cortado: boolean;
@@ -154,7 +150,7 @@ export function EncabezadoEstacion({
 }) {
   const [abierta, setAbierta] = useState(false);
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1">
+    <header className="mb-2 flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
       <h1
         className={cn(
           "font-bold uppercase tracking-wider text-primary",
@@ -186,21 +182,10 @@ export function EncabezadoEstacion({
           </DropdownMenuContent>
         </DropdownMenu>
       </h1>
-      {/* En un teléfono, entre el título y la hora; con lugar, debajo de los dos. */}
-      {bajada && (
-        <p
-          className={cn(
-            "w-full font-semibold text-primary/70 mediana:order-last",
-            ESCALA_BAJADA,
-          )}
-        >
-          {bajada}
-        </p>
-      )}
       {recibido != null && (
         // La vista queda a la derecha aunque el aviso de corte no le deje lugar al
         // lado (teléfonos) y baje de renglón.
-        <div className="mt-1 flex w-full flex-wrap items-center gap-x-5 gap-y-2 mediana:mt-0 mediana:ml-auto mediana:w-auto [&>:last-child]:ml-auto">
+        <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 mediana:ml-auto mediana:w-auto [&>:last-child]:ml-auto">
           <EnVivo cortado={cortado} recibido={recibido} />
           <Segmentos
             rotulo="Vista"

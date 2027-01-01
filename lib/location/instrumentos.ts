@@ -35,13 +35,6 @@ export interface InstrumentoVigente {
 }
 
 /** Un cilindro conectado en la cabina: el patrón con que se calibra. */
-/** De dónde es la estación, como lo publica el GCBA; null lo que no esté. */
-export interface ZonaEstacion {
-  zona: string | null;
-  transito: string | null;
-  fuentes: string | null;
-}
-
 export interface CilindroConectado {
   cilindro_id: number;
   /** co, no, so2. */
@@ -107,18 +100,6 @@ export async function fetchInstrumentosVigentes(
   location: Location,
 ): Promise<InstrumentoVigente[]> {
   return queryAiredb<InstrumentoVigente>(SQL_INSTRUMENTOS, [location]);
-}
-
-const SQL_ZONA = `
-  SELECT station_zone AS zona, station_traffic AS transito,
-         station_fixed_sources AS fuentes
-  FROM dim.stations WHERE station_code = $1`;
-
-export async function fetchZona(
-  location: Location,
-): Promise<ZonaEstacion | null> {
-  const [fila] = await queryAiredb<ZonaEstacion>(SQL_ZONA, [location]);
-  return fila ?? null;
 }
 
 export async function fetchCilindrosConectados(
