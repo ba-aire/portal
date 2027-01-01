@@ -113,14 +113,13 @@ function ProveedorCelda({ cilindro: c }: { cilindro: Cilindro }) {
   );
 }
 
-const COLUMNA = "whitespace-nowrap pr-3";
-const ACCIONES = "w-px whitespace-nowrap pr-3";
-// Anchos del marco (`@container/marco`), como en Equipos: la tabla con el texto
-// de los botones pide ~995 px; sin él, ~880 (medido con los datos de dev). Debajo,
-// una tarjeta por cilindro.
-const SOLO_TABLA = "hidden @min-[900px]/marco:block";
-const SOLO_TARJETAS = "@min-[900px]/marco:hidden";
-const TEXTO_BOTON = "hidden @min-[1010px]/marco:inline";
+const COLUMNA = "whitespace-nowrap";
+// Anchos del marco (`@container/marco`), como en Equipos: la tabla pide
+// ~945 px; sin los íconos de los botones, ~905 (medido con los datos de dev).
+// Debajo, una tarjeta por cilindro.
+const SOLO_TABLA = "hidden @min-[910px]/marco:block";
+const SOLO_TARJETAS = "@min-[910px]/marco:hidden";
+const ACCIONES = "w-px whitespace-nowrap @max-[950px]/marco:[&_svg]:hidden";
 
 /**
  * Todos los cilindros de gas patrón en una tabla, con filtros. Cada uno lleva
@@ -349,13 +348,11 @@ export default function Cilindros({
                           catalogo={catalogo}
                           onRegistrado={recargar}
                           compacto
-                          claseTexto={TEXTO_BOTON}
                         />
                       )}
                       <BotonVerFicha
                         href={`/inventario/cilindros/${c.cilindro_id}`}
                         de={`del cilindro ${c.numero_cilindro}`}
-                        claseTexto={TEXTO_BOTON}
                       />
                     </div>
                   </TableCell>

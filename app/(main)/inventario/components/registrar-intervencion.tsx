@@ -134,7 +134,6 @@ export default function RegistrarIntervencion({
   onRegistrado,
   compacto = false,
   vuelta = false,
-  claseTexto,
 }: {
   instrumento: Instrumento;
   /** Todos los equipos: quién mide en el puesto elegido, y los calibradores. */
@@ -148,8 +147,6 @@ export default function RegistrarIntervencion({
    * lo dice y el formulario abre con el cambio elegido.
    */
   vuelta?: boolean;
-  /** Clases del texto del botón compacto: la tabla lo esconde si no entra. */
-  claseTexto?: string;
 }) {
   const abiertoId = instrumento.mantenimiento_abierto_id;
   // Sin ubicar no se le registra un mantenimiento: se registra donde estaba.
@@ -435,9 +432,7 @@ export default function RegistrarIntervencion({
             aria-label={`${vuelta ? "Registrar vuelta" : ACCION_EQUIPO} de ${nombreAparato(instrumento)}`}
           >
             <ClipboardPlus />
-            <span className={claseTexto}>
-              {vuelta ? "Registrar vuelta" : "Registrar"}
-            </span>
+            {vuelta ? "Registrar vuelta" : "Registrar"}
           </Button>
         ) : (
           <BotonPrincipal texto={ACCION_EQUIPO} />

@@ -40,12 +40,11 @@ import MarcoMantenimiento from "./marco";
 import RegistrarMantenimiento from "./registrar-mantenimiento";
 import { useMantenimientos } from "./use-mantenimiento";
 
-const ACCIONES = "w-px whitespace-nowrap pr-3";
-// Como las listas del inventario: la tabla desde 900 px de marco, el texto del
-// botón desde 1010; debajo, una tarjeta por mantenimiento.
-const SOLO_TABLA = "hidden @min-[900px]/marco:block";
-const SOLO_TARJETAS = "@min-[900px]/marco:hidden";
-const TEXTO_BOTON = "hidden @min-[1010px]/marco:inline";
+const ACCIONES = "w-px whitespace-nowrap";
+// Como las listas del inventario: la tabla pide ~915 px de marco, con el ícono
+// y el texto de su botón; debajo, una tarjeta por mantenimiento.
+const SOLO_TABLA = "hidden @min-[920px]/marco:block";
+const SOLO_TARJETAS = "@min-[920px]/marco:hidden";
 
 function resumen(visibles: Mantenimiento[], total: number) {
   const n = visibles.length;
@@ -254,13 +253,18 @@ export default function Registro({
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    {m.instrument_id !== null ? (
-                      <Link
-                        href={`/inventario/equipos/${m.instrument_id}`}
-                        className="text-accion underline-offset-4 hover:underline"
-                      >
-                        {queSeMantuvo(m)}
-                      </Link>
+                    {m.instrument_id !== null && m.marca && m.modelo ? (
+                      <>
+                        <Link
+                          href={`/inventario/equipos/${m.instrument_id}`}
+                          className="text-accion underline-offset-4 hover:underline"
+                        >
+                          {m.marca} {m.modelo}
+                        </Link>
+                        <div className="font-mono text-xs text-muted-foreground">
+                          {m.serie}
+                        </div>
+                      </>
                     ) : (
                       queSeMantuvo(m)
                     )}
@@ -273,7 +277,7 @@ export default function Registro({
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="min-w-64 max-w-md">
+                  <TableCell className="min-w-56 max-w-md">
                     <p className="line-clamp-2">{m.descripcion}</p>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
@@ -283,7 +287,6 @@ export default function Registro({
                     <BotonVerFicha
                       href={enlace(m)}
                       de={`del mantenimiento #${m.mantenimiento_id}`}
-                      claseTexto={TEXTO_BOTON}
                     />
                   </TableCell>
                 </TableRow>

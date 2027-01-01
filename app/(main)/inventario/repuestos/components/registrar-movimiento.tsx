@@ -95,7 +95,6 @@ export default function RegistrarMovimientoRepuesto({
   onProveedores,
   onRegistrado,
   compacto = false,
-  claseTexto,
 }: {
   repuesto: Repuesto;
   catalogo: CatalogoInventario;
@@ -104,8 +103,6 @@ export default function RegistrarMovimientoRepuesto({
   onRegistrado: () => void;
   /** Con el texto corto, para la fila de la tabla o la tarjeta. */
   compacto?: boolean;
-  /** Clases del texto del botón compacto: la tabla lo esconde si no entra. */
-  claseTexto?: string;
 }) {
   const origenes = origenesDeTraslado(repuesto);
   const tipos: TipoMovimientoStock[] =
@@ -202,7 +199,7 @@ export default function RegistrarMovimientoRepuesto({
             aria-label={`Registrar movimiento del repuesto ${repuesto.marca} ${repuesto.numero_parte}`}
           >
             <ArrowRightLeft />
-            <span className={claseTexto}>Registrar</span>
+            Registrar
           </Button>
         ) : (
           <Button variant="outline" size="sm">
