@@ -51,9 +51,18 @@ export const filaNueva = (accion: AccionRepuesto): FilaRepuesto => ({
 
 const cantidadDe = (s: string) => Number(s.replace(",", "."));
 
-/** Lo que falta en las filas, o null. Una fila sin repuesto elegido no cuenta. */
-export function faltaEnFilas(filas: FilaRepuesto[]): string | null {
+/**
+ * Lo que falta en las filas, o null. Las acciones cambian con el resto del
+ * formulario: una fila «Se lleva» no va si al final el equipo no sale, y se
+ * vuelve a preguntar en vez de descartarla (BAIRE-191).
+ */
+export function faltaEnFilas(
+  filas: FilaRepuesto[],
+  acciones: AccionRepuesto[],
+): string | null {
   for (const f of filas) {
+    if (!acciones.includes(f.accion))
+      return `«${ETIQUETA_ACCION[f.accion]}» no corresponde acá: elegí qué pasó con ese repuesto, o quitá la fila.`;
     if (f.repuesto_id === null)
       return "Elegí el repuesto de cada fila, o quitá la fila.";
     const n = cantidadDe(f.cantidad);
@@ -145,9 +154,10 @@ export function LineasRepuestos({
             className="grid grid-cols-[1fr_auto] items-end gap-2 rounded-md border border-border p-2 sm:grid-cols-[auto_minmax(0,1fr)_5rem_minmax(0,1fr)_auto]"
           >
             <legend className="sr-only">Repuesto {n + 1}</legend>
-            {acciones.length > 1 ? (
+            {acciones.length > 1 || !acciones.includes(f.accion) ? (
               <Select
-                value={f.accion}
+                // Vacío si ya no corresponde: hay que elegir de nuevo.
+                value={acciones.includes(f.accion) ? f.accion : ""}
                 onValueChange={(v) =>
                   cambiar(f.clave, { accion: v as AccionRepuesto, sitio: "" })
                 }
@@ -156,7 +166,7 @@ export function LineasRepuestos({
                   aria-label="Qué pasó"
                   className="h-8 bg-white text-[13px] sm:w-28"
                 >
-                  <SelectValue />
+                  <SelectValue placeholder="Elegir" />
                 </SelectTrigger>
                 <SelectContent>
                   {acciones.map((a) => (

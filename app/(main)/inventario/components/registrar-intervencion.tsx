@@ -239,9 +239,7 @@ export default function RegistrarIntervencion({
         ? ["consumo", "llevar"]
         : ["consumo"];
   const conDetalle = registro !== null && registro !== "movimiento";
-  const lineas = conDetalle
-    ? aLineas(filas).filter((l) => acciones.includes(l.accion))
-    : [];
+  const lineas = conDetalle ? aLineas(filas) : [];
 
   const problema = noVaJunto({
     eleccion,
@@ -285,7 +283,10 @@ export default function RegistrarIntervencion({
       !cierra || faltaResolver(pendientes, resolucion) === null,
       faltaResolver(pendientes, resolucion) ?? "",
     ],
-    [!conDetalle || faltaEnFilas(filas) === null, faltaEnFilas(filas) ?? ""],
+    [
+      !conDetalle || faltaEnFilas(filas, acciones) === null,
+      faltaEnFilas(filas, acciones) ?? "",
+    ],
   ]);
 
   const abrir = (v: boolean) => {

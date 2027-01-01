@@ -171,7 +171,10 @@ export default function RegistrarMantenimiento({
       descripcion.trim().length >= DESCRIPCION_MIN,
       `Escribí la descripción: al menos ${DESCRIPCION_MIN} caracteres.`,
     ],
-    [faltaEnFilas(filas) === null, faltaEnFilas(filas) ?? ""],
+    [
+      faltaEnFilas(filas, acciones) === null,
+      faltaEnFilas(filas, acciones) ?? "",
+    ],
   ]);
 
   const abrir = (v: boolean) => {
