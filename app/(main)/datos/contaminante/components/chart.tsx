@@ -4,7 +4,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Label,
   Legend,
   Line,
   LineChart,
@@ -13,6 +12,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ConSubindices } from "@/components/con-subindices";
+import { SUPERFICIE } from "@/components/pagina";
 import {
   type FuenteCruda,
   fuenteCruda,
@@ -28,6 +29,11 @@ import {
   formatInstanteCorto,
   formatNumero,
 } from "@/lib/periodo";
+import { cn } from "@/lib/utils";
+
+// En HTML y no como rótulo de Recharts, que en un teléfono lo cortaba.
+const TITULO =
+  "mb-3 text-center text-base font-semibold text-primary sm:text-xl";
 
 interface ChartProps {
   data: Record<string, string | number | null>[];
@@ -163,125 +169,113 @@ export default function Chart({ data }: ChartProps) {
   });
 
   return (
-    <div className="flex flex-col gap-28 my-20">
-      <ResponsiveContainer
-        width="100%"
-        height={400}
-        style={{ display: isNox ? "" : "none" }}
-      >
-        <AreaChart
-          data={chartData}
-          margin={{ top: 50, right: 30, left: 0, bottom: 5 }}
-        >
-          <Label
-            value="NO2 y NO apilados + NOx totales"
-            position="top"
-            offset={30}
-            style={{
-              fill: "var(--color-primary)",
-              fontSize: 20,
-              fontWeight: 600,
-            }}
-          />
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis
-            dataKey="timestamp"
-            tick={{ fontSize: 12 }}
-            tickFormatter={formatInstanteCorto}
-          />
-          <YAxis tickFormatter={(v: number) => formatNumero(v)} />
-          <Tooltip
-            labelFormatter={etiquetaTooltip}
-            formatter={valorTooltip}
-            itemSorter={(item) => {
-              const name = typeof item.name === "string" ? item.name : "";
-              if (name.includes("NO2")) return 2;
-              if (name.includes("NOx")) return 0;
-              if (name.includes("NO")) return 1;
-              return 3;
-            }}
-          />
-          <Legend iconType="plainline" iconSize={20} />
-          {areaSeries.map((location) =>
-            location.includes("NOx") ? (
+    <div className="flex flex-col gap-4">
+      {isNox && (
+        <div className={cn(SUPERFICIE, "p-4")}>
+          <h2 className={TITULO}>
+            <ConSubindices texto="NO₂ y NO apilados + NOₓ totales" />
+          </h2>
+          <ResponsiveContainer width="100%" height={370}>
+            <AreaChart
+              data={chartData}
+              margin={{ top: 10, right: 30, left: 0, bottom: 5 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis
+                dataKey="timestamp"
+                tick={{ fontSize: 12 }}
+                tickFormatter={formatInstanteCorto}
+              />
+              <YAxis tickFormatter={(v: number) => formatNumero(v)} />
+              <Tooltip
+                labelFormatter={etiquetaTooltip}
+                formatter={valorTooltip}
+                itemSorter={(item) => {
+                  const name = typeof item.name === "string" ? item.name : "";
+                  if (name.includes("NO2")) return 2;
+                  if (name.includes("NOx")) return 0;
+                  if (name.includes("NO")) return 1;
+                  return 3;
+                }}
+              />
+              <Legend iconType="plainline" iconSize={20} />
+              {areaSeries.map((location) =>
+                location.includes("NOx") ? (
+                  <Line
+                    key={location}
+                    type="monotone"
+                    dataKey={location}
+                    name={displayName(location)}
+                    stroke={color(location)}
+                    dot={false}
+                    strokeWidth={3}
+                    strokeDasharray="4 7"
+                  />
+                ) : (
+                  <Area
+                    key={location}
+                    type="monotone"
+                    dataKey={location}
+                    name={displayName(location)}
+                    stackId="1"
+                    stroke={color(location)}
+                    fill={color(location)}
+                  />
+                ),
+              )}
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      <div className={cn(SUPERFICIE, "p-4")}>
+        <h2 className={TITULO}>
+          Concentraciones por contaminante - variables individuales
+        </h2>
+        <ResponsiveContainer width="100%" height={370}>
+          <LineChart
+            data={chartData}
+            margin={{ top: 10, right: 30, left: 0, bottom: 5 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis
+              dataKey="timestamp"
+              tick={{ fontSize: 12 }}
+              tickFormatter={formatInstanteCorto}
+            />
+            <YAxis tickFormatter={(v: number) => formatNumero(v)} />
+            <Tooltip
+              labelFormatter={etiquetaTooltip}
+              formatter={valorTooltip}
+              itemSorter={(item) => {
+                const name = typeof item.name === "string" ? item.name : "";
+                if (name.includes("NO2")) return 2;
+                if (name.includes("NOx")) return 0;
+                if (name.includes("NO")) return 1;
+                return 3;
+              }}
+            />
+            <Legend iconType="plainline" />
+            {locations.map((location) => (
               <Line
                 key={location}
-                type="monotone"
+                type="linear"
                 dataKey={location}
-                name={displayName(location)}
                 stroke={color(location)}
-                dot={false}
-                strokeWidth={3}
-                strokeDasharray="4 7"
-              />
-            ) : (
-              <Area
-                key={location}
-                type="monotone"
-                dataKey={location}
                 name={displayName(location)}
-                stackId="1"
-                stroke={color(location)}
-                fill={color(location)}
+                dot={puntoCargada(location)}
+                strokeWidth={location.includes("NOx") ? 3 : 2}
+                strokeDasharray={trazo(location)}
               />
-            ),
-          )}
-        </AreaChart>
-      </ResponsiveContainer>
-      <ResponsiveContainer width="100%" height={400}>
-        <LineChart
-          data={chartData}
-          margin={{ top: 50, right: 30, left: 0, bottom: 5 }}
-        >
-          <Label
-            value="Concentraciones por contaminante - variables individuales"
-            position="top"
-            offset={30}
-            style={{
-              fill: "var(--color-primary)",
-              fontSize: 20,
-              fontWeight: 600,
-            }}
-          />
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis
-            dataKey="timestamp"
-            tick={{ fontSize: 12 }}
-            tickFormatter={formatInstanteCorto}
-          />
-          <YAxis tickFormatter={(v: number) => formatNumero(v)} />
-          <Tooltip
-            labelFormatter={etiquetaTooltip}
-            formatter={valorTooltip}
-            itemSorter={(item) => {
-              const name = typeof item.name === "string" ? item.name : "";
-              if (name.includes("NO2")) return 2;
-              if (name.includes("NOx")) return 0;
-              if (name.includes("NO")) return 1;
-              return 3;
-            }}
-          />
-          <Legend iconType="plainline" />
-          {locations.map((location) => (
-            <Line
-              key={location}
-              type="linear"
-              dataKey={location}
-              stroke={color(location)}
-              name={displayName(location)}
-              dot={puntoCargada(location)}
-              strokeWidth={location.includes("NOx") ? 3 : 2}
-              strokeDasharray={trazo(location)}
-            />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
-      {hayCargadas && (
-        <p className="-mt-24 text-center text-xs text-muted-foreground">
-          ○ Punto hueco: hora cargada a mano, un promedio ya validado que no
-          viene de lo medido en línea.
-        </p>
-      )}
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+        {hayCargadas && (
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            ○ Punto hueco: hora cargada a mano, un promedio ya validado que no
+            viene de lo medido en línea.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

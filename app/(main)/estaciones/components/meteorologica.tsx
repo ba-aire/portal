@@ -8,6 +8,7 @@ import {
   Thermometer,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { SUPERFICIE } from "@/components/pagina";
 import type { InstrumentoVigente } from "@/lib/location/instrumentos";
 import type { FullLocationData } from "@/lib/location/models";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,7 @@ import { TEXTO, TEXTO_LECTURA } from "./escala";
 import { CELESTE_OSCURO, sinLectura } from "./estado";
 import { cardinalEntero, formatoValor } from "./formato";
 import { FrenteDavis } from "./frentes/davis";
-import { SUPERFICIE, TituloSeccion } from "./seccion";
+import { TituloSeccion } from "./seccion";
 
 /** Los demás datos de la estación meteorológica: ícono, rótulo, campo, unidad, decimales. */
 const DATOS: ReadonlyArray<

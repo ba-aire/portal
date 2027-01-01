@@ -2,6 +2,7 @@ import { Droplets, Thermometer } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ConSubindices } from "@/components/con-subindices";
+import { SUPERFICIE } from "@/components/pagina";
 import {
   plazoAlVencimiento,
   textoConcentracion,
@@ -18,7 +19,7 @@ import { TEXTO } from "./escala";
 import { TEMPERATURA_CABINA, TONO, textoCorto } from "./estado";
 import { nombreEquipo, urlFicha } from "./frentes/ficha";
 import { RenglonDato, tieneMeteo } from "./meteorologica";
-import { SUPERFICIE, TituloSeccion } from "./seccion";
+import { TituloSeccion } from "./seccion";
 
 /** Los extremos de la barra. */
 const ESCALA = { min: 15, max: 35 };

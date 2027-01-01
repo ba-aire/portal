@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ConSubindices } from "@/components/con-subindices";
+import { SUPERFICIE } from "@/components/pagina";
 import type { Dias } from "@/lib/location/dias";
 import type {
   EstadoFrente,
@@ -20,7 +21,6 @@ import {
 import { sinLectura, TONO, textoCorto, textoEstado } from "./estado";
 import { formatoValor, horaDelBam, horaSegundos } from "./formato";
 import { Graficos } from "./grafico";
-import { SUPERFICIE } from "./seccion";
 
 /** El nombre de cada lectura, por su parameter_code. */
 export const NOMBRE_LECTURA: Record<string, string> = {

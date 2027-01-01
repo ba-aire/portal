@@ -26,14 +26,6 @@
   }
 }
 
-/* La hoja de /estaciones donde van las tarjetas, debajo del encabezado: un gris apenas
-   más oscuro que el de la página, para que se vean las esquinas, con puntos gris claro
-   cada 20 px. Son decorativos y quedan detrás de todo. */
-.hoja-punteada {
-  background-color: #f1f5f7;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='1.1' fill='%23d0dae0'/%3E%3C/svg%3E");
-}
-
 /* La columna derecha de /estaciones (la meteorológica y la cabina) es el 27 % del
    ancho en las dos vistas, con el menú abierto o cerrado: así las dos columnas crecen
    y se achican juntas (BAIRE-164). Nunca baja de 272 px (`--riel` de escala.ts) y
@@ -128,6 +120,9 @@
      del Gobierno (#2b7cab) más oscuro, para pasar de 4,5:1 también sobre el gris
      de la página (5,6:1). Solo acciones: nunca un estado ni un dato. */
   --color-accion: #236b95;
+  /* La hoja del contenido de cada página (components/pagina.tsx): apenas más
+     oscura que el fondo, para que se vean sus esquinas. */
+  --color-hoja: #f1f5f7;
   /* El relieve de sus tarjetas y de los frentes: una sombra corta y otra algo más
      difusa. */
   --shadow-tarjeta:
