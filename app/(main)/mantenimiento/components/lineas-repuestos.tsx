@@ -16,7 +16,7 @@ import type {
   Sitio,
 } from "@/lib/inventario/models";
 import type { Repuesto } from "@/lib/inventario/repuestos/models";
-import { conUnidad, stockEn } from "@/lib/inventario/repuestos/presentacion";
+import { conUnidad } from "@/lib/inventario/repuestos/presentacion";
 
 /** Una fila del editor, con lo que se va escribiendo. */
 export type FilaRepuesto = {
@@ -151,7 +151,7 @@ export function LineasRepuestos({
         return (
           <fieldset
             key={f.clave}
-            className="grid grid-cols-[1fr_auto] items-end gap-2 rounded-md border border-border p-2 sm:grid-cols-[auto_minmax(0,1fr)_5rem_minmax(0,1fr)_auto]"
+            className="grid grid-cols-[minmax(0,1fr)_4.5rem_auto] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border p-2"
           >
             <legend className="sr-only">Repuesto {n + 1}</legend>
             {acciones.length > 1 || !acciones.includes(f.accion) ? (
@@ -164,7 +164,7 @@ export function LineasRepuestos({
               >
                 <SelectTrigger
                   aria-label="Qué pasó"
-                  className="h-8 bg-white text-[13px] sm:w-28"
+                  className="h-8 bg-white text-[13px]"
                 >
                   <SelectValue placeholder="Elegir" />
                 </SelectTrigger>
@@ -177,7 +177,7 @@ export function LineasRepuestos({
                 </SelectContent>
               </Select>
             ) : (
-              <span className="self-center text-[13px] text-muted-foreground sm:w-16">
+              <span className="flex h-8 items-center text-[13px] text-muted-foreground sm:px-2">
                 {ETIQUETA_ACCION[f.accion]}
               </span>
             )}
@@ -201,7 +201,11 @@ export function LineasRepuestos({
               <SelectTrigger
                 id={n === 0 ? id : undefined}
                 aria-label="Repuesto"
-                className="col-span-2 h-8 min-w-0 bg-white text-[13px] sm:col-span-1"
+                title={
+                  repuesto &&
+                  `${repuesto.descripcion} · ${repuesto.marca} ${repuesto.numero_parte}`
+                }
+                className="col-span-3 h-8 min-w-0 bg-white text-[13px] sm:col-span-1 [&>span]:block [&>span]:truncate"
               >
                 <SelectValue placeholder="Elegir el repuesto" />
               </SelectTrigger>
@@ -218,7 +222,7 @@ export function LineasRepuestos({
             <Input
               aria-label="Cantidad"
               inputMode="decimal"
-              className="h-8 bg-white text-[13px]"
+              className="col-start-2 row-start-1 h-8 bg-white text-[13px] sm:col-start-auto sm:row-start-auto"
               value={f.cantidad}
               onChange={(e) => cambiar(f.clave, { cantidad: e.target.value })}
             />
@@ -230,9 +234,9 @@ export function LineasRepuestos({
                 aria-label={
                   f.accion === "devolver" ? "A dónde vuelve" : "De dónde sale"
                 }
-                className="h-8 min-w-0 bg-white text-[13px]"
+                className="col-span-3 h-8 min-w-0 justify-start sm:col-span-2 gap-1 bg-white text-[13px] [&>svg]:ml-auto"
               >
-                <span className="text-muted-foreground">
+                <span className="shrink-0 text-muted-foreground">
                   {ETIQUETA_SITIO[f.accion]}:
                 </span>
                 <SelectValue placeholder="Elegir" />
@@ -256,19 +260,13 @@ export function LineasRepuestos({
               type="button"
               variant="ghost"
               size="sm"
-              className="w-8 px-0"
+              className="col-start-3 row-start-1 w-8 px-0"
               onClick={() => quitar(f.clave)}
               aria-label={`Quitar el repuesto ${n + 1}`}
               title="Quitar"
             >
               <X className="h-4 w-4" />
             </Button>
-            {repuesto && f.accion !== "devolver" && f.sitio && (
-              <p className="col-span-full text-xs text-muted-foreground">
-                Hay {conUnidad(stockEn(repuesto, f.sitio), repuesto.unidad)}{" "}
-                ahí.
-              </p>
-            )}
           </fieldset>
         );
       })}
