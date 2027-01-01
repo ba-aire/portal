@@ -16,5 +16,3 @@ export const CAMPO = "grid gap-1.5";
 export const ETIQUETA = "text-xs";
 /** Select o botón que abre un popover (fechas, estaciones). */
 export const CONTROL = "h-8 border-input bg-white px-2.5 text-[13px]";
-/** El botón que ejecuta la consulta, a la altura de los campos. */
-export const BOTON = "h-8 px-3 text-[13px]";

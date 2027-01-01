@@ -244,19 +244,18 @@ export default function RegistrarMantenimiento({
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
         {boton === "salida" ? (
-          <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2">
+          <Button variant="outline" size="xs">
             <Plus />
             Registrar el mantenimiento
           </Button>
         ) : boton === "ficha" ? (
-          <Button variant="ghost" size="sm">
+          <Button variant="outline" size="sm">
             <Wrench className="h-4 w-4" />
             Registrar mantenimiento
           </Button>
         ) : (
           // Como «Dar de alta» en el inventario: 32 px, y solo el «+» si no entra.
           <Button
-            variant="outline"
             size="sm"
             aria-label="Registrar mantenimiento"
             title="Registrar mantenimiento"

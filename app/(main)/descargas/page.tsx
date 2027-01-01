@@ -3,7 +3,6 @@ import { AlertCircle, FileDown, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  BOTON,
   CAMPO,
   CONTROL,
   ETIQUETA,
@@ -140,7 +139,7 @@ export default function DescargasPage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button className={BOTON} onClick={handleDownload}>
+            <Button variant="outline" size="sm" onClick={handleDownload}>
               <FileDown className="h-4 w-4" />
               Guardar archivo
             </Button>

@@ -19,7 +19,7 @@ export function BotonVerFicha({
   claseTexto?: string;
 }) {
   return (
-    <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2" asChild>
+    <Button variant="outline" size="xs" asChild>
       <Link href={href} title="Ver ficha" aria-label={`Ver ficha ${de}`}>
         <FileText />
         <span className={claseTexto}>Ver ficha</span>

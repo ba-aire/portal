@@ -273,17 +273,13 @@
   --card-foreground: hsl(0 0% 95%);
   --card-border: #c4d9d4;
 
-  --button-bkg: #ffcb00;
-  --button-hover: #f2c500;
-  --button-hover-border: #7cc7bf;
-
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
 
   --muted: 210 40% 96.1%;
   --muted-foreground: 206 15% 36%;
 
-  --destructive: 0 84.2% 60.2%;
+  --destructive: 0 74% 42%; /* red-700, el de los errores: 6,5:1 con blanco */
   --destructive-foreground: 210 40% 98%;
 
   --border: 207 14% 88%;
@@ -338,7 +334,7 @@
   --muted: 210 40% 96.1%;
   --muted-foreground: 215.4 16.3% 46.9%;
 
-  --destructive: 0 84.2% 60.2%;
+  --destructive: 0 74% 42%; /* red-700, el de los errores: 6,5:1 con blanco */
   --destructive-foreground: 210 40% 98%;
 
   --border: 214.3 31.8% 91.4%;

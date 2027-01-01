@@ -456,8 +456,7 @@ export default function CambiarEstado({
         {compacto ? (
           <Button
             variant="ghost"
-            size="sm"
-            className="h-7 gap-1.5 px-2"
+            size="xs"
             title="Cambiar ubicación o estado"
             aria-label={`Cambiar ubicación o estado de ${nombreAparato(instrumento)}`}
           >
@@ -465,7 +464,7 @@ export default function CambiarEstado({
             <span className={claseTexto}>Cambiar</span>
           </Button>
         ) : (
-          <Button variant="ghost" size="sm">
+          <Button variant="outline" size="sm">
             <ArrowLeftRight className="h-4 w-4" />
             Cambiar ubicación o estado
           </Button>

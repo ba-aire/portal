@@ -83,6 +83,7 @@ export function SelectorHora({
           )}
           <BotonInactivo
             type="button"
+            variant="outline"
             size="icon"
             className="size-8"
             aria-label="Hora anterior"
@@ -113,6 +114,7 @@ export function SelectorHora({
           </Button>
           <BotonInactivo
             type="button"
+            variant="outline"
             size="icon"
             className="size-8"
             aria-label="Hora siguiente"

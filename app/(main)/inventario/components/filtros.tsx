@@ -82,7 +82,7 @@ export function FilaFiltros({
     <Button
       variant="ghost"
       size="sm"
-      className="h-8 gap-1 px-2 text-[13px]"
+      className="gap-1 px-2"
       onClick={onLimpiar}
     >
       <X className="h-3.5 w-3.5" />
@@ -104,7 +104,7 @@ export function FilaFiltros({
             variant="outline"
             size="sm"
             className={cn(
-              "h-8 gap-1.5 bg-white px-2.5 text-[13px] @min-[640px]/marco:hidden",
+              "gap-1.5 px-2.5 @min-[640px]/marco:hidden",
               activos > 0 && APLICADO,
             )}
           >

@@ -133,7 +133,7 @@ export default function CerrarMantenimiento({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="outline" size="sm">
           <CheckCircle2 className="h-4 w-4" />
           Cerrar
         </Button>

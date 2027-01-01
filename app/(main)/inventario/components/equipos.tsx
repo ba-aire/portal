@@ -78,7 +78,7 @@ function BotonFicha({
   claseTexto?: string;
 }) {
   return (
-    <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2" asChild>
+    <Button variant="outline" size="xs" asChild>
       <Link
         href={`/inventario/equipos/${i.instrument_id}`}
         title="Ver ficha"

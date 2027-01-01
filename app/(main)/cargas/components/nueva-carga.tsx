@@ -4,7 +4,6 @@ import { AlertTriangle, Eye, Loader2, Upload } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BotonInactivo } from "@/components/boton-inactivo";
-import { BOTON } from "@/components/campos-consulta";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -196,7 +195,7 @@ export default function NuevaCarga({
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
-        <Button className={BOTON}>
+        <Button size="sm">
           <Upload className="h-4 w-4" />
           Nueva carga
         </Button>

@@ -246,7 +246,7 @@ export function LineasRepuestos({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 w-8 px-0"
+              className="w-8 px-0"
               onClick={() => quitar(f.clave)}
               aria-label={`Quitar el repuesto ${n + 1}`}
               title="Quitar"
@@ -267,7 +267,6 @@ export function LineasRepuestos({
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 bg-white text-[13px]"
           onClick={() => onCambio([...filas, filaNueva(acciones[0])])}
         >
           <Plus className="h-3.5 w-3.5" />
