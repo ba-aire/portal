@@ -26,13 +26,6 @@
   }
 }
 
-/* El fondo de /estaciones: puntos gris claro cada 20 px sobre el gris de la página.
-   Son decorativos y tienen que quedar detrás de todo: un texto que pisa uno
-   conserva un contraste de 5,2:1. */
-.fondo-puntos {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='1.1' fill='%23d5dee4'/%3E%3C/svg%3E");
-}
-
 /* La columna derecha de /estaciones (la meteorológica y la cabina) es el 27 % del
    ancho en las dos vistas, con el menú abierto o cerrado: así las dos columnas crecen
    y se achican juntas (BAIRE-164). Nunca baja de 272 px (`--riel` de escala.ts) y
