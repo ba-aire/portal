@@ -233,7 +233,7 @@ export default function HistoriaEquipo({
   onAnulado: () => void;
 }) {
   return (
-    <Tarjeta titulo="Historia" nota="Horas de Buenos Aires" icono={History}>
+    <Tarjeta titulo="Historia" icono={History}>
       <ol className="py-2">
         {historiaDelEquipo(movimientos, mantenimientos).map((e) =>
           e.tipo === "mantenimiento" ? (

@@ -423,7 +423,7 @@ export function filtrarInstrumentos<T extends Instrumento>(
 }
 
 /**
- * A qué estados puede pasar un equipo hoy con «Cambiar ubicación o estado» (BAIRE-155):
+ * A qué estados puede pasar un equipo hoy con `ACCION_EQUIPO`:
  * midiendo y a prueba si su clase mide, en uso si no (calibradores,
  * generadores de aire cero); fuera de servicio y en mantenimiento, todos. El
  * mismo estado también se ofrece: cambia el lugar (midiendo en otra cabina, del

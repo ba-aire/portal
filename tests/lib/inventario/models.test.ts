@@ -120,6 +120,59 @@ describe("MovimientoSchema", () => {
     ).toBe(false);
   });
 
+  it("un mantenimiento hecho en el lugar acompaña al cambio de estado (BAIRE-190)", () => {
+    const hecho = {
+      tipo: "correctivo",
+      inicio: BASE.instante,
+      terminado: true,
+      descripcion: "Cambio de la lámpara UV",
+    };
+    const mide = { ...CAMBIO, estado: "midiendo", measurement: "o3" };
+    expect(valido({ ...mide, hecho })).toBe(true);
+    expect(valido({ ...CAMBIO, estado: "fuera_de_servicio", hecho })).toBe(
+      true,
+    );
+    // La salida abre el suyo; y un movimiento va con uno solo.
+    expect(
+      valido({
+        ...CAMBIO,
+        estado: "en_mantenimiento",
+        sitio: "laboratorio",
+        hecho,
+      }),
+    ).toBe(false);
+    const cierre = { mantenimiento_id: 9, trabajo: "Cambio de la lámpara" };
+    expect(valido({ ...mide, cierre })).toBe(true);
+    expect(valido({ ...mide, cierre, hecho })).toBe(false);
+    // El fin es el instante del movimiento.
+    expect(
+      valido({ ...mide, hecho: { ...hecho, inicio: "2099-01-01T00:00:00Z" } }),
+    ).toBe(false);
+    // Hecho en el lugar, un repuesto se usa: no se lleva.
+    const linea = { repuesto_id: 1, cantidad: 1, sitio: "cifa" };
+    expect(
+      valido({
+        ...mide,
+        hecho: { ...hecho, repuestos: [{ ...linea, accion: "consumo" }] },
+      }),
+    ).toBe(true);
+    expect(
+      valido({
+        ...mide,
+        hecho: { ...hecho, repuestos: [{ ...linea, accion: "llevar" }] },
+      }),
+    ).toBe(false);
+  });
+
+  it("una bomba que se monta también cierra su mantenimiento", () => {
+    const monta = { ...BASE, tipo: "montar_bomba", equipo_id: 5 };
+    const cierre = { mantenimiento_id: 9, trabajo: "Cambio de diafragma" };
+    const r = MovimientoSchema.safeParse({ ...monta, cierre });
+    expect(
+      r.success && r.data.tipo === "montar_bomba" && r.data.cierre,
+    ).toMatchObject({ mantenimiento_id: 9 });
+  });
+
   it("un recambio dice a qué estado pasa el que sale, y a dónde si va a mantenimiento", () => {
     const entra = { ...CAMBIO, estado: "midiendo", measurement: "nox" };
     expect(valido({ ...entra, saliente: { estado: "en_prueba" } })).toBe(true);

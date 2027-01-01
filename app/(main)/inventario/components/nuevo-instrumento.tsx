@@ -26,7 +26,11 @@ import {
 } from "@/components/ui/select";
 import { withBasePath } from "@/lib/base-path";
 import { faltante, requisitoInstante, requisitoMotivo } from "@/lib/faltante";
-import { type CatalogoInventario, MOTIVO_MIN } from "@/lib/inventario/models";
+import {
+  ACCION_EQUIPO,
+  type CatalogoInventario,
+  MOTIVO_MIN,
+} from "@/lib/inventario/models";
 import {
   ahoraBuenosAires,
   buenosAiresAIso,
@@ -104,7 +108,7 @@ export default function NuevoInstrumento({
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok) throw new Error(cuerpo?.error ?? "Error al dar de alta");
       toast.success(
-        "Equipo dado de alta. Para ponerlo a medir, «Cambiar ubicación o estado».",
+        `Equipo dado de alta. Para ponerlo a medir, «${ACCION_EQUIPO}».`,
       );
       setAbierto(false);
       if (onRegistrado) onRegistrado(cuerpo.instrument_id);

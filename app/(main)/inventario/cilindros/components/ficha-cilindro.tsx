@@ -251,9 +251,6 @@ export default function FichaCilindro({
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
             <History className="h-4 w-4 text-primary/60" aria-hidden />
             Historia
-            <span className="text-xs font-normal text-muted-foreground">
-              Horas de Buenos Aires
-            </span>
           </h2>
           <TablaMovimientosCilindro
             movimientos={movimientos}

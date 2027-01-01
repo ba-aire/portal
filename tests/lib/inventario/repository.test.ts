@@ -417,6 +417,96 @@ describe("escritura", () => {
     ]);
   });
 
+  const HECHO = {
+    tipo: "correctivo" as const,
+    inicio: "2026-10-01T10:00:00-03:00",
+    terminado: true,
+    descripcion: "Cambio de lámpara",
+    realizado_por: "Técnico Demo",
+    proveedor_id: null,
+    remito: null,
+    equipos: [18],
+    cilindros: [],
+    repuestos: [
+      {
+        repuesto_id: 4,
+        cantidad: 1,
+        accion: "consumo" as const,
+        sitio: "cifa",
+      },
+    ],
+  };
+  const conHecho = (hecho: object) =>
+    registrarMovimiento(
+      {
+        tipo: "cambio_estado",
+        instrument_id: 3,
+        estado: "midiendo",
+        sitio: "cordoba",
+        measurement: "so2",
+        hecho,
+        instante: INSTANTE,
+        motivo: "motivo largo",
+      } as Parameters<typeof registrarMovimiento>[0],
+      "a@x",
+    );
+  const conIds = async (fn: () => Promise<unknown>) => {
+    const original = consulta.getMockImplementation();
+    consulta.mockImplementation((async (sql: string) =>
+      sql.includes("registrar_mantenimiento")
+        ? [{ id: "9" }]
+        : [{ movimiento_id: "42" }]) as unknown as typeof consulta);
+    const r = await fn();
+    consulta.mockImplementation(original as typeof consulta);
+    return r;
+  };
+
+  it("una reparación en la estación: se abre, se mueve, y el movimiento la cierra (BAIRE-190)", async () => {
+    const r = await conIds(() => conHecho(HECHO));
+    expect(r).toEqual({ movimiento_id: 42, mantenimiento_id: 9 });
+    expect(transaccionDeEscritura).toHaveBeenCalledTimes(1);
+    // Antes del movimiento: la base la ubica donde estaba el equipo.
+    expect(sqls()[1]).toContain("inventario.registrar_mantenimiento(");
+    expect(consulta.mock.calls[1][1]).toEqual([
+      "correctivo",
+      3,
+      HECHO.inicio,
+      null,
+      "Cambio de lámpara",
+      "Técnico Demo",
+      null,
+      null,
+      [18],
+      null,
+      null,
+      "a@x",
+    ]);
+    expect(sqls()[2]).toContain("inventario.cambiar_estado(");
+    expect(sqls()[3]).toContain("inventario.cerrar_mantenimiento(");
+    expect(consulta.mock.calls[3][1]).toEqual([
+      9,
+      INSTANTE,
+      "Técnico Demo",
+      42,
+      JSON.stringify(HECHO.repuestos),
+      "a@x",
+    ]);
+  });
+
+  it("si no terminó, queda abierta, con sus repuestos", async () => {
+    await conIds(() => conHecho({ ...HECHO, terminado: false }));
+    expect(sqls()).toHaveLength(3);
+    expect((consulta.mock.calls[1][1] as unknown[])[10]).toBe(
+      JSON.stringify(HECHO.repuestos),
+    );
+  });
+
+  it("una configuración se cierra sola: es un instante", async () => {
+    await conIds(() => conHecho({ ...HECHO, tipo: "configuracion" }));
+    expect(sqls()).toHaveLength(3);
+    expect((consulta.mock.calls[1][1] as unknown[])[3]).toBe(HECHO.inicio);
+  });
+
   it("la vuelta cierra el mantenimiento con el mismo instante y el movimiento", async () => {
     const lineas = [
       {

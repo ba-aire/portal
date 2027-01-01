@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  ACCION_EQUIPO,
   type CatalogoInventario,
   ESTADO_BAJA,
   type Instrumento,
@@ -149,8 +150,8 @@ export default function DatosEquipo({
       )}
       {!deBaja && !equipo.sitio_code && (
         <p className="border-t border-border py-2.5 text-xs text-muted-foreground">
-          Sin ubicar: se dio de alta o se retiró sin decir a dónde fue. «Cambiar
-          ubicación o estado» registra dónde está y qué hace ahí.
+          Sin ubicar: se dio de alta o se retiró sin decir a dónde fue. «
+          {ACCION_EQUIPO}» dice dónde está y qué hace ahí.
         </p>
       )}
     </section>

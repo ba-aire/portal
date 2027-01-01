@@ -145,9 +145,6 @@ export default function FichaRepuesto({
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
             <BookOpen className="h-4 w-4 text-primary/60" aria-hidden />
             Libro
-            <span className="text-xs font-normal text-muted-foreground">
-              Horas de Buenos Aires
-            </span>
           </h2>
           <TablaMovimientosStock
             movimientos={movimientos}

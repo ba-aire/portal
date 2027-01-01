@@ -27,10 +27,10 @@ import {
   sitioDelEquipo,
 } from "@/lib/inventario/presentacion";
 import { BadgeEstado } from "./badge-estado";
-import CambiarEstado from "./cambiar-estado";
 import { Buscador, FilaFiltros, Selector, TODAS } from "./filtros";
 import MarcoInventario from "./marco";
 import NuevoInstrumento from "./nuevo-instrumento";
+import RegistrarIntervencion from "./registrar-intervencion";
 import { useInventario } from "./use-inventario";
 
 /**
@@ -319,7 +319,7 @@ export default function Equipos({
                 acciones={
                   <>
                     {puedeEditar && catalogo && instrumentos && (
-                      <CambiarEstado
+                      <RegistrarIntervencion
                         instrumento={i}
                         instrumentos={instrumentos}
                         catalogo={catalogo}
@@ -384,7 +384,7 @@ export default function Equipos({
                   <TableCell className={ACCIONES}>
                     <div className="flex items-center justify-end gap-1.5">
                       {puedeEditar && catalogo && instrumentos && (
-                        <CambiarEstado
+                        <RegistrarIntervencion
                           instrumento={i}
                           instrumentos={instrumentos}
                           catalogo={catalogo}

@@ -192,7 +192,7 @@ export default function RegistrarMovimientoRepuesto({
   return (
     <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        {/* Un verbo y un sustantivo, como «Cambiar ubicación o estado» de
+        {/* Un verbo y un sustantivo, como «Registrar intervención» de
             los equipos; en la fila de la tabla, el verbo solo (`compacto`). */}
         {compacto ? (
           <Button

@@ -3,13 +3,12 @@
 import { type CatalogoInventario, ESTADO_BAJA } from "@/lib/inventario/models";
 import { type NombreEquipo, tituloEquipo } from "@/lib/inventario/titulos";
 import { cn } from "@/lib/utils";
-import RegistrarMantenimiento from "../../mantenimiento/components/registrar-mantenimiento";
 import { BadgeEstado } from "./badge-estado";
-import CambiarEstado from "./cambiar-estado";
 import DarDeBaja from "./dar-de-baja";
 import DatosEquipo from "./datos-equipo";
 import HistoriaEquipo from "./historia-equipo";
 import MarcoInventario from "./marco";
+import RegistrarIntervencion from "./registrar-intervencion";
 import { useInventario } from "./use-inventario";
 
 /**
@@ -34,7 +33,6 @@ export default function FichaEquipo({
     instrumentos,
     movimientos,
     mantenimientos,
-    repuestos,
     error,
     cargando,
     reintentar,
@@ -79,15 +77,7 @@ export default function FichaEquipo({
         !deBaja && (
           <>
             <DarDeBaja instrumento={equipo} onRegistrado={recargar} />
-            <RegistrarMantenimiento
-              catalogo={catalogo}
-              instrumentos={instrumentos}
-              repuestos={repuestos}
-              instrumento={equipo}
-              onRegistrado={recargar}
-              boton="ficha"
-            />
-            <CambiarEstado
+            <RegistrarIntervencion
               instrumento={equipo}
               instrumentos={instrumentos}
               catalogo={catalogo}

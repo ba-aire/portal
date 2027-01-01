@@ -86,7 +86,14 @@ export type AltaPedido = z.infer<typeof AltaSchema>;
 /** El estado final: lo deja `baja` y no admite otro movimiento. */
 export const ESTADO_BAJA = "de_baja";
 
-/** A los que pasa un equipo con «Cambiar ubicación o estado». De baja va aparte. */
+/**
+ * El nombre de la única acción que registra algo de un equipo (BAIRE-190): un
+ * mantenimiento, un cambio de ubicación o de estado, o los dos juntos. Está en
+ * un solo lugar: lo usan el botón, los avisos y los mensajes de la base.
+ */
+export const ACCION_EQUIPO = "Registrar intervención";
+
+/** A los que pasa un equipo con `ACCION_EQUIPO`. De baja va aparte. */
 export const ESTADOS_ELEGIBLES = [
   "midiendo",
   "en_prueba",
@@ -197,6 +204,30 @@ export const CierreSchema = z.object({
 });
 export type CierrePedido = z.infer<typeof CierreSchema>;
 
+/**
+ * Un mantenimiento hecho donde está el equipo que además le cambia el estado
+ * (BAIRE-190): una reparación en la estación que lo vuelve a poner a medir, o
+ * una falla que lo deja fuera de servicio. Terminado, su fin es el instante del
+ * movimiento, que lo cierra; si no terminó, queda abierto y el equipo cambia
+ * cuando empieza.
+ */
+export const HechoSchema = z.object({
+  tipo: z.enum(TIPOS_MANTENIMIENTO),
+  inicio: instante,
+  terminado: z.boolean(),
+  descripcion: descripcionMantenimiento,
+  realizado_por: textoOpcional(120, "Quién lo hizo"),
+  proveedor_id: z.number().int().positive().nullish(),
+  remito: textoOpcional(60, "El remito"),
+  equipos: z.array(z.number().int().positive()).max(20).default([]),
+  cilindros: z.array(z.number().int().positive()).max(20).default([]),
+  repuestos: lineasCon(
+    ["consumo"],
+    "En un mantenimiento hecho en el lugar, un repuesto se usa",
+  ),
+});
+export type HechoPedido = z.infer<typeof HechoSchema>;
+
 // ---- Movimiento de un aparato que ya existe -----------------------------------
 //   cambio_estado  pasa a un estado, en un sitio (y con un contaminante, si
 //                  mide o está a prueba). La base lo escribe como instalación,
@@ -216,6 +247,24 @@ const base = { instrument_id: InstrumentId, instante, motivo };
 const ProveedorId = z.number().int().positive();
 const SOLO_MANTENIMIENTO =
   "Un proveedor de mantenimiento va solo con un equipo que pasa a mantenimiento";
+
+/** Un movimiento abre, cierra o acompaña UN mantenimiento. */
+function unoSolo(
+  p: {
+    mantenimiento?: unknown;
+    cierre?: unknown;
+    hecho?: z.infer<typeof HechoSchema> | null;
+    instante: string;
+  },
+  falta: (path: (string | number)[], message: string) => void,
+) {
+  if ([p.mantenimiento, p.cierre, p.hecho].filter(Boolean).length > 1) {
+    falta(["hecho"], "Un movimiento va con un solo mantenimiento");
+  }
+  if (p.hecho && Date.parse(p.hecho.inicio) > Date.parse(p.instante)) {
+    falta(["hecho", "inicio"], "El fin no puede ser anterior al inicio");
+  }
+}
 
 const CambioEstado = z
   .object({
@@ -248,6 +297,7 @@ const CambioEstado = z
     // service, o el que cierra la vuelta.
     mantenimiento: SalidaSchema.nullish(),
     cierre: CierreSchema.nullish(),
+    hecho: HechoSchema.nullish(),
     ...base,
   })
   .superRefine((p, ctx) => {
@@ -287,17 +337,33 @@ const CambioEstado = z
     if (p.cierre && p.estado === "en_mantenimiento") {
       falta(["cierre"], "El mantenimiento se cierra con la vuelta del equipo");
     }
+    if (p.hecho && p.estado === "en_mantenimiento") {
+      falta(
+        ["hecho"],
+        "La salida a mantenimiento abre su propio mantenimiento",
+      );
+    }
+    unoSolo(p, falta);
   });
 
 export const MovimientoSchema = z.discriminatedUnion("tipo", [
   CambioEstado,
   z.object({ tipo: z.literal("baja"), ...base }),
-  z.object({
-    tipo: z.literal("montar_bomba"),
-    // El equipo que mide donde se monta la bomba (`instrument_id`).
-    equipo_id: InstrumentId,
-    ...base,
-  }),
+  z
+    .object({
+      tipo: z.literal("montar_bomba"),
+      // El equipo que mide donde se monta la bomba (`instrument_id`).
+      equipo_id: InstrumentId,
+      // Como en un cambio de estado: cierra el suyo, o lleva uno hecho ahí.
+      cierre: CierreSchema.nullish(),
+      hecho: HechoSchema.nullish(),
+      ...base,
+    })
+    .superRefine((p, ctx) =>
+      unoSolo(p, (path, message) =>
+        ctx.addIssue({ code: "custom", path, message }),
+      ),
+    ),
 ]);
 export type MovimientoPedido = z.infer<typeof MovimientoSchema>;
 export type CambioEstadoPedido = Extract<

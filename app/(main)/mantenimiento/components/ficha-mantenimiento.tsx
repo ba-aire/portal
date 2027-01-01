@@ -11,7 +11,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { withBasePath } from "@/lib/base-path";
-import type { CatalogoInventario } from "@/lib/inventario/models";
+import {
+  ACCION_EQUIPO,
+  type CatalogoInventario,
+} from "@/lib/inventario/models";
 import { formatearBuenosAires } from "@/lib/inventario/presentacion";
 import {
   conUnidad,
@@ -214,11 +217,13 @@ export default function FichaMantenimiento({
                 )}
               </Dato>
               {m.remito && <Dato termino="Remito u orden">{m.remito}</Dato>}
-              <Dato termino={m.tipo === "configuracion" ? "Cuándo" : "Empezó"}>
+              <Dato
+                termino={m.tipo === "configuracion" ? "Fecha y hora" : "Inicio"}
+              >
                 {formatearBuenosAires(m.inicio)}
               </Dato>
               {m.tipo !== "configuracion" && (
-                <Dato termino="Terminó">
+                <Dato termino="Fin">
                   {m.fin ? (
                     formatearBuenosAires(m.fin)
                   ) : (
@@ -262,9 +267,8 @@ export default function FichaMantenimiento({
             {m.abierto && m.movimiento_salida_id !== null && (
               <p className="mt-1 text-sm text-muted-foreground">
                 Lo abrió la salida del equipo: se cierra solo cuando se registra
-                su vuelta con «Cambiar ubicación o estado». «Cerrar» lo cierra
-                sin moverlo (si el trabajo terminó y el equipo todavía no
-                volvió).
+                su vuelta con «{ACCION_EQUIPO}». «Cerrar» lo cierra sin moverlo
+                (si el trabajo terminó y el equipo todavía no volvió).
               </p>
             )}
           </Tarjeta>
@@ -405,9 +409,6 @@ export default function FichaMantenimiento({
           <h2 className="flex items-center gap-2 text-base font-semibold text-primary">
             <History className="h-4 w-4 text-primary/60" aria-hidden />
             Historia
-            <span className="text-xs font-normal text-muted-foreground">
-              Horas de Buenos Aires
-            </span>
           </h2>
           <Historia m={m} />
         </section>

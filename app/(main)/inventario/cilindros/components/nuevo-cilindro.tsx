@@ -182,7 +182,7 @@ export default function NuevoCilindro({
             id="cilindro-instante"
             valor={instante}
             onCambio={setInstante}
-            etiqueta="Fecha y hora de llegada (Buenos Aires)"
+            etiqueta="Fecha y hora de llegada"
           />
           <CampoPdf
             id="cilindro-pdf"

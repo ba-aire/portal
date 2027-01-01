@@ -1,5 +1,6 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -102,12 +103,15 @@ export function CampoSitio({
   );
 }
 
-/** La fecha y hora del hecho, en hora de Buenos Aires. */
+/**
+ * La fecha y hora del hecho. Se lee como hora de Buenos Aires sea cual sea la
+ * del navegador (`buenosAiresAIso`), y no se aclara: la app se usa siempre ahí.
+ */
 export function CampoInstante({
   id,
   valor,
   onCambio,
-  etiqueta = "Fecha y hora (Buenos Aires)",
+  etiqueta = "Fecha y hora",
 }: {
   id: string;
   valor: string;
@@ -115,7 +119,7 @@ export function CampoInstante({
   etiqueta?: string;
 }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       <Label htmlFor={id}>{etiqueta}</Label>
       <Input
         id={id}
@@ -124,6 +128,46 @@ export function CampoInstante({
         value={valor}
         onChange={(e) => onCambio(e.target.value)}
       />
+    </div>
+  );
+}
+
+/** El fin de un mantenimiento, o que sigue: entonces queda abierto. */
+export function CampoFin({
+  id,
+  valor,
+  onCambio,
+  terminado,
+  onTerminado,
+}: {
+  id: string;
+  valor: string;
+  onCambio: (v: string) => void;
+  terminado: boolean;
+  onTerminado: (v: boolean) => void;
+}) {
+  return (
+    <div className="grid content-start gap-1.5">
+      <Label htmlFor={id}>Fin</Label>
+      <Input
+        id={id}
+        type="datetime-local"
+        step={60}
+        value={terminado ? valor : ""}
+        disabled={!terminado}
+        onChange={(e) => onCambio(e.target.value)}
+      />
+      <label
+        htmlFor={`${id}-sigue`}
+        className="flex items-center gap-2 text-xs text-muted-foreground"
+      >
+        <Checkbox
+          id={`${id}-sigue`}
+          checked={!terminado}
+          onCheckedChange={(v) => onTerminado(v !== true)}
+        />
+        Todavía no terminó: queda abierto
+      </label>
     </div>
   );
 }
