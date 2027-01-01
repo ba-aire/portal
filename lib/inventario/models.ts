@@ -91,7 +91,7 @@ export const ESTADO_BAJA = "de_baja";
  * mantenimiento, un cambio de ubicación o de estado, o los dos juntos. Está en
  * un solo lugar: lo usan el botón, los avisos y los mensajes de la base.
  */
-export const ACCION_EQUIPO = "Registrar intervención";
+export const ACCION_EQUIPO = "Registrar mantenimiento";
 
 /** A los que pasa un equipo con `ACCION_EQUIPO`. De baja va aparte. */
 export const ESTADOS_ELEGIBLES = [

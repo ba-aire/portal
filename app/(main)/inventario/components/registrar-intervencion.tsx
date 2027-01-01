@@ -117,7 +117,7 @@ function Opcion({
 
 /**
  * La única acción que registra algo de un equipo (BAIRE-190). Reemplaza a
- * «Registrar mantenimiento» y «Cambiar ubicación o estado»: un mantenimiento
+ * dos botones, el del mantenimiento y «Cambiar ubicación o estado»: un mantenimiento
  * puede no cambiar nada (un chequeo de span) o sacar al equipo de la estación,
  * y un cambio casi siempre tiene un mantenimiento detrás. Es un hecho con UNA
  * nota, que va de motivo del movimiento y de descripción del mantenimiento.

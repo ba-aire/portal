@@ -48,7 +48,7 @@ import { ResolucionPendientes } from "./resolucion-pendientes";
  * Cerrar un mantenimiento abierto sin mover el equipo (uno en la estación, o
  * uno de un sitio): cuándo terminó, qué se hizo, quién, y qué pasó con lo que
  * se llevó. El de un equipo que está en el laboratorio o el service se cierra
- * con su vuelta, desde «Registrar intervención»; este botón lo cierra sin
+ * con su vuelta, desde «Registrar mantenimiento»; este botón lo cierra sin
  * vuelta (el equipo sigue donde está).
  */
 export default function CerrarMantenimiento({
